@@ -13,3 +13,5 @@
 !/Launch.cmd
 !/serve.py
 !/browser.test.cjs
+!/foreground.js
+!/foreground.test.cjs
