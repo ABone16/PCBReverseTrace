@@ -15,3 +15,15 @@
 !/browser.test.cjs
 !/foreground.js
 !/foreground.test.cjs
+!/agent_cli.py
+!/agent_mcp.py
+!/agent_mcp_test.py
+!/agent_vision.py
+!/agent_vision_test.py
+!/requirements-agent.txt
+!/setup_agent.py
+!/Setup_Agent.cmd
+!/ReverseTrace.cmd
+!/AGENT_DEMO.md
+!/agent-guide.html
+!/agent_cli_test.py
