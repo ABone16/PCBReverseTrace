@@ -1,0 +1,4 @@
+# Local image dependencies. MCP stdio can also run with the optional official SDK.
+numpy>=2,<3
+Pillow>=11,<14
+opencv-python-headless>=4.10,<6
