@@ -1,0 +1,48 @@
+# PCB ReverseTrace Next
+
+[简体中文](README.md) · English
+
+A local workbench for reconstructing and comparing PCB photos. Each board has its own session. No sample board, private images, fixed canvas, or former Git history ships with the project.
+
+## Start on Windows
+
+Run **Launch.cmd** with Python 3 installed, then open http://127.0.0.1:8770/. The server listens only on your machine and serves the application files. It has no upload endpoint. Node is only needed for tests. Don't open index.html as a file: browser data is scoped by address and profile, so keep using the same port and browser profile.
+
+Choose **English** or **中文** in the language menu. The browser remembers your choice. Changing the UI language doesn't rename your sessions or photos or move them to another storage area.
+
+## Workflow
+
+1. **Start a session.** Use one session per board. Add JPG, PNG, or WebP photos and name the session. The sidebar shows recently used sessions first.
+2. **Crop with the pen.** Click for a corner anchor or click and drag for Bézier handles. Click the first anchor again or close the path with the toolbar. After previewing the mask, show the anchors to adjust them. Alt-click removes an anchor, Shift-drag pans the canvas, and the mouse wheel zooms. Undo and redo are available. PNG export keeps the original dimensions and makes the area outside the path transparent without changing the source photo.
+   - On a plain or transparent background, try the suggested outline. You can accept it, refine it, or ignore it. If the outline isn't clear, your existing edits stay in place.
+3. **Align layers.** Select a reference photo and another layer, then identify the same via or feature in each image. Two pairs can solve rotation, scale, and translation; use at least four well-distributed pairs for an affine fit and five or more to improve outlier handling. Alignment may include a mirror transform. The displayed error concerns the fit; verify it with features that weren't used as control points. Correct severe perspective or lens distortion first.
+4. **Inspect.** Reorder layers by dragging. Overlay, wipe comparison between any two photos, and a 3D stack are available. Overlay and wipe let you move nonreference layers and mark vias; the 3D stack is for inspection and highlighting. Dashed projections indicate corresponding visual positions, not verified electrical connections.
+5. **Resume or export.** Sessions autosave original photos, pen paths, alignment, layer order, view settings, annotations, and the activity log. Use Save to commit immediately. Data lives in IndexedDB in this browser profile; clearing site data removes the local sessions. Export a project before moving to another browser or machine, then import it as a separate copy. An archive **contains the full original photos**, not just cropped previews. The undo stack isn't included.
+
+## Agent automation (CLI / MCP)
+
+1. Run **Setup_Agent.cmd** once using Python 3.11+. It creates the project-local .agent_venv, Agent_Workspace, and .codex/config.toml without changing user-level configuration. If a different project configuration exists, setup writes a separate fragment instead of overriding it.
+2. Open the project in local Codex and start a new session. Project-level MCP configuration requires trusting this project. The server only runs over stdio; there is no network listener. If you move or copy the checkout, rerun setup and follow its guidance to update the local absolute paths.
+3. Open the workbench's Agent examples or copy an example from [AGENT_DEMO.md](AGENT_DEMO.md). MCP clients that expose prompts can call **pcb_demo** or **pcb_batch** with **locale=en**. Omitting locale keeps the original Simplified Chinese default. Tool names, parameters, and report keys don't change with the prompt language.
+4. Put only selected copies in Agent_Workspace. MCP accepts relative paths inside that workspace, creates a new output directory, and returns filenames and diagnostics, not image bytes. It doesn't modify originals or use cloud recognition. Don't commit the workspace or .rtproject archives to Git.
+5. Import the resulting review.rtproject to open a new workbench session. You can also pass an existing .rtproject as base_project to retain closed hand-drawn outlines, recorded alignments, the original reference coordinate system, and via annotations without modifying the original archive.
+
+From the project root in PowerShell:
+
+    .\ReverseTrace.cmd --workspace .\Agent_Workspace demo --output demo-input
+    .\ReverseTrace.cmd --workspace .\Agent_Workspace process --images demo-input/reference.png demo-input/rotated.png demo-input/mirrored.png demo-input/blank.png --reference 0 --output demo-result
+    .\ReverseTrace.cmd --workspace .\Agent_Workspace inspect --output demo-result
+
+Exit **0** means a run with nothing flagged for review; **2** means artifacts were produced but review is needed; **1** is an execution error. On an error, retry with a new output directory. A completed run has report.json. Output may also include transparent cropped PNGs, PNGs aligned in reference coordinates, and the editable review.rtproject.
+
+Automatic cropping finds an outer contour when it is clear. Alignment compares affine feature fits and can account for mirror transforms; it isn't a substitute for correcting strong perspective. The automatic holdout score uses algorithm-matched points excluded from fitting. It is not an independent physical measurement and does not establish that two photos show the same board. Use wipe comparison to check board edges, holes, and key pads. Findings marked review aren't accepted alignments.
+
+The runtime uses the official MCP SDK if installed, or the project's tested local stdio implementation. You can optionally install the SDK with python -B setup_agent.py --with-mcp-sdk.
+
+## Limits and tests
+
+- The workbench accepts up to 64 photos, 32 MiB each, and 384 MiB of originals per session. Images and sessions are local-only, with no cross-device sync or automatic migration of older applications.
+- Agent automation reads JPEG, PNG, WebP, BMP, and static GIF/AVIF supported by Pillow. It rejects animations, images over 8192 pixels on either side or 32 megapixels, and batches above its total output pixel limit.
+- Run node --test geometry.test.cjs storage.test.cjs foreground.test.cjs for JavaScript unit tests and node browser.test.cjs for the Windows Edge test with temporary synthetic photos.
+- Run .agent_venv\Scripts\python.exe -B -m unittest agent_vision_test agent_cli_test agent_mcp_test -v for the local automation tests.
+- Geometry, archive/session storage, and UI live in geometry.js, storage.js, and app.js respectively. serve.py is the loopback static server. Before sharing source code, check tracked files for photos or archives.

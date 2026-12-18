@@ -1,6 +1,6 @@
 # 给 Agent 的 ReverseTrace Next 演示提示词
 
-在本机 Codex 中打开并信任 `ReverseTrace_Next` 项目。新会话会读取项目级 MCP 配置。也可以在支持 MCP Prompts 的客户端选择 `pcb_demo` 或 `pcb_batch`。
+在本机 Codex 中打开并信任 `ReverseTrace_Next` 项目。新会话会读取项目级 MCP 配置。也可以在支持 MCP Prompts 的客户端选择 `pcb_demo` 或 `pcb_batch`。可传 `locale=en` 获取英文，默认是简体中文。
 
 ## 零素材演示（可直接复制）
 
@@ -37,3 +37,29 @@
 ```
 
 只给拟合点时会提供预摆位，并继续标为待复核；独立检查点不能与拟合点重合。
+
+
+---
+
+## English: Ready-to-copy Agent prompts
+
+Open and trust **ReverseTrace_Next** in local Codex and start a new session. MCP clients with prompt support can request **pcb_demo** or **pcb_batch** with **locale=en**. Omit locale for Simplified Chinese. Use the same PowerShell commands and control-point schema shown above.
+
+### Synthetic demo
+
+> Use the project's pcb_reversetrace MCP. Do not upload any images or push to Git.
+>
+> 1. Call pcb_demo_inputs with a new input directory in Agent_Workspace.
+> 2. Pass the returned images and negative_image to pcb_process. Set reference to 0 and choose a new output directory.
+> 3. Call pcb_inspect. For each layer, report crop and alignment status, whether it was mirrored, and what needs manual review. Distinguish an algorithmic holdout score from an independent physical measurement. The blank control should be rejected; never report a default placement as a valid alignment.
+> 4. Give me the local paths to review.rtproject and report.json. Do not overwrite existing sessions, photos, or output files. Leave low-confidence layers flagged for review.
+
+### Process my board
+
+> Process these workspace-relative paths in order: <first photo>, <second photo>, <third photo>. Use the first photo as the reference. Run pcb_process and save the editable review.rtproject in a new output directory. Inspect the report using pcb_inspect. List which layers need manual control points and flag mirror transforms separately. Don't reorder layers, overwrite originals, upload files, or push to Git.
+>
+> If I provide an existing project, pass it as base_project instead of passing images. Keep the closed outlines, confirmed alignments, and vias. Flag missing evidence rather than guessing.
+>
+> If MCP isn't available, run the same batch via ReverseTrace.cmd. CLI exit code 2 means the run produced output that still needs review.
+
+If the workbench is in English, choose **Import project** and select review.rtproject to open its independent session. Supply well-distributed points in original-image pixels if automatic alignment isn't adequate. The independent check points must not overlap the points used for fitting.

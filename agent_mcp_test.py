@@ -74,6 +74,9 @@ class StdioTest(unittest.TestCase):
                 init(VERSIONS[-1]), {"method": "notifications/initialized"},
                 {"id": 2, "method": "tools/list"}, {"id": 3, "method": "prompts/list"},
                 {"id": 4, "method": "prompts/get", "params": {"name": "pcb_demo"}},
+                {"id": 11, "method": "prompts/get", "params": {"name": "pcb_demo", "arguments": {"locale": "en"}}},
+                {"id": 12, "method": "prompts/get", "params": {"name": "pcb_batch", "arguments": {"locale": "en", "output": "my-run", "image_paths": "board.png"}}},
+                {"id": 13, "method": "prompts/get", "params": {"name": "pcb_demo", "arguments": {"locale": "unsupported"}}},
                 {"id": 5, "method": "tools/call", "params": {"name": "pcb_demo_inputs", "arguments": {"output": "fixture"}}},
                 {"id": 6, "method": "tools/call", "params": {"name": "pcb_process", "arguments": {"images": images, "output": "result"}}},
                 {"id": 7, "method": "tools/call", "params": {"name": "pcb_inspect", "arguments": {"output": "result"}}},
@@ -84,6 +87,12 @@ class StdioTest(unittest.TestCase):
             self.assertEqual({t["name"] for t in results[2]["result"]["tools"]}, TOOLS)
             self.assertEqual({p["name"] for p in results[3]["result"]["prompts"]}, PROMPTS)
             self.assertIn("negative_image", results[4]["result"]["messages"][0]["content"]["text"])
+            self.assertIn("演示", results[4]["result"]["messages"][0]["content"]["text"])
+            self.assertIn("Demonstrate PCB", results[11]["result"]["messages"][0]["content"]["text"])
+            batch = results[12]["result"]["messages"][0]["content"]["text"]
+            for expected in ("Process only", "my-run", "board.png"):
+                self.assertIn(expected, batch)
+            self.assertEqual(results[13]["error"]["code"], -32602)
             self.assertEqual(results[5]["result"]["structuredContent"]["images"], images[:-1])
             for i in (6, 7):
                 self.assertFalse(results[i]["result"]["isError"], results[i]["result"]["content"])
@@ -110,6 +119,8 @@ class AgentMCPTest(unittest.IsolatedAsyncioTestCase):
                         self.assertEqual({p.name for p in (await session.list_prompts()).prompts}, PROMPTS)
                         prompt = await session.get_prompt("pcb_demo")
                         self.assertIn("negative_image", str(prompt.messages[0].content))
+                        english = await session.get_prompt("pcb_demo", arguments={"locale": "en"})
+                        self.assertIn("Demonstrate PCB", str(english.messages[0].content))
                         fixture = await session.call_tool("pcb_demo_inputs", {"output": "fixture"})
                         self.assertFalse(fixture.isError, fixture.content)
                         images = fixture.structuredContent["images"] + [fixture.structuredContent["negative_image"]]

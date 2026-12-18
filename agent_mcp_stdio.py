@@ -21,11 +21,13 @@ NAMES = {
     "pcb_demo_inputs": ("Generate local synthetic PCB photos and a negative control.", {"output": {**PATH, "default": "demo-input"}}, [], False),
     "pcb_inspect": ("Read a previous run's report.", {"output": PATH}, ["output"], True),
 }
+LOCALE_ARG = {"name": "locale", "description": "Prompt language: zh-CN (default) or en", "required": False}
 PROMPTS = [
-    {"name": "pcb_demo", "description": "End-to-end workflow with synthetic boards", "arguments": []},
+    {"name": "pcb_demo", "description": "End-to-end workflow with synthetic boards", "arguments": [LOCALE_ARG]},
     {"name": "pcb_batch", "description": "Review-first workflow for chosen PCB photos", "arguments": [
         {"name": "image_paths", "description": "Workspace-relative paths, one per line", "required": True},
         {"name": "output", "description": "New result directory", "required": False},
+        LOCALE_ARG,
     ]},
 ]
 
@@ -148,13 +150,16 @@ def run(workspace, run_batch, demo_prompt, batch_prompt):
                 name, args = params.get("name"), params.get("arguments", {})
                 if not isinstance(args, dict):
                     raise ValueError("prompt arguments must be an object")
-                if name == "pcb_demo" and not args:
-                    prompt = demo_prompt
-                elif name == "pcb_batch" and set(args) <= {"image_paths", "output"}:
+                locale = args.get("locale", "zh-CN")
+                if locale not in ("zh-CN", "en"):
+                    raise ValueError("locale must be zh-CN or en")
+                if name == "pcb_demo" and set(args) <= {"locale"}:
+                    prompt = demo_prompt(locale)
+                elif name == "pcb_batch" and set(args) <= {"image_paths", "output", "locale"}:
                     paths, output = args.get("image_paths"), args.get("output", "agent-output")
                     if not isinstance(paths, str) or not paths.strip() or len(paths) > 64 * MAX_PATH or not _valid(output, PATH):
                         raise ValueError("supply image_paths and optional output strings")
-                    prompt = batch_prompt(paths, output)
+                    prompt = batch_prompt(paths, output, locale)
                 else:
                     raise ValueError("prompt name or arguments are invalid")
                 result = {"messages": [{"role": "user", "content": {"type": "text", "text": prompt}}]}

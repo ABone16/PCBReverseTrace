@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 try:
     from mcp.server.fastmcp import FastMCP
@@ -23,6 +23,20 @@ DEMO_PROMPT = """用 ReverseTrace MCP 演示 PCB 自动裁图与配准。不访�
 如果目录已经存在，使用带递增后缀的新目录，不覆盖旧结果。"""
 
 
+DEMO_PROMPT_EN = """Demonstrate PCB cropping and registration with ReverseTrace MCP, without accessing real photos.
+1. Call pcb_demo_inputs. Choose a new demo-input directory and read the returned paths.
+2. Call pcb_process with images plus negative_image as a rejection control. Set reference=0 and choose a new demo-output directory.
+3. Call pcb_inspect and report crop and alignment status per layer. For any review result, explain why and suggest checking the pen outline or selecting at least three corresponding point pairs.
+4. Return the relative paths to report.json and the .rtproject file for import into ReverseTrace Next. Keep the originals, never upload files, and do not present low-confidence results as accepted.
+If an output directory already exists, choose a new one with a numbered suffix rather than overwriting it."""
+
+Locale = Literal["zh-CN", "en"]
+
+
+def make_demo_prompt(locale: Locale = "zh-CN") -> str:
+    return DEMO_PROMPT_EN if locale == "en" else DEMO_PROMPT
+
+
 def run_batch(workspace, images, output, reference, landmark_path, base_project):
     landmarks = None
     if landmark_path is not None:
@@ -32,7 +46,16 @@ def run_batch(workspace, images, output, reference, landmark_path, base_project)
     return process(workspace, images or [], output, reference=reference, landmarks=landmarks, base_project=base_project)
 
 
-def make_batch_prompt(image_paths: str, output: str) -> str:
+def make_batch_prompt(image_paths: str, output: str, locale: Locale = "zh-CN") -> str:
+    if locale == "en":
+        return (
+            "Process only the local PCB photos I listed. Workspace-relative paths, one per line:\n"
+            + image_paths
+            + "\nCall pcb_process with the first photo as the reference (reference=0). Save to a new directory: "
+            + output
+            + ". Then call pcb_inspect and report crop and alignment status independently for every layer, including what needs review. Include relative paths to the report and .rtproject file. "
+            "Do not upload files, overwrite originals or hand-drawn outlines, or treat fit scores as independent accuracy or proof of electrical connectivity."
+        )
     return (
         "仅处理我指定的本机 PCB 照片。以下是工作区内的相对路径（每行一项）：\n"
         + image_paths
@@ -89,14 +112,14 @@ def make_server(workspace: Path) -> FastMCP:
             return await asyncio.to_thread(inspect_report, workspace, output)
 
     @server.prompt()
-    def pcb_demo() -> str:
+    def pcb_demo(locale: Locale = "zh-CN") -> str:
         """Copyable end-to-end demonstration with synthetic PCB photos."""
-        return DEMO_PROMPT
+        return make_demo_prompt(locale)
 
     @server.prompt()
-    def pcb_batch(image_paths: str, output: str = "agent-output") -> str:
+    def pcb_batch(image_paths: str, output: str = "agent-output", locale: Locale = "zh-CN") -> str:
         """Create a review-first prompt for a user-selected batch."""
-        return make_batch_prompt(image_paths, output)
+        return make_batch_prompt(image_paths, output, locale)
 
     return server
 
@@ -108,7 +131,7 @@ def main() -> None:
     args = parser.parse_args()
     if args.backend == "stdio" or (args.backend == "auto" and FastMCP is None):
         from agent_mcp_stdio import run
-        run(args.workspace, run_batch, DEMO_PROMPT, make_batch_prompt)
+        run(args.workspace, run_batch, make_demo_prompt, make_batch_prompt)
     elif FastMCP is None:
         parser.error("Official Python MCP SDK is unavailable; use --backend auto or install mcp<2")
     else:

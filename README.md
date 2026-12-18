@@ -1,9 +1,13 @@
 # PCB ReverseTrace Next
 
+简体中文 · [English](README.en.md)
+
 一个面向多块 PCB 的本地照片逆向工作台。没有预装参考板、固定画布尺寸、样例孔位、私有图片或旧项目 Git 历史。
 
 ## 启动
 Windows 双击 `Launch.cmd`（需要 Python 3）。默认打开 `http://127.0.0.1:8770/`。服务只监听本机，只允许读取应用源码，无上传接口。不需要安装 Node 包；Node 仅用于测试。不要直接双击 `index.html`；浏览器数据库按地址隔离，请固定使用同一个端口和浏览器配置。
+
+在语言菜单选择「中文」或「English」。浏览器会保存选择，切换界面语言不会改动会话或图片名称。
 
 ## 工作流
 1. **新建会话**：一块板建议单独一个会话。会话侧栏按最近使用排序。添加 JPG / PNG / WebP 等照片，再给会话命名。
@@ -26,7 +30,7 @@ Windows 双击 `Launch.cmd`（需要 Python 3）。默认打开 `http://127.0.0.
 
 1. Windows 运行一次 Setup_Agent.cmd（Python 3.11+）。它准备本项目的 .agent_venv、Agent_Workspace 和 .codex/config.toml，不改用户级配置。已有不同的项目配置时生成单独合并片段，不覆盖。
 2. 在本机 Codex 打开 ReverseTrace_Next 并新建会话；项目级配置需要你信任该项目。MCP 只走 stdio，不监听网络，也不配置远程服务。换电脑或移动目录后重跑设置脚本，按提示更新本地绝对路径。
-3. 用工作台「Agent 示例」或 AGENT_DEMO.md 的中文提示词。支持 MCP Prompts 的客户端还可选择 pcb_demo / pcb_batch。可用工具：pcb_demo_inputs、pcb_process、pcb_inspect。
+3. 用工作台「Agent 示例」或 [AGENT_DEMO.md](AGENT_DEMO.md) 的中英文提示词。支持 MCP Prompts 的客户端还可选择 pcb_demo / pcb_batch，用 `locale=en` 取英文提示词；默认简体中文。工具名称、参数和报告字段不随语言改变。可用工具：pcb_demo_inputs、pcb_process、pcb_inspect。
 4. 只把指定板图副本放入 Agent_Workspace。MCP 只收该目录内的相对路径，创建新输出目录，返回文件名和诊断，不返回图像字节。原图不会被覆盖，也无在线识别请求。不要把包含原图的工作区或 .rtproject 放进 Git。
 5. 处理结果导入工作台的「导入工程」，会新建会话。已有项目可从完整 .rtproject 作为输入，保留其手工闭合路径、已登记的对齐、原参考系和过孔，不会写回原工程。
 
