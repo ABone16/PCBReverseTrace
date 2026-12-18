@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PCB ReverseTrace Next</title><link rel="stylesheet" href="style.css"><script src="geometry.js" defer></script><script src="storage.js" defer></script><script src="app.js" defer></script></head>
+<body>
+<aside id="sidebar">
+ <div class="brand"><div class="mark">RT</div><div><strong>ReverseTrace</strong><small>PCB 逆向工作台 · NEXT</small></div></div>
+ <button id="new" class="primary">＋ 新建会话</button>
+ <div class="section-label">会话历史</div><nav id="sessions" aria-label="会话历史"></nav>
+ <div class="sidebar-foot"><button id="restore">导入工程</button><input id="projectFile" type="file" accept=".rtproject" hidden><small>照片与状态保存在本机</small></div>
+</aside>
+<main>
+ <header><div><div class="section-label">工作区 / PCB 逆向</div><h1 id="title">选择一个会话</h1></div><div class="header-actions"><span id="status" role="status"></span><button id="save">保存</button><button id="export">导出工程</button></div></header>
+ <div id="welcome"><div class="empty-icon">⌗</div><h2>从一块新电路板开始</h2><p>导入任意板型的照片，沿轮廓精修，再对齐和逐层检查。</p><button id="start" class="primary">＋ 新建会话</button></div>
+ <div id="workspace" hidden>
+  <div class="work">
+   <div id="tabs" aria-label="查看模式">
+     <button data-mode="edit">钢笔裁图</button><button data-mode="align">对齐</button><button data-mode="overlay">叠图</button><button data-mode="wipe">卷帘</button><button data-mode="stack">3D 叠层</button>
+   </div>
+   <div id="tools" aria-label="当前工具"></div><div id="stage">
+     <canvas id="canvas" aria-label="PCB 工作画布"></canvas>
+     <div id="drop"><strong>拖入 PCB 照片</strong><p>也可用右侧的「添加照片」</p></div>
+   </div>
+   <div class="dock"><span id="hint"></span><span id="scaleLabel"></span><button id="out" title="缩小">−</button><button id="fit" title="适应窗口">适应</button><button id="in" title="放大">＋</button></div>
+  </div>
+  <aside id="inspector">
+   <div class="section-label">会话设置</div><label for="name">会话名称</label><input id="name" maxlength="100">
+   <div class="panel-title"><h2>照片图层 <small id="count"></small></h2><button id="add">＋ 添加照片</button></div>
+   <input id="photos" type="file" accept="image/png,image/jpeg,image/webp,image/bmp,image/gif,image/avif" multiple hidden>
+   <div id="layers"></div><div id="layerTools"></div>
+   <div id="vias"></div>
+   <details open><summary>操作记录</summary><ol id="events"></ol></details>
+  </aside>
+ </div>
+</main></body></html>
