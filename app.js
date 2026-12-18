@@ -86,7 +86,7 @@ function drawLayers(){
  }));
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)for(const e of box.children){const d=(old.get(e.dataset.layer)??e.getBoundingClientRect().top)-e.getBoundingClientRect().top;if(Math.abs(d)>1)e.animate([{transform:'translateY('+d+'px)'},{transform:'none'}],{duration:200,easing:'cubic-bezier(.2,.7,.3,1)'})}
  const l=current(),t=$('layerTools');t.replaceChildren();if(!l)return;
- t.append(el('small',l.width+' × '+l.height+' px · '+(l.closed?'有钢笔遮罩':'原图')+' · '+(l===ref()?'参考图':l.registered?'已配准':'未配准')),
+ const review=l.agentReview;if(review&&(review.crop==='review'||review.alignment==='review'))t.append(el('small',[review.crop==='review'?'Agent 裁图待复核':'',review.alignment==='review'?'Agent 配准待复核':''].filter(Boolean).join(' · ')));t.append(el('small',l.width+' × '+l.height+' px · '+(l.closed?'有钢笔遮罩':'原图')+' · '+(l===ref()?'参考图':l.registered?'已配准':'未配准')),
   row(button('设为参考图',()=>changeRef(l.id),{disabled:l===ref()}),button('移除',()=>removeLayer(l))),
   slider('图层透明度',0,1,.01,l.opacity,v=>{l.opacity=v;touched();draw()}));
  if(l!==ref()&&['overlay','wipe'].includes(s.mode))for(const [k,label] of [[4,'X 偏移'],[5,'Y 偏移']]){

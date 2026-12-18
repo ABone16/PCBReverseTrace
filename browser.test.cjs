@@ -84,6 +84,16 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  assert.deepEqual(await js('Store.list().then(x=>x.map(y=>y.name).sort())'),['QA alpha','QA alpha','QA beta']);
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await until('window.innerWidth===390');assert.equal(await js('document.documentElement.scrollWidth'),390);
+ if(process.env.RT_AGENT_ARCHIVE){
+  const path=require('node:path'), located=path.resolve(process.env.RT_AGENT_ARCHIVE);
+  const report=JSON.parse(await readFile(path.join(path.dirname(located),'report.json'),'utf8'));
+  await files('#projectFile',[located]);
+  await until('!busy && s?.layers.length==='+report.layers.length+' && images.size===s.layers.length');
+  assert.deepEqual(await js("s.layers.map(l=>[l.closed,l.registered,!!l.agentReview])"),report.layers.map(l=>[l.crop.status==='ok',l.alignment.status==='ok',report.review_required.includes(l.index)]));
+  assert.deepEqual(await js("Promise.all(s.layers.map(async l=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await l.blob.arrayBuffer())),x=>x.toString(16).padStart(2,'0')).join('')))"),report.layers.map(l=>l.sha256));
+  assert.ok((await (await fetch(url+'agent-guide.html')).text()).includes('pcb_demo_inputs'));
+  console.log('Fresh test profile loaded the CLI review archive, preserved original hashes and visible review state.');
+ }
  assert.deepEqual(errors,[]);assert.ok(requests.every(r=>r==='about:blank'||r.startsWith(url)||r.startsWith('blob:'+url)),requests.join('\n'));
  console.log('Edge E2E passed: empty workspace, 390px width, local contour suggestion with undo, synthetic boards with different dimensions, real pen pointer drag and closure, PNG alpha, save/reload, reference alignment, arbitrary wipe, stack, isolated sessions, archive export/import, loopback-only requests.');
  }finally{
