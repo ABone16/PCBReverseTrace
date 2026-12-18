@@ -1,0 +1,15 @@
+*
+!/.gitignore
+!/.gitattributes
+!/AGENTS.md
+!/README.md
+!/index.html
+!/style.css
+!/app.js
+!/geometry.js
+!/geometry.test.cjs
+!/storage.js
+!/storage.test.cjs
+!/Launch.cmd
+!/serve.py
+!/browser.test.cjs

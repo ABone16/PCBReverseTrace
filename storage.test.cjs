@@ -1,0 +1,47 @@
+'use strict';
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const Store = require('./storage.js');
+const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jP1sAAAAASUVORK5CYII=', 'base64');
+const board = () => ({
+  id:'my-board_01', name:'测试 PCB', updated:1700000000000, active:'photo', reference:'photo', mode:'crop',
+  viewport:{x:43.25,y:-21}, events:[{at:1700000000000,label:'裁图'}], layers:[{
+    id:'photo',name:'top.png',blob:new Blob([png],{type:'image/png'}),width:1,height:1,
+    nodes:[{x:0,y:0,dx:0.1,dy:0},{x:1,y:0,dx:0,dy:0},{x:1,y:1,dx:0,dy:0}],closed:true,
+    matrix:[1,0,0,1,-4,2],visible:false,opacity:0.25,flip:true
+  }]
+});
+test('archive round-trip preserves original bytes, paths, transforms and UI state with fresh identity',async()=>{
+  const source = board();
+  const packed = await Store.pack(source);
+  const result = await Store.unpack(packed);
+  assert.notEqual(result.id,source.id);
+  assert.equal(result.name,source.name);
+  assert.deepEqual(result.viewport,source.viewport);
+  assert.deepEqual(result.events,source.events);
+  assert.deepEqual({...result.layers[0],blob:undefined},{...source.layers[0],blob:undefined});
+  assert.deepEqual(Buffer.from(await result.layers[0].blob.arrayBuffer()),png);
+});
+test('rejects non-raster/SVG and invalid project references',async()=>{
+  const s = board(); s.layers[0].blob = new Blob(['svg'],{type:'image/svg+xml'});
+  await assert.rejects(Store.pack(s),/图片格式/);
+  const r = board(); r.active = 'wrong';
+  await assert.rejects(Store.pack(r),/图层不存在/);
+});
+test('rejects truncated, extended and foreign archives',async()=>{
+  const p = await Store.pack(board());
+  await assert.rejects(Store.unpack(p.slice(0,p.size-1)),/截断/);
+  await assert.rejects(Store.unpack(new Blob([p,'X'])),/多余/);
+  await assert.rejects(Store.unpack(new Blob(['FAKE_ARCHIVE'])),/不是支持/);
+});
+test('rejects metadata with embedded unsafe field names and invalid curves',async()=>{
+  const p = board(); p.viewport = JSON.parse('{"x":43,"__proto__":{}}');
+  await assert.rejects(Store.pack(p),/字段无效/);
+  const b = board(); b.layers[0].nodes.pop();
+  await assert.rejects(Store.pack(b),/轮廓无效/);
+});
+test('an empty session round-trips without fixed sample layers',async()=>{
+  const s = {...board(),layers:[],active:null,reference:''};
+  const r = await Store.unpack(await Store.pack(s));
+  assert.deepEqual(r.layers,[]);
+});

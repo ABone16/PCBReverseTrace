@@ -1,0 +1,161 @@
+(function (root, factory) {
+  'use strict';
+  const api = factory(root);
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.Store = api;
+})(globalThis, function (root) {
+  'use strict';
+  const MiB = 1024 * 1024, HEADER = 12;
+  const LIMITS = Object.freeze({layers:64,imageBytes:32*MiB,totalBytes:384*MiB,manifestBytes:4*MiB,dimension:16000,pixels:64e6,nodes:4096,events:2048});
+  const MIME = new Set(['image/png','image/jpeg','image/webp','image/bmp','image/avif','image/gif']);
+  const MAGIC = [82,84,80,82,79,74,49,0]; // RTPROJ1 + NUL; uint32 LE manifest bytes follow
+  const badKey = key => key === '__proto__' || key === 'constructor' || key === 'prototype';
+  const own = (o,k) => Object.prototype.hasOwnProperty.call(o,k);
+  const plain = o => typeof o === 'object' && o !== null && (Object.getPrototypeOf(o) === Object.prototype || Object.getPrototypeOf(o) === null);
+  const identifier = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(v);
+  const nameOK = v => typeof v === 'string' && v.trim().length > 0 && v.length <= 512;
+  const finite = v => typeof v === 'number' && Number.isFinite(v);
+  const bounded = (v, lim) => finite(v) && Math.abs(v) <= lim;
+  const isImageType = type => MIME.has(type);
+  const stamp = v => finite(v) && Math.abs(v) <= 8.64e15 ? v : typeof v === 'string' && v.length <= 40 ? Date.parse(v) : NaN;
+  const ensure = (truth, message) => { if (!truth) throw new Error(message); };
+  function validateJSON(value, depth = 0, budget = {remaining:250000}) {
+    ensure(depth <= 16 && --budget.remaining >= 0,'会话数据过于复杂');
+    if (value === null || typeof value === 'boolean' || finite(value)) return;
+    if (typeof value === 'string') { ensure(value.length <= 1048576,'会话文本太长'); return; }
+    if (Array.isArray(value)) { for (const item of value) validateJSON(item,depth+1,budget); return; }
+    ensure(plain(value),'会话字段必须是可序列化的数据');
+    for (const [k,v] of Object.entries(value)) {
+      ensure(!badKey(k) && k.length <= 128,'会话字段无效');
+      validateJSON(v,depth+1,budget);
+    }
+  }
+  function validateMetadata(project) {
+    validateJSON(project);
+    ensure(plain(project) && identifier(project.id) && nameOK(project.name) && finite(stamp(project.updated)),'会话名称、编号或日期无效');
+    ensure(Array.isArray(project.layers) && project.layers.length <= LIMITS.layers,'图层数量超限');
+    ensure(Array.isArray(project.events) && project.events.length <= LIMITS.events,'会话记录过长');
+    project.events.forEach(e => ensure(plain(e) && finite(stamp(e.at)) && typeof e.label === 'string' && e.label.length <= 2048,'会话记录无效'));
+    const ids = new Set();
+    for (const l of project.layers) {
+      ensure(plain(l) && identifier(l.id) && !ids.has(l.id) && nameOK(l.name),'图层编号或名称无效');
+      ids.add(l.id);
+      ensure([l.width,l.height].every(v => Number.isInteger(v) && v > 0 && v <= LIMITS.dimension) && l.width*l.height <= LIMITS.pixels,'图层尺寸超限');
+      ensure(Array.isArray(l.nodes) && l.nodes.length <= LIMITS.nodes &&
+        l.nodes.every(n => plain(n) && ['x','y','dx','dy'].every(k=>bounded(n[k],1e6))) &&
+        typeof l.closed === 'boolean' && (!l.closed || l.nodes.length >= 3),'钢笔轮廓无效');
+      ensure(Array.isArray(l.matrix) && l.matrix.length === 6 && l.matrix.every(v=>bounded(v,1e8)),'图层定位无效');
+      ensure(typeof l.visible === 'boolean' && finite(l.opacity) && l.opacity >= 0 && l.opacity <= 1,'图层显示设置无效');
+      ensure(l.flip === undefined || typeof l.flip === 'boolean','图层镜像设置无效');
+    }
+    for (const key of ['active','reference']) {
+      if (own(project,key) && project[key] !== null && project[key] !== '') ensure(ids.has(project[key]),'所引用图层不存在');
+    }
+  }
+  function split(session) {
+    ensure(plain(session) && Array.isArray(session.layers) && session.layers.length <= LIMITS.layers, '会话或图层数量无效');
+    const images = [], layers = [];
+    let total = 0;
+    for (const layer of session.layers) {
+      ensure(plain(layer),'图层无效');
+      const {blob,...meta} = layer;
+      ensure(blob instanceof Blob && isImageType(blob.type) && blob.size > 0 && blob.size <= LIMITS.imageBytes,'图片格式不支持或单张超过 32 MB');
+      total += blob.size;
+      ensure(total <= LIMITS.totalBytes,'会话原图合计超过 384 MB');
+      images.push(blob);
+      layers.push(meta);
+    }
+    const project = {...session,layers};
+    validateMetadata(project);
+    return {project, images};
+  }
+  async function pack(session) {
+    const {project,images} = split(session);
+    const manifest = new TextEncoder().encode(JSON.stringify({version:1,project,images:images.map(b=>({type:b.type,size:b.size}))}));
+    ensure(manifest.length <= LIMITS.manifestBytes,'会话索引超过 4 MB');
+    const header = new Uint8Array(HEADER);
+    header.set(MAGIC);
+    new DataView(header.buffer).setUint32(8,manifest.length,true);
+    return new Blob([header,manifest,...images],{type:'application/octet-stream'});
+  }
+  async function unpack(file) {
+    ensure(file instanceof Blob && file.size >= HEADER && file.size <= HEADER+LIMITS.manifestBytes+LIMITS.totalBytes,'会话文件大小无效');
+    const header = await file.slice(0,HEADER).arrayBuffer();
+    ensure(MAGIC.every((x,i)=>new Uint8Array(header)[i] === x),'不是支持的 ReverseTrace 会话文件');
+    const mlen = new DataView(header).getUint32(8,true);
+    ensure(mlen > 0 && mlen <= LIMITS.manifestBytes && HEADER+mlen <= file.size,'会话文件索引损坏');
+    let manifest;
+    try { manifest = JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await file.slice(HEADER,HEADER+mlen).arrayBuffer())); }
+    catch { throw new Error('会话文件索引损坏'); }
+    ensure(plain(manifest) && manifest.version === 1 && plain(manifest.project),'不支持的会话版本');
+    const {project,images} = manifest;
+    validateMetadata(project);
+    ensure(Array.isArray(images) && images.length === project.layers.length,'会话文件缺少图片');
+    let pos = HEADER+mlen;
+    const layers = project.layers.map((layer,i)=>{
+      const desc = images[i];
+      ensure(plain(desc) && isImageType(desc.type) && Number.isInteger(desc.size) && desc.size > 0 && desc.size <= LIMITS.imageBytes,'图片文件索引损坏');
+      const end = pos+desc.size;
+      ensure(end <= file.size && end-HEADER-mlen <= LIMITS.totalBytes,'会话图片已截断或超过限制');
+      const blob = file.slice(pos,end,desc.type);
+      pos = end;
+      return {...layer,blob};
+    });
+    ensure(pos === file.size,'会话文件有多余数据');
+    return {...project,id:root.crypto.randomUUID(),updated:Date.now(),layers};
+  }
+  let opening;
+  function db() {
+    if (opening) return opening;
+    opening = new Promise((resolve,reject)=>{
+      const req = root.indexedDB.open('ReverseTraceNext',1);
+      req.onupgradeneeded = () => {
+        req.result.createObjectStore('sessions',{keyPath:'id'});
+        req.result.createObjectStore('summaries',{keyPath:'id'});
+      };
+      req.onerror = () => reject(req.error);
+      req.onblocked = () => reject(new Error('请关闭旧版 ReverseTrace 标签页后重试'));
+      req.onsuccess = () => {
+        const conn = req.result;
+        conn.onversionchange = () => { conn.close(); opening = null; };
+        resolve(conn);
+      };
+    }).catch(error => { opening = null; throw error; });
+    return opening;
+  }
+  async function tx(stores, mode, setup) {
+    const conn = await db();
+    return new Promise((resolve,reject)=>{
+      const transaction = conn.transaction(stores,mode);
+      let req;
+      transaction.oncomplete = () => resolve(req?.result);
+      transaction.onabort = () => reject(transaction.error ?? new Error('本地数据库事务取消'));
+      try { req = setup(transaction); }
+      catch (error) { transaction.abort(); reject(error); }
+    });
+  }
+  async function list() {
+    return (await tx(['summaries'],'readonly',t=>t.objectStore('summaries').getAll())).sort((a,b)=>stamp(b.updated)-stamp(a.updated));
+  }
+  async function load(id) {
+    ensure(identifier(id),'无效的会话编号');
+    return (await tx(['sessions'],'readonly',t=>t.objectStore('sessions').get(id))) ?? null;
+  }
+  async function save(session) {
+    const snapshot = structuredClone(session);
+    split(snapshot);
+    return tx(['sessions','summaries'],'readwrite',t=>{
+      t.objectStore('sessions').put(snapshot);
+      const {id,name,updated} = snapshot;
+      t.objectStore('summaries').put({id,name,updated,layers:snapshot.layers.length});
+    });
+  }
+  async function remove(id) {
+    ensure(identifier(id),'无效的会话编号');
+    return tx(['sessions','summaries'],'readwrite',t=>{
+      t.objectStore('sessions').delete(id);
+      t.objectStore('summaries').delete(id);
+    });
+  }
+  return Object.freeze({LIMITS,isImageType,list,load,save,remove,pack,unpack});
+});
