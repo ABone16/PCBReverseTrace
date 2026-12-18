@@ -1,8 +1,17 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ReverseTrace Next · Agent 演示</title><link rel="stylesheet" href="style.css"></head>
-<body class="agent-guide"><main><p><a href="/">← 返回工作台</a></p><h1>让 Agent 自动裁图与对齐</h1><p>把下面的提示词复制给已接入 <code>pcb_reversetrace</code> 的本机 Agent。这份演示用合成图，不读取你的照片。</p>
-<textarea aria-label="可复制的 Agent 演示提示词" readonly rows="11">使用本项目的 pcb_reversetrace MCP，不上传照片，不推送 Git。
+<!doctype html>
+<html lang="zh-CN" data-i18n-document-title="guide.title">
+<head>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>ReverseTrace Next · Agent 演示</title><link rel="stylesheet" href="style.css">
+ <script src="i18n-static.js" defer></script><script src="i18n.js" defer></script>
+</head>
+<body class="agent-guide"><main>
+ <div class="guide-top"><a href="/" data-i18n="guide.back">← 返回工作台</a><label class="language-picker" for="language"><span data-i18n="common.language">语言</span> <select id="language" data-i18n-locale><option value="zh-CN" lang="zh-CN">中文</option><option value="en" lang="en">English</option></select></label></div>
+ <h1 data-i18n="guide.heading">让 Agent 自动裁图与对齐</h1><p data-i18n="guide.intro">把下面的提示词复制给已接入 pcb_reversetrace 的本机 Agent。这份演示用合成图，不读取你的照片。</p>
+ <textarea aria-label="可复制的 Agent 演示提示词" data-i18n-aria-label="guide.promptLabel" data-i18n-value="guide.prompt" readonly rows="11">使用本项目的 pcb_reversetrace MCP，不上传照片，不推送 Git。
 1. 调用 pcb_demo_inputs，创建一个新的合成输入目录。
 2. 把 images 和 negative_image 都传给 pcb_process，以第 0 层为参考，输出到另一个尚不存在的目录。
 3. 调用 pcb_inspect，逐层汇报裁图、配准和镜像状态。空白图应该标为待复核；不能把预摆位当作配准，也不能把自动验证误差当作独立实测。
 4. 给我 review.rtproject 与 report.json 的本机路径。不要覆盖原图、已有工程或会话。</textarea>
-<h2>用自己的照片</h2><p>把副本放到 <code>Agent_Workspace</code> 中并把相对路径交给 Agent。它生成新工程后，回工作台点「导入工程」，选择 <code>review.rtproject</code>。</p><p>命令示例、真实板模板与手工控制点格式见项目根目录 <code>AGENT_DEMO.md</code>。</p></main></body></html>
+ <h2 data-i18n="guide.own">用自己的照片</h2><p data-i18n="guide.ownDetail">把副本放到 Agent_Workspace 中并把相对路径交给 Agent。它生成新工程后，回工作台点「导入工程」，选择 review.rtproject。</p><p data-i18n="guide.docs">命令示例、真实板模板与手工控制点格式见项目根目录 AGENT_DEMO.md。</p>
+</main></body></html>

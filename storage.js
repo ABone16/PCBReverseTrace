@@ -146,8 +146,8 @@
     split(snapshot);
     return tx(['sessions','summaries'],'readwrite',t=>{
       t.objectStore('sessions').put(snapshot);
-      const {id,name,updated} = snapshot;
-      t.objectStore('summaries').put({id,name,updated,layers:snapshot.layers.length});
+      const {id,name,updated,autoName} = snapshot;
+      t.objectStore('summaries').put({id,name,updated,...(typeof autoName==='boolean'?{autoName}:{}),layers:snapshot.layers.length});
     });
   }
   async function remove(id) {

@@ -28,3 +28,7 @@
 !/agent-guide.html
 !/agent_cli_test.py
 !/agent_mcp_stdio.py
+!/i18n.js
+!/i18n-static.js
+!/i18n.test.cjs
+!/README.en.md

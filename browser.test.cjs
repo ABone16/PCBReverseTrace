@@ -35,14 +35,27 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  console.log('Edge debugger connected'); await c('Page.enable');await c('Runtime.enable');await c('DOM.enable');await c('Network.enable');
  await c('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
  await c('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
- await c('Page.navigate',{url});await until("document.querySelector('#welcome')&&!document.querySelector('#welcome').hidden");
+ await c('Page.navigate',{url});await until("typeof Store!=='undefined'&&typeof I18n!=='undefined'&&document.readyState!=='loading'&&document.querySelector('#welcome')&&!document.querySelector('#welcome').hidden");
  assert.equal(await js('Store.list().then(x=>x.length)'),0);
+ const changeLocale=async locale=>{
+  await value('#language',locale);
+  await until('document.documentElement.lang==='+JSON.stringify(locale)+'&&document.querySelector("#language").value==='+JSON.stringify(locale));
+ };
+ const copy=sel=>js('document.querySelector('+JSON.stringify(sel)+').textContent.trim()');
+ assert.equal(await js('document.documentElement.lang'),'zh-CN');
+ assert.equal(await js('document.querySelector("#language").value'),'zh-CN');
+ assert.match(await copy('#start'),/\p{Script=Han}/u);
  async function fixture(name,w,h,color){
   const b64=await js('(()=>{const c=document.createElement("canvas");c.width='+w+';c.height='+h+';const x=c.getContext("2d");x.fillStyle="#aaa";x.fillRect(0,0,c.width,c.height);x.fillStyle='+JSON.stringify(color)+';x.fillRect(20,18,c.width-40,c.height-36);x.fillStyle="#fa0";for(const [x0,y0] of [[30,30],[80,50],[100,70]]){x.beginPath();x.arc(x0,y0,4,0,Math.PI*2);x.fill()}return c.toDataURL().split(",")[1]})()');
   const path=join(tmp,name+'.png');await writeFile(path,Buffer.from(b64,'base64'));return path;
  }
  const a=await fixture('a',240,160,'#285'),b=await fixture('b',280,200,'#658'),d=await fixture('c',360,120,'#872');
  console.log('Fixtures generated'); await click('#start');await until('!busy && !!s && Store.load(s.id).then(x=>x?.updated===s.updated)');
+ const untouchedName=await js('s.name');
+ await changeLocale('en');
+ assert.match(await copy('#title'),/untitled/i);
+ assert.equal(await js('s.name'),untouchedName);
+ await changeLocale('zh-CN');
  await value('#name','QA alpha','input');await value('#name','QA alpha');
  await files('#photos',[a,b]);await until('!busy && s?.layers.length===2&&images.size===2');
  const first=await js('s.id');
@@ -56,13 +69,30 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await at(42,30);await drag([196,31],[210,38]);await at(190,116);await at(46,118);
  assert.equal(await js('current().nodes.length'),4);
  assert.ok(await js('current().nodes[1].dx>10 && current().nodes[1].dy>5'));
+ const editInProgress=await js('JSON.stringify([s.id,s.mode,s.updated,s.active,current().nodes,current().closed])');
+ await changeLocale('en');
+ assert.match(await copy('#save'),/\bsave\b/i);
+ assert.match(await copy('[data-mode=align]'),/align/i);
+ assert.match(await copy('#hint'),/anchor|pen|drag|point/i);
+ assert.match(await js('document.querySelector("#canvas").getAttribute("aria-label")'),/editing canvas/i);
+ assert.match(await copy('#title'),/QA alpha/);
+ assert.ok(!(await copy('#tools')).match(/\p{Script=Han}/u));
+ assert.equal(await js('JSON.stringify([s.id,s.mode,s.updated,s.active,current().nodes,current().closed])'),editInProgress);
+ assert.equal(await js('current().closed'),false);
+ await changeLocale('zh-CN');
+ assert.match(await copy('#hint'),/\p{Script=Han}/u);
  await at(42,30);await until('current().closed&&mask');
  console.log('Pen path closed'); await click('#crop');
  const png=await poll(async()=>await readFile(join(downloads,'a-裁图.png')),'masked PNG');
  assert.deepEqual(await js('(async()=>{const data=atob('+JSON.stringify(png.toString('base64'))+');const b=await createImageBitmap(new Blob([Uint8Array.from(data,c=>c.charCodeAt(0))],{type:"image/png"}));const c=document.createElement("canvas");c.width=b.width;c.height=b.height;const x=c.getContext("2d");x.drawImage(b,0,0);return [b.width,b.height,x.getImageData(0,0,1,1).data[3],x.getImageData(100,75,1,1).data[3]]})()'),[240,160,0,255]);
  await click('#save');await until('!busy && Store.load(s.id).then(x=>x?.updated===s.updated && document.getElementById("status").dataset.error!=="true")');
+ await changeLocale('en');
  console.log('PNG alpha checked'); await c('Page.reload');await until('typeof s!=="undefined"&&s?.id==='+JSON.stringify(first)+'&&images.size===2');
  assert.ok(await js('current().closed && current().nodes[1].dx>10'));
+ assert.equal(await js('document.documentElement.lang'),'en');
+ assert.equal(await js('document.querySelector("#language").value'),'en');
+ assert.match(await copy('#status'),/restor|saved|load|opened/i);
+ await changeLocale('zh-CN');
  await click('[data-mode=align]');await click('#layers .layer:nth-child(2) .layer-name');
  await at(40,36,'L');await at(32,30,'R');await at(105,65,'L');await at(97,59,'R');
  await click('#applyAlign');assert.ok(await js('current().registered && Math.abs(current().matrix[4]+8)<1 && Math.abs(current().matrix[5]+6)<1'));
@@ -84,6 +114,10 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  assert.deepEqual(await js('Store.list().then(x=>x.map(y=>y.name).sort())'),['QA alpha','QA alpha','QA beta']);
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await until('window.innerWidth===390');assert.equal(await js('document.documentElement.scrollWidth'),390);
+ await changeLocale('en');
+ assert.equal(await js('document.documentElement.scrollWidth'),390);
+ assert.match(await copy('[data-mode=stack]'),/3D|stack/i);
+ await changeLocale('zh-CN');
  if(process.env.RT_AGENT_ARCHIVE){
   const path=require('node:path'), located=path.resolve(process.env.RT_AGENT_ARCHIVE);
   const report=JSON.parse(await readFile(path.join(path.dirname(located),'report.json'),'utf8'));
@@ -94,6 +128,23 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
   assert.ok((await (await fetch(url+'agent-guide.html')).text()).includes('pcb_demo_inputs'));
   console.log('Fresh test profile loaded the CLI review archive, preserved original hashes and visible review state.');
  }
+ await changeLocale('en');
+ await c('Page.navigate',{url:url+'agent-guide.html'});
+ await until('document.documentElement.lang==="en"&&!!document.querySelector("textarea")');
+ const enPrompt=await js('document.querySelector("textarea").value');
+ assert.match(enPrompt,/pcb_demo_inputs/);
+ assert.match(enPrompt,/synthetic|sample|demo/i);
+ assert.ok(!enPrompt.match(/\p{Script=Han}/u));
+ assert.equal(await js('document.documentElement.scrollWidth'),390);
+ await changeLocale('zh-CN');
+ const zhPrompt=await js('document.querySelector("textarea").value');
+ assert.match(zhPrompt,/pcb_demo_inputs/);
+ assert.match(zhPrompt,/\p{Script=Han}/u);
+ assert.notEqual(zhPrompt,enPrompt);
+ assert.equal(await js('document.documentElement.scrollWidth'),390);
+ await c('Page.navigate',{url});
+ await until('document.documentElement.lang==="zh-CN"&&typeof s!=="undefined"&&!!s');
+ console.log('Bilingual UI passed: live pen-state preservation, localized controls and status, persistence after reload, mobile width and translated Agent guide.');
  assert.deepEqual(errors,[]);assert.ok(requests.every(r=>r==='about:blank'||r.startsWith(url)||r.startsWith('blob:'+url)),requests.join('\n'));
  console.log('Edge E2E passed: empty workspace, 390px width, local contour suggestion with undo, synthetic boards with different dimensions, real pen pointer drag and closure, PNG alpha, save/reload, reference alignment, arbitrary wipe, stack, isolated sessions, archive export/import, loopback-only requests.');
  }finally{
