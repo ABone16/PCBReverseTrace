@@ -307,6 +307,26 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&gesture)end(null,true);
  if(s.mode==='edit'){if(e.key==='Enter')closePath();if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo(e.shiftKey)}}
 });
+const agentCropDialog=$('agentCropDialog'), agentCropPrompt=$('agentCropPrompt');
+let agentCropNotice='', cropDialogVersion=0;
+function paintAgentCropNotice(){$('agentCropStatus').textContent=agentCropNotice?T(agentCropNotice):''}
+$('agentCrop').onclick=()=>{
+ if(agentCropDialog.open)return;
+ cropDialogVersion++;agentCropNotice='';paintAgentCropNotice();
+ agentCropDialog.showModal();agentCropPrompt.focus();agentCropPrompt.select();
+};
+$('closeAgentCrop').onclick=()=>agentCropDialog.close();
+agentCropDialog.addEventListener('close',()=>{$('agentCrop').focus({preventScroll:true})});
+$('copyAgentCropPrompt').onclick=async()=>{
+ const version=cropDialogVersion;
+ let copied=false;
+ try{await navigator.clipboard.writeText(agentCropPrompt.value);copied=true}catch{}
+ if(!agentCropDialog.open||version!==cropDialogVersion)return;
+ agentCropNotice=copied?'cropDialog.copied':'cropDialog.manualCopy';
+ if(!copied){agentCropPrompt.focus();agentCropPrompt.select()}
+ paintAgentCropNotice();
+};
+I18n.onChange(paintAgentCropNotice);
 I18n.onChange(()=>{paintStatus();paintUI()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&pendingSave)save()});
 (async()=>{await list();const id=localStorage.getItem('rt-open');if(entries.some(x=>x.id===id))await open(id);else paintUI()})().catch(fail);

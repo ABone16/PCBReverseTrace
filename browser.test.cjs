@@ -128,7 +128,37 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
   assert.ok((await (await fetch(url+'agent-guide.html')).text()).includes('pcb_demo_inputs'));
   console.log('Fresh test profile loaded the CLI review archive, preserved original hashes and visible review state.');
  }
+ assert.equal(await js('document.querySelector(".guide-link")'),null);
+ const agentState=await js('JSON.stringify([s.id,s.updated,s.mode,s.active,s.layers.map(l=>l.id)])');
+ // Inject a clipboard test double only in this disposable Edge profile.
+ await js('Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:async text=>{window.testAgentClipboard=text}}})');
+ const openAgent=async()=>{
+  await click('#agentCrop');
+  await until('document.querySelector("#agentCropDialog")?.open');
+  assert.equal(await js('document.documentElement.scrollWidth'),390);
+  assert.ok(await js('(()=>{const r=document.querySelector("#agentCropDialog").getBoundingClientRect();return r.left>=0&&r.right<=innerWidth})()'));
+  return js('document.querySelector("#agentCropPrompt").value');
+ };
+ assert.match(await copy('#agentCrop'),/Agent 自动抠图/);
+ const agentZh=await openAgent();
+ assert.match(agentZh,/pcb_process/);
+ assert.match(agentZh,/\p{Script=Han}/u);
+ const copyPos=await js('(()=>{const r=document.querySelector("#copyAgentCropPrompt").getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()');
+ await down(copyPos); await up(copyPos);
+ await until('window.testAgentClipboard===document.querySelector("#agentCropPrompt").value');
+ assert.equal(await js('window.testAgentClipboard'),agentZh);
+ await c('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+ await c('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+ await until('!document.querySelector("#agentCropDialog").open');
  await changeLocale('en');
+ assert.match(await copy('#agentCrop'),/agent.*(?:crop|cutout)/i);
+ const agentEn=await openAgent();
+ assert.match(agentEn,/pcb_process/);
+ assert.match(agentEn,/crop|photos?/i);
+ assert.ok(!agentEn.match(/\p{Script=Han}/u));
+ await click('#closeAgentCrop');
+ await until('!document.querySelector("#agentCropDialog").open');
+ assert.equal(await js('JSON.stringify([s.id,s.updated,s.mode,s.active,s.layers.map(l=>l.id)])'),agentState);
  await c('Page.navigate',{url:url+'agent-guide.html'});
  await until('document.documentElement.lang==="en"&&!!document.querySelector("textarea")');
  const enPrompt=await js('document.querySelector("textarea").value');
