@@ -39,6 +39,12 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await c('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
  await c('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
  await c('Page.navigate',{url});await until("typeof Store!=='undefined'&&typeof I18n!=='undefined'&&document.readyState!=='loading'&&document.querySelector('#welcome')&&!document.querySelector('#welcome').hidden");
+ await until('Array.from(document.images).filter(img=>img.getAttribute("src")==="product-icon.png"&&img.complete&&img.naturalWidth===256).length===2');
+ assert.equal(await js('document.querySelector("link[rel=icon]").getAttribute("href")'),'product-icon.png');
+ const icon=await fetch(url+'product-icon.png');
+ assert.equal(icon.status,200);
+ assert.match(icon.headers.get('content-type'),/^image\/png/);
+ assert.deepEqual(Buffer.from(await icon.arrayBuffer()),await readFile('product-icon.png'));
  assert.equal(await js('Store.list().then(x=>x.length)'),0);
  const remote=await js('(()=>{const a=document.querySelector("#githubLink");return [a.href,a.target,a.rel,!!a.firstElementChild]})()');
  assert.deepEqual(remote,['https://github.com/ABone16/PCBReverseTrace','_blank','noopener noreferrer',true]);

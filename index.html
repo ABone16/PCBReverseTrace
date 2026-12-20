@@ -2,7 +2,7 @@
 <html lang="zh-CN" data-i18n-document-title="workbench.title">
 <head>
  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
- <title>PCB ReverseTrace Next</title><link rel="stylesheet" href="style.css">
+ <title>PCB ReverseTrace Next</title><link rel="icon" type="image/png" sizes="256x256" href="product-icon.png"><link rel="stylesheet" href="style.css">
  <script src="i18n-static.js" defer></script><script src="i18n.js" defer></script>
  <script src="geometry.js" defer></script><script src="storage.js" defer></script><script src="app.js" defer></script>
 </head>
@@ -21,13 +21,13 @@
  <span id="status" role="status"></span>
  </header>
 <aside id="sidebar">
- <div class="brand"><div class="mark" aria-hidden="true">RT</div><div><strong>ReverseTrace</strong><small data-i18n="workbench.brand">PCB 逆向工作台 · NEXT</small></div></div>
+ <div class="brand"><img class="mark" src="product-icon.png" alt="" width="40" height="40"><div><strong>ReverseTrace</strong><small data-i18n="workbench.brand">PCB 逆向工作台 · NEXT</small></div></div>
  <button id="new" class="primary" data-i18n="workbench.new">＋ 新建会话</button>
  <div class="section-label" data-i18n="workbench.history">会话历史</div><nav id="sessions" aria-label="会话历史" data-i18n-aria-label="workbench.history"></nav>
  <div class="sidebar-foot"><button id="restore" data-i18n="workbench.restore">导入工程</button><input id="projectFile" type="file" accept=".rtproject" hidden><small data-i18n="workbench.local">照片与状态保存在本机</small></div>
 </aside>
 <main>
- <div id="welcome"><div class="empty-icon" aria-hidden="true">⌗</div><h2 data-i18n="workbench.welcome">从一块新电路板开始</h2><p data-i18n="workbench.welcomeDetail">导入任意板型的照片，沿轮廓精修，再对齐和逐层检查。</p><button id="start" class="primary" data-i18n="workbench.new">＋ 新建会话</button></div>
+ <div id="welcome"><img class="empty-icon" src="product-icon.png" alt="" width="80" height="80"><h2 data-i18n="workbench.welcome">从一块新电路板开始</h2><p data-i18n="workbench.welcomeDetail">导入任意板型的照片，沿轮廓精修，再对齐和逐层检查。</p><button id="start" class="primary" data-i18n="workbench.new">＋ 新建会话</button></div>
  <div id="workspace" hidden>
   <div class="work">
    <div id="tabs" aria-label="查看模式" data-i18n-aria-label="workbench.viewModes">
