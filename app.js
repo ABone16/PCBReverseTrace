@@ -142,6 +142,7 @@ function drawLayers(){
  }
 }
 const ICONS={
+ move:[['path','M12 3v18M3 12h18m-12-6 3-3 3 3m-6 12 3 3 3-3M6 9l-3 3 3 3m12-6 3 3-3 3']],
  eye:[['path','M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z'],['circle',{cx:12,cy:12,r:2.6}]],
  eyeOff:[['path','M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z'],['path','m8 8 8 8m0-8-8 8']],
  pen:[['path','M4 20l3-8L17 2l5 5-10 10-8 3zm3-8 5 5m3-12 5 5M3 21l5-5']],
@@ -168,7 +169,7 @@ function svgIcon(kind){
  return svg
 }
 function toolIcon(name,fn,pressed){
- const label=T({pen:'edit.pen',lasso:'edit.lasso',marquee:'edit.marquee',transform:'edit.transform'}[name]),b=button('',fn,{id:'tool-'+name,title:label,pressed});
+ const label=T({move:'edit.move',pen:'edit.pen',lasso:'edit.lasso',marquee:'edit.marquee',transform:'edit.transform'}[name]),b=button('',fn,{id:'tool-'+name,title:label,pressed});
  b.className='tool-icon';b.setAttribute('aria-label',label);if(name==='transform')b.setAttribute('aria-keyshortcuts','Control+Alt+T');
  b.append(svgIcon(name));return b
 }
@@ -176,7 +177,7 @@ function historyIcon(key){
  const kind={
   'edit.original':'image','event.created':'image','event.photos':'image','event.photosSingle':'image','event.restored':'image',
   'event.lasso':'lasso','event.marquee':'marquee','event.selectionMask':'mask','event.selectionClear':'marquee',
-  'event.freeTransform':'transform','event.moveLayer':'transform','event.align':'align','event.reference':'align',
+  'event.freeTransform':'transform','event.moveLayer':'move','event.align':'align','event.reference':'align',
   'event.penClosed':'pen','event.anchorAdded':'pen','event.anchorMoved':'pen','event.anchorRemoved':'pen',
   'event.cleared':'delete','event.layerRemoved':'delete','event.viaDeleted':'delete','event.viaAdded':'via',
   'event.layerOrder':'layer','event.editUndo':'undo','event.penUndo':'undo','event.editRedo':'redo','event.penRedo':'redo',
@@ -207,7 +208,7 @@ function drawHistory(){
 function controls(){
  const box=$('tools'),rail=$('toolRail'),l=current(),m=s.mode;box.replaceChildren();box.classList.toggle('edit-options',m==='edit');rail.replaceChildren();rail.hidden=!l||m!=='edit';rail.setAttribute('aria-label',T('edit.tools'));if(!l)return;
  if(m==='edit'){
-  rail.append(...['pen','marquee','lasso'].map(tool=>toolIcon(tool,()=>setTool(tool),!transform&&editTool===tool)),toolIcon('transform',startTransform,!!transform));
+  rail.append(...['move','pen','marquee','lasso'].map(tool=>toolIcon(tool,()=>setTool(tool),!transform&&editTool===tool)),toolIcon('transform',startTransform,!!transform));
   if(transform){
    box.append(editGroup('transform-status',el('strong',T('edit.transformButton')),el('kbd','Enter / Esc')),
     editGroup('edit-trailing',editButton('close',T('edit.cancel'),()=>finishTransform(false),{id:'cancelTransform'}),
@@ -275,14 +276,23 @@ function handles(l,v){
 function transformHit(p,l,v){
  if(!p)return null;const {h,rot}=handles(l,v);
  if(near(p,rot,11))return rot;
+ // The handle itself resizes. On the outside, the four sides and
+ // corners have a screen-space rotation band, regardless of layer scale.
  const k=h.map(x=>({x,d:Math.hypot(p.x-x.x,p.y-x.y)})).sort((a,b)=>a.d-b.d)[0];
- if(k.d<9)return k.x;
- return onPhoto(v,p,l)?{type:'translate'}:null
+ if(k.d<=7)return k.x;
+ if(onPhoto(v,p,l))return {type:'translate'};
+ const corners=[h[0],h[2],h[4],h[6]];
+ const distance=(a,b)=>{
+  const dx=b.x-a.x,dy=b.y-a.y;
+  const t=clamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1),0,1);
+  return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy)
+ };
+ return corners.some((a,i)=>distance(a,corners[(i+1)%4])<=27)?{type:'rotate'}:null
 }
 function transformCursor(p,l){
  const a=transformHit(p,l,editView(l));
  if(!a)return 'default';
- if(a.type==='rotate')return 'grab';if(a.type==='translate')return 'move';
+ if(a.type==='rotate')return gesture?.type==='transform'?'grabbing':'grab';if(a.type==='translate')return 'move';
  return a.u===.5?'ns-resize':a.v===.5?'ew-resize':a.u===a.v?'nwse-resize':'nesw-resize'
 }
 function drawTransform(l,v){
@@ -370,7 +380,7 @@ function draw(){
  const w=Math.ceil(W*D),h=Math.ceil(H*D);if(C.width!==w||C.height!==h){C.width=w;C.height=h}
  ctx.setTransform(D,0,0,D,0,0);grid();$('scaleLabel').textContent=I18n.number(s.zoom,{style:'percent',maximumFractionDigits:0});
  const l=current(),R=ref(),m=s.mode;if(!l||!R){$('hint').textContent=T('hint.import');return}
- C.style.cursor=transform&&m==='edit'?transformCursor(cursor,l):m==='edit'&&(editTool!=='pen'||!mask)||m==='align'||viaMode?'crosshair':m==='stack'?'grab':s.tool==='move'?'move':'default';
+ C.style.cursor=transform&&m==='edit'?transformCursor(cursor,l):m==='edit'&&l.visible&&editTool==='move'?'move':m==='edit'&&l.visible&&(editTool!=='pen'||!mask)||m==='align'||viaMode?'crosshair':m==='stack'?'grab':s.tool==='move'?'move':'default';
  if(m==='edit'){
   const base=viewport(R),v=editView(l);
   // The layer list is top-first. Paint visible peers back-to-front,
@@ -387,7 +397,7 @@ function draw(){
     const points=gesture?.type==='select'?gesture.shape:selection(l);if(points?.length)drawSelection(points,v);
    }
   }
-  $('hint').textContent=T(!l.visible?'hint.cropHidden':transform?'hint.transform':editTool==='lasso'?'hint.lasso':editTool==='marquee'?'hint.marquee':mask?'hint.mask':'hint.pen');
+  $('hint').textContent=T(!l.visible?'hint.cropHidden':transform?'hint.transform':editTool==='move'?'hint.cropMove':editTool==='lasso'?'hint.lasso':editTool==='marquee'?'hint.marquee':mask?'hint.mask':'hint.pen');
  }else if(m==='align'){
   const a=viewport(l,0,0,W/2,H),b=viewport(R,W/2,0,W/2,H);
   ctx.save();rect(0,0,W/2,H);photo(l,a,false);ctx.restore();ctx.save();rect(W/2,0,W/2,H);photo(R,b,false);ctx.restore();
@@ -428,6 +438,9 @@ C.addEventListener('pointerdown',e=>{
  else if(m==='edit'&&transform){
   const v=editView(l),hit=transformHit(p,l,v);if(!hit)return;
   gesture={type:'transform',p,l,hit,base:viewport(ref()),initial:transform.matrix.slice()};
+ }else if(m==='edit'&&editTool==='move'){
+  if(!onPhoto(editView(l),p,l))return;
+  gesture={type:'move',p,l,data:l.matrix.slice(),z:viewport(R)[0]};
  }else if(m==='edit'&&editTool!=='pen'){
   const v=editView(l),q=onPhoto(v,p,l);if(!q)return;
   gesture={type:'select',p,v,l,tool:editTool,start:q,shape:[q]};
@@ -475,7 +488,7 @@ document.addEventListener('pointermove',e=>{
   else{const q=Geo.map(Geo.inverse(g.v),p);n.dx=g.sign*clamp(q.x-n.x,-g.l.width,g.l.width);n.dy=g.sign*clamp(q.y-n.y,-g.l.height,g.l.height)}
  }else if(g.type==='pan')s.pan=[g.data[0]+dx,g.data[1]+dy];
  else if(g.type==='wipe')s.wipe=clamp(p.x/W,0,1);
- else if(g.type==='move'){g.l.matrix[4]=g.data[4]+dx/g.z;g.l.matrix[5]=g.data[5]+dy/g.z}
+ else if(g.type==='move'){g.l.matrix[4]=clamp(g.data[4]+dx/g.z,-1e6,1e6);g.l.matrix[5]=clamp(g.data[5]+dy/g.z,-1e6,1e6)}
  else if(g.type==='orbit')s.orbit=[Geo.wrapAngle(g.data[0]+dx/160),Geo.wrapAngle(g.data[1]-dy/180)];
  draw()
 });
@@ -537,7 +550,7 @@ document.addEventListener('keydown',e=>{
  if(key==='enter'&&e.target.closest?.('button')&&!transform)return;
  if(key==='enter'){e.preventDefault();if(transform)finishTransform(true);else if(selection())selectionMask();else closePath();return}
  if(mod&&key==='d'&&selection()){e.preventDefault();deselect();return}
- if(!mod&&!e.altKey&&!transform&&['p','m','l'].includes(key)){e.preventDefault();setTool({p:'pen',m:'marquee',l:'lasso'}[key])}
+ if(!mod&&!e.altKey&&!transform&&['v','p','m','l'].includes(key)){e.preventDefault();setTool({v:'move',p:'pen',m:'marquee',l:'lasso'}[key])}
 });
 const hp=$('historyPanel'), hb=$('historyBar'), bodyHistory=$('historyBody'), fold=$('collapseHistory');
 fold.onclick=()=>{bodyHistory.hidden=!bodyHistory.hidden;fold.setAttribute('aria-expanded',!bodyHistory.hidden);fold.textContent=bodyHistory.hidden?'+':'−'};

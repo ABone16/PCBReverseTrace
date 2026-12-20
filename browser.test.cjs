@@ -108,7 +108,7 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await dividerKey('ArrowRight');
 
  assert.ok(await js('!document.querySelector("#agentCrop,#agentCropDialog,#suggest,#closePath,[data-i18n=\\\"workbench.breadcrumb\\\"]")'));
- assert.equal(await js('document.querySelectorAll("#toolRail button svg").length'),4);
+ assert.equal(await js('document.querySelectorAll("#toolRail button svg").length'),5);
  assert.ok(await js('[...document.querySelectorAll("#layers .layer")].every(row=>row.querySelectorAll("button").length===3&&row.querySelector("[draggable=true]"))'));
  const key=async(key,code,windowsVirtualKeyCode,modifiers=0)=>{
   await c('Input.dispatchKeyEvent',{type:'keyDown',key,code,windowsVirtualKeyCode,modifiers});
@@ -116,12 +116,26 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  };
  const focus=()=>js('C.focus()');
  const mat=await js('current().matrix.slice()');
+ await focus();await key('v','KeyV',86);assert.ok(await js('editTool==="move"'));
+ let movePoint=await srcPoint(120,80);await down(movePoint);movePoint={x:movePoint.x+27,y:movePoint.y+13};
+ await move(movePoint);await up(movePoint);
+ assert.ok(await js('current().matrix[4]>0&&current().matrix[5]>0&&!current().nodes.length'));
+ await focus();await key('z','KeyZ',90,2);assert.deepEqual(await js('current().matrix.slice()'),mat);
+ await key('p','KeyP',80);
+
  assert.equal(await js('document.querySelector(\"#startTransform\").getAttribute(\"aria-keyshortcuts\")'),'Control+Alt+T');
  assert.equal(await copy('[data-mode=edit]'),'裁图');
  await focus();await key('t','KeyT',84,3);
  assert.ok(await js('!!transform'));
  const cvPoint=(expr)=>js('(()=>{const b=C.getBoundingClientRect(),p='+expr+';return {x:p.x+b.left,y:p.y+b.top}})()');
  const screenDrag=async(a,b)=>{await down(a);await move(b);await up(b);};
+ for(const [i,dx,dy,tx,ty] of [[1,0,-16,40,0],[3,16,0,0,40],[5,0,16,-40,0],[7,-16,0,0,-40]]){
+  const p=await cvPoint('(()=>{const h=handles(current(),editView(current())).h['+i+'];return {x:h.x+('+dx+'),y:h.y+('+dy+')}})()');
+  await screenDrag(p,{x:p.x+tx,y:p.y+ty});
+  assert.ok(await js('Math.abs(transform.matrix[1])>.03'),'Rotate from side '+i);
+  await key('Escape','Escape',27);
+  await click('#startTransform');
+ }
  const corner=await cvPoint('handles(current(),editView(current())).h[4]');
  await screenDrag(corner,{x:corner.x+35,y:corner.y+25});
  assert.ok(await js('transform.matrix[0]>current().matrix[0]'));
