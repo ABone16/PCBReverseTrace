@@ -58,4 +58,4 @@ Completing a selection, closing a pen path, or applying a transform returns to t
 
 Unapplied transforms stay available in the current page when switching windows, layers, or views. They are only committed when you apply them.
 
-Use Wipe compare in the Crop toolbar to compare the active layer on the left with a chosen layer on the right without leaving Crop. Drag the divider. Turn it off to return to the all-layer preview. Autosave is silent.
+Use Wipe compare in the Crop toolbar to compare the active layer on the left with a chosen layer on the right without leaving Crop. It defaults to the next visible layer, wrapping to the top if needed. Drag the divider. Turn it off to return to the all-layer preview. Autosave is silent.

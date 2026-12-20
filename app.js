@@ -55,7 +55,7 @@ async function importPhotos(list){if(!s)return;const before=s;let total=s.layers
 }
 function loadPairs(){const l=current();pairs=l?.controlRef===s.reference?structuredClone(l.control||[]):[];half=null}
 function mode(m){if(!m||s.mode===m)return;parkTransform();s.mode=m;resumeTransform();mask=m==='edit'&&!!current()?.previewMask;viaMode=false;pending=null;if(m==='align')loadPairs();else{pairs=[];half=null}resetView(false);touched();paintUI()}
-function active(id){if(id===s.active)return;parkTransform();s.active=id;resumeTransform();loadPairs();pending=null;mask=!!current()?.previewMask;resetView(false);touched();paintUI()}
+function active(id){if(id===s.active)return;parkTransform();s.active=id;cropWipe.peer=null;resumeTransform();loadPairs();pending=null;mask=!!current()?.previewMask;resetView(false);touched();paintUI()}
 function resetView(record=true){s.zoom=1;s.pan=[0,0];if(record){touched();draw()}}
 function changeRef(id){if(id===s.reference)return;
  const other=s.layers.find(l=>l.id===id);let inv;try{inv=Geo.inverse(other.matrix)}catch{return fail(localizedError('reference.badTransform'))}
@@ -211,12 +211,13 @@ function drawHistory(){
 function cropWipePeers(l=current()){return s.layers.filter(x=>x!==l&&x.visible)}
 function cropWipeLayer(l=current()){
  if(!cropWipe.enabled)return null;
- const peers=cropWipePeers(l);return peers.find(x=>x.id===cropWipe.peer)||peers[0]||null
+ const peers=cropWipePeers(l),index=s.layers.indexOf(l);
+ return peers.find(x=>x.id===cropWipe.peer)||s.layers.slice(index+1).find(x=>x.visible)||peers[0]||null
 }
 function cropWipeControls(l){
  const peers=cropWipePeers(l),peer=cropWipeLayer(l);
  const toggle=editButton('wipe',T('cropWipe.toggle'),()=>{
-  cropWipe.enabled=!peer;controls();draw();
+  cropWipe.enabled=!peer;cropWipe.peer=null;controls();draw();
  },{id:'cropWipeToggle',pressed:!!peer,disabled:!peers.length});
  const select=el('select','');select.id='cropWipePeer';select.disabled=!peer;
  select.setAttribute('aria-label',T('cropWipe.peer'));

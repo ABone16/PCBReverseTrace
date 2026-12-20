@@ -89,6 +89,10 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await click('#layers .layer:first-child .layer-name');
  const cropPixel=ratio=>js('Array.from(ctx.getImageData(Math.floor(C.width*'+ratio+'),Math.floor(C.height/2),1,1).data).slice(0,3)');
  await click('#cropWipeToggle');assert.ok(await js('s.mode==="edit"&&cropWipe.enabled'));
+ assert.ok(await js('cropWipeLayer().id===s.layers[1].id'));
+ const peers=await js('(()=>{const [a,b]=s.layers;const extra={...b,id:"crop-peer-check"};const old=s.active;try{s.layers=[a,b,extra];s.active=b.id;const next=cropWipeLayer().id;extra.visible=false;return [next,cropWipeLayer().id===a.id]}finally{s.layers=[a,b];s.active=old}})()');
+ assert.deepEqual(peers,['crop-peer-check',true]);
+
  assert.deepEqual(await cropPixel(.42),[34,136,85]);
  assert.deepEqual(await cropPixel(.60),[102,85,136]);
  const wipeHandle=await js('(()=>{const r=C.getBoundingClientRect();return {x:r.left+r.width*.5,y:r.top+r.height*.5,width:r.width}})()');
