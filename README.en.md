@@ -55,3 +55,5 @@ The runtime uses the official MCP SDK if installed, or the project's tested loca
 - **Ctrl+Z / Ctrl+Y** undo / redo. The floating History panel uses tool icons for its entries and supports dragging, collapsing and jumping to an edit. Undo states are scoped to the open session. Reorder photo layers by dragging them.
 
 Completing a selection, closing a pen path, or applying a transform returns to the Move tool. Press Enter to turn a retained selection into a mask.
+
+Unapplied transforms stay available in the current page when switching windows, layers, or views. They are only committed when you apply them.

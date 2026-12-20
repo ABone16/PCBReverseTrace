@@ -1,7 +1,7 @@
 'use strict';
 const T=I18n.text;
 const $=id=>document.getElementById(id), C=$('canvas'), ctx=C.getContext('2d'), I=[1,0,0,1,0,0], uid=()=>crypto.randomUUID(), MODES=['edit','align','overlay','wipe','stack'];
-const images=new Map(), selections=new Map(), persisted=new Map(), clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const images=new Map(), selections=new Map(), transformDrafts=new Map(), persisted=new Map(), clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 let dragId=null, editTool='pen', transform=null, timeline=[], head=0;
 let s=null, entries=[], mask=false, viaMode=false, gesture=null, pending=null, cursor=null, busy=false, pairs=[], half=null, picked=new Set(), q=Promise.resolve(), pendingSave, epoch=0;
 function el(tag,txt,action){const e=document.createElement(tag);e.textContent=txt;if(action)e.onclick=action;return e}
@@ -26,13 +26,13 @@ function save(announce=false){clearTimeout(pendingSave);pendingSave=null;if(!s)r
 }
 function sidebar(){$('sessions').replaceChildren(...entries.map(x=>{const b=button('',()=>act(()=>open(x.id)),{pressed:s?.id===x.id});b.className='session';b.append(el('strong',displayName(x)),el('small',I18n.count('photos',x.layers)+' · '+I18n.date(x.updated,{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})));return b}))}
 async function act(fn){if(busy)return;busy=true;try{await fn()}catch(e){fail(e)}finally{busy=false}}
-async function mount(data){s=data;epoch++;notice=null;paintStatus();transform=null;timeline=[];head=0;selections.clear();images.clear();pending=null;cursor=null;gesture=null;pairs=[];half=null;picked.clear();mask=false;viaMode=false;editTool='pen';
+async function mount(data){parkTransform();s=data;epoch++;notice=null;paintStatus();transform=null;timeline=[];head=0;selections.clear();images.clear();pending=null;cursor=null;gesture=null;pairs=[];half=null;picked.clear();mask=false;viaMode=false;editTool='pen';
  if(s){s.zoom=clamp(s.zoom||1,.25,12);s.pan=Array.isArray(s.pan)&&s.pan.length===2&&s.pan.every(Number.isFinite)?s.pan.map(x=>clamp(x,-1e6,1e6)):[0,0];s.mode=MODES.includes(s.mode)?s.mode:'edit';s.wipe=Number.isFinite(s.wipe)?s.wipe:.5;s.spacing=Number.isFinite(s.spacing)?s.spacing:.55;s.orbit=Array.isArray(s.orbit)&&s.orbit.length===2&&s.orbit.every(Number.isFinite)?s.orbit.map(Geo.wrapAngle):[-.16,.33];
  s.vias=Array.isArray(s.vias)?s.vias.filter(v=>v&&typeof v.id==='string'&&typeof v.label==='string'&&Number.isFinite(v.x)&&Number.isFinite(v.y)).slice(0,500):[];
  s.lastVia=Math.max(Number.isInteger(s.lastVia)&&s.lastVia>=0?s.lastVia:0,...s.vias.map(v=>/^V\d{1,8}$/.test(v.label)?+v.label.slice(1):0));
  s.compare=Array.isArray(s.compare)?s.compare.slice(0,2).map(x=>typeof x==='string'?x:null):[];while(s.compare.length<2)s.compare.push(null);
  for(const l of s.layers){l.control=Array.isArray(l.control)?l.control.filter(p=>p?.a&&p?.b&&[p.a.x,p.a.y,p.b.x,p.b.y].every(Number.isFinite)).slice(0,64):[];decode(l)}
- mask=!!current()?.previewMask;if(s.mode==='align')loadPairs();localStorage.setItem('rt-open',s.id)}
+ mask=!!current()?.previewMask;if(s.mode==='align')loadPairs();localStorage.setItem('rt-open',s.id);resumeTransform()}
  paintUI();
 }
 async function open(id){if(s?.id===id)return;await save();const data=await Store.load(id);if(!data)throw localizedError('session.missing');persisted.set(data.id,data.updated);await mount(data)}
@@ -53,8 +53,8 @@ async function importPhotos(list){if(!s)return;const before=s;let total=s.layers
  if(reject.length)state('photo.notImported',{rejected:reject},true);
 }
 function loadPairs(){const l=current();pairs=l?.controlRef===s.reference?structuredClone(l.control||[]):[];half=null}
-function mode(m){if(!m||s.mode===m)return;s.mode=m;transform=null;mask=m==='edit'&&!!current()?.previewMask;viaMode=false;pending=null;if(m==='align')loadPairs();else{pairs=[];half=null}resetView(false);touched();paintUI()}
-function active(id){if(id===s.active)return;s.active=id;transform=null;loadPairs();pending=null;mask=!!current()?.previewMask;resetView(false);touched();paintUI()}
+function mode(m){if(!m||s.mode===m)return;parkTransform();s.mode=m;resumeTransform();mask=m==='edit'&&!!current()?.previewMask;viaMode=false;pending=null;if(m==='align')loadPairs();else{pairs=[];half=null}resetView(false);touched();paintUI()}
+function active(id){if(id===s.active)return;parkTransform();s.active=id;resumeTransform();loadPairs();pending=null;mask=!!current()?.previewMask;resetView(false);touched();paintUI()}
 function resetView(record=true){s.zoom=1;s.pan=[0,0];if(record){touched();draw()}}
 function changeRef(id){if(id===s.reference)return;
  const other=s.layers.find(l=>l.id===id);let inv;try{inv=Geo.inverse(other.matrix)}catch{return fail(localizedError('reference.badTransform'))}
@@ -124,7 +124,7 @@ function removeLayer(l){if(!confirm(T('layer.removeConfirm',{name:l.name})))retu
 function setPos(l,k,v){if(l.matrix[k]===v)return;record(l,'event.moveLayer',{name:l.name});l.matrix[k]=v;touched('event.moveLayer',{name:l.name});paintUI()}
 function drawLayers(){
  const box=$('layers'),old=new Map([...box.children].map(e=>[e.dataset.layer,e.getBoundingClientRect().top]));box.replaceChildren(...s.layers.map((l,i)=>{
-  const show=button('',()=>{l.visible=!l.visible;if(!l.visible&&transform?.id===l.id)transform=null;touched();paintUI();document.getElementById('visibility-'+l.id)?.focus({preventScroll:true})},{id:'visibility-'+l.id,title:l.visible?T('layer.hide'):T('layer.show'),pressed:l.visible});
+  const show=button('',()=>{l.visible=!l.visible;if(l===current()){if(!l.visible&&transform)parkTransform();else if(l.visible)resumeTransform()}touched();paintUI();document.getElementById('visibility-'+l.id)?.focus({preventScroll:true})},{id:'visibility-'+l.id,title:l.visible?T('layer.hide'):T('layer.show'),pressed:l.visible});
   show.className='layer-visibility';show.setAttribute('aria-label',show.title);show.append(svgIcon(l.visible?'eye':'eyeOff'));
   const name=button(l.name,()=>active(l.id),{pressed:l.id===s.active,title:l.name});name.className='layer-name';
   const b=row(show,name,l.id===s.reference?el('small',T('layer.refShort')):el('small',l.registered?'✓':'·'));b.className='layer';b.dataset.layer=l.id;
@@ -334,10 +334,31 @@ function drawTransform(l,v){
  }
  ctx.restore();
 }
+const draftKey=(id)=>s.id+':'+id;
+function parkTransform(){
+ if(!transform||!s)return;
+ if(gesture)end(null,gesture.type!=='transform');
+ const l=current();
+ if(l?.id===transform.id && (transform.pivot||transform.matrix.some((v,i)=>v!==l.matrix[i]))){
+  const key=draftKey(l.id);
+  transformDrafts.delete(key);
+  transformDrafts.set(key,{...transform,base:l.matrix.slice()});
+  if(transformDrafts.size>64)transformDrafts.delete(transformDrafts.keys().next().value);
+ }
+ transform=null;
+}
+function resumeTransform(){
+ const l=current();
+ if(!l?.visible||s.mode!=='edit')return;
+ const key=draftKey(l.id),draft=transformDrafts.get(key);if(!draft)return;
+ transformDrafts.delete(key);
+ // Do not resurrect an old preview if the actual layer changed meanwhile.
+ if(draft.base.every((v,i)=>v===l.matrix[i]))transform={id:draft.id,matrix:draft.matrix,pivot:draft.pivot};
+}
 function startTransform(){
  const l=current();if(!l||!l.visible||!images.has(l.id)||gesture||transform)return;
  try{Geo.inverse(l.matrix)}catch{return fail(localizedError('reference.badTransform'))}
- if(s.mode!=='edit')mode('edit');
+ if(s.mode!=='edit'){mode('edit');if(transform)return}
  transform={id:l.id,matrix:l.matrix.slice(),pivot:null};paintUI();
 }
 function finishTransform(apply){
@@ -553,10 +574,10 @@ function end(e,cancel=false){
  else touched();
  paintUI()
 }
-document.addEventListener('pointerup',e=>end(e));document.addEventListener('pointercancel',e=>end(e,true));
-// The document tracks the active pointer through capture changes. Cancel
-// only on an actual pointercancel or when the window loses focus.
-window.addEventListener('blur',()=>end(null,true));
+document.addEventListener('pointerup',e=>end(e));document.addEventListener('pointercancel',e=>end(e,gesture?.type!=='transform'));
+// The document tracks the active pointer through capture changes. Keep
+// the latest transform preview if the gesture is interrupted by focus loss.
+window.addEventListener('blur',()=>end(null,gesture?.type!=='transform'));
 C.addEventListener('pointerleave',()=>{cursor=null;if(!gesture)draw()});
 function zoom(f,p={x:W/2,y:H/2}){if(!current())return;const prev=s.zoom,next=clamp(prev*f,.25,12),k=next/prev;
  const cx=s.mode==='align'?(p.x<W/2?W/4:W*3/4):W/2;
@@ -597,7 +618,7 @@ document.addEventListener('keydown',e=>{
   transform.matrix[i]=clamp(transform.matrix[i]+sign*step,-1e6,1e6);
   draw();return
  }
- if(key==='escape'){if(gesture)end(null,true);else if(transform)finishTransform(false);else deselect();return}
+ if(key==='escape'){if(transform)finishTransform(false);else if(gesture)end(null,true);else deselect();return}
  if(key==='enter'&&e.target.closest?.('button')&&!transform)return;
  if(key==='enter'){e.preventDefault();if(transform)finishTransform(true);else if(selection())selectionMask();else closePath();return}
  if(mod&&key==='d'&&selection()){e.preventDefault();deselect();return}
