@@ -124,7 +124,8 @@ function removeLayer(l){if(!confirm(T('layer.removeConfirm',{name:l.name})))retu
 function setPos(l,k,v){if(l.matrix[k]===v)return;record(l,'event.moveLayer',{name:l.name});l.matrix[k]=v;touched('event.moveLayer',{name:l.name});paintUI()}
 function drawLayers(){
  const box=$('layers'),old=new Map([...box.children].map(e=>[e.dataset.layer,e.getBoundingClientRect().top]));box.replaceChildren(...s.layers.map((l,i)=>{
-  const show=button(l.visible?'◉':'○',()=>{l.visible=!l.visible;touched();paintUI()},{title:l.visible?T('layer.hide'):T('layer.show'),pressed:l.visible});
+  const show=button('',()=>{l.visible=!l.visible;touched();paintUI();document.getElementById('visibility-'+l.id)?.focus({preventScroll:true})},{id:'visibility-'+l.id,title:l.visible?T('layer.hide'):T('layer.show'),pressed:l.visible});
+  show.className='layer-visibility';show.setAttribute('aria-label',show.title);show.append(svgIcon(l.visible?'eye':'eyeOff'));
   const name=button(l.name,()=>active(l.id),{pressed:l.id===s.active,title:l.name});name.className='layer-name';
   const b=row(show,name,l.id===s.reference?el('small',T('layer.refShort')):el('small',l.registered?'✓':'·'));b.className='layer';b.dataset.layer=l.id;
   const handle=button('⠿',null,{title:T('layer.reorder')});handle.draggable=true;handle.ondragstart=e=>{dragId=l.id;e.dataTransfer.setData('text/plain',l.id);e.dataTransfer.effectAllowed='move'};handle.ondragend=()=>{dragId=null;box.querySelectorAll('.drag-target').forEach(e=>e.classList.remove('drag-target'))};b.prepend(handle);
@@ -141,6 +142,8 @@ function drawLayers(){
  }
 }
 const ICONS={
+ eye:[['path','M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z'],['circle',{cx:12,cy:12,r:2.6}]],
+ eyeOff:[['path','M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z'],['path','m8 8 8 8m0-8-8 8']],
  pen:[['path','M4 20l3-8L17 2l5 5-10 10-8 3zm3-8 5 5m3-12 5 5M3 21l5-5']],
  lasso:[['path','M9 16c-5 0-7-2-7-5 0-4 4-7 9-7s10 3 10 7-4 6-9 6c-3 0-4-.1-4 2 0 1 1 2 3 2 2 0 3-2 2-4']],
  marquee:[['rect',{x:3,y:5,width:18,height:14,'stroke-dasharray':'2.2 2.2'}]],
@@ -238,7 +241,7 @@ function controls(){
 }
 function compareLayers(){return [s.layers.find(l=>l.id===s.compare[0])||ref(),s.layers.find(l=>l.id===s.compare[1])||s.layers.find(l=>l!==ref())||ref()]}
 function drawVias(){const b=$('vias');b.replaceChildren();if(!s.vias.length)return;b.append(el('h2',T('via.heading')));for(const v of s.vias){const name=button(v.label,()=>{if(picked.has(v.id))picked.delete(v.id);else picked.add(v.id);drawVias();draw()},{pressed:picked.has(v.id)});const show=button(v.visible===false?T('via.show'):T('via.hide'),()=>{v.visible=v.visible===false;touched();paintUI()});const del=button(T('via.delete'),()=>{s.vias=s.vias.filter(x=>x!==v);picked.delete(v.id);touched('event.viaDeleted',{label:v.label});paintUI()});b.append(row(name,show,del))}}
-function paintUI(){sidebar();$('workspace').hidden=!s;$('welcome').hidden=!!s;$('save').disabled=!s;$('export').disabled=!s;$('title').textContent=s?displayName(s):T('session.choose');if(!s)return;
+function paintUI(){sidebar();$('workspace').hidden=!s;$('inspectorToggle').disabled=!s;$('welcome').hidden=!!s;$('save').disabled=!s;$('export').disabled=!s;$('title').textContent=s?displayName(s):T('session.choose');if(!s)return;
  if(document.activeElement!==$('name'))$('name').value=displayName(s);
  $('drop').hidden=!!s.layers.length;$('count').textContent=s.layers.length||'';
  for(const b of $('tabs').querySelectorAll('button')){b.setAttribute('aria-pressed',b.dataset.mode===s.mode);b.disabled=!s.layers.length}
@@ -552,6 +555,19 @@ let sidebarCollapsed=false;
 try{sidebarCollapsed=localStorage.getItem(sidebarStorage)==='1'}catch{}
 setSidebar(sidebarCollapsed);
 sidebarToggle.onclick=()=>setSidebar(!$('sidebar').hidden,true);
-I18n.onChange(()=>{setSidebar($('sidebar').hidden);paintStatus();paintUI()});
+const inspectorStorage='rt-inspector-collapsed', inspectorToggle=$('inspectorToggle');
+function setInspector(collapsed,remember=false){
+ $('inspector').hidden=collapsed;
+ $('workspace').classList.toggle('inspector-collapsed',collapsed);
+ inspectorToggle.setAttribute('aria-checked',String(!collapsed));
+ inspectorToggle.setAttribute('aria-label',T('workbench.inspectorToggle'));
+ inspectorToggle.title=T(collapsed?'workbench.inspectorExpand':'workbench.inspectorCollapse');
+ if(remember){try{localStorage.setItem(inspectorStorage,collapsed?'1':'0')}catch{}}
+}
+let inspectorCollapsed=false;
+try{inspectorCollapsed=localStorage.getItem(inspectorStorage)==='1'}catch{}
+setInspector(inspectorCollapsed);
+inspectorToggle.onclick=()=>setInspector(!$('inspector').hidden,true);
+I18n.onChange(()=>{setSidebar($('sidebar').hidden);setInspector($('inspector').hidden);paintStatus();paintUI()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&pendingSave)save()});
 (async()=>{await list();const id=localStorage.getItem('rt-open');if(entries.some(x=>x.id===id))await open(id);else paintUI()})().catch(fail);

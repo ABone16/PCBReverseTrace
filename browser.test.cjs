@@ -39,6 +39,8 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  assert.equal(await js('Store.list().then(x=>x.length)'),0);
  const remote=await js('(()=>{const a=document.querySelector("#githubLink");return [a.href,a.target,a.rel,!!a.firstElementChild]})()');
  assert.deepEqual(remote,['https://github.com/ABone16/PCBReverseTrace','_blank','noopener noreferrer',true]);
+ assert.ok(await js('(()=>{const h=document.querySelector(".workbench-header"),r=h.getBoundingClientRect(),t=document.querySelector("#sidebarToggle").getBoundingClientRect();return h.parentElement===document.body&&Math.abs(r.width-innerWidth)<1&&r.top===0&&t.left<12})()'));
+
  await click('#sidebarToggle');assert.ok(await js('document.querySelector("#sidebar").hidden&&document.querySelector("#sidebarToggle").getAttribute("aria-expanded")==="false"'));
  await c('Page.reload');await until('document.querySelector("#sidebar")?.hidden&&!!document.querySelector("#sidebarToggle").onclick');
  await click('#sidebarToggle');assert.ok(await js('!document.querySelector("#sidebar").hidden'));
@@ -65,6 +67,18 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await value('#name','QA alpha','input');await value('#name','QA alpha');
  await files('#photos',[a,b]);await until('!busy && s?.layers.length===2&&images.size===2');
  const first=await js('s.id');
+ const layerToggle='#layers .layer:first-child .layer-visibility';
+ const eye=await js('document.querySelector("'+layerToggle+' svg").innerHTML');
+ await click(layerToggle);
+ assert.ok(await js('!s.layers[0].visible&&document.querySelector("'+layerToggle+'").getAttribute("aria-pressed")==="false"'));
+ assert.notEqual(await js('document.querySelector("'+layerToggle+' svg").innerHTML'),eye);
+ await click(layerToggle);assert.ok(await js('s.layers[0].visible'));
+ const mainBefore=await js('document.querySelector(".work").getBoundingClientRect().width');
+ await click('#inspectorToggle');
+ assert.ok(await js('document.querySelector("#inspector").hidden&&document.querySelector("#inspectorToggle").getAttribute("aria-checked")==="false"'));
+ assert.ok(await js('document.querySelector(".work").getBoundingClientRect().width')>mainBefore+100);
+ await click('#inspectorToggle');assert.ok(await js('!document.querySelector("#inspector").hidden'));
+
  assert.ok(await js('!document.querySelector("#agentCrop,#agentCropDialog,#suggest,#closePath,[data-i18n=\\\"workbench.breadcrumb\\\"]")'));
  assert.equal(await js('document.querySelectorAll("#toolRail button svg").length'),4);
  assert.ok(await js('[...document.querySelectorAll("#layers .layer")].every(row=>row.querySelectorAll("button").length===3&&row.querySelector("[draggable=true]"))'));
@@ -140,10 +154,12 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  assert.deepEqual(await js('(async()=>{const data=atob('+JSON.stringify(png.toString('base64'))+');const b=await createImageBitmap(new Blob([Uint8Array.from(data,c=>c.charCodeAt(0))],{type:"image/png"}));const c=document.createElement("canvas");c.width=b.width;c.height=b.height;const x=c.getContext("2d");x.drawImage(b,0,0);return [b.width,b.height,x.getImageData(0,0,1,1).data[3],x.getImageData(100,75,1,1).data[3]]})()'),[240,160,0,255]);
  await click('#save');await until('!busy && Store.load(s.id).then(x=>x?.updated===s.updated && document.getElementById("status").dataset.error!=="true")');
  await changeLocale('en');
+ await click('#inspectorToggle'); assert.ok(await js('document.querySelector("#inspector").hidden'));
  console.log('PNG alpha checked'); await c('Page.reload');await until('typeof s!=="undefined"&&s?.id==='+JSON.stringify(first)+'&&images.size===2');
  assert.ok(await js('current().closed && current().nodes[1].dx>10'));
  assert.equal(await js('document.documentElement.lang'),'en');
  assert.equal(await js('document.querySelector("#language").value'),'en');
+ assert.ok(await js('document.querySelector("#inspector").hidden'));await click('#inspectorToggle');
  assert.match(await copy('#status'),/restor|saved|load|opened/i);
  await changeLocale('zh-CN');
  await click('[data-mode=align]');await click('#layers .layer:nth-child(2) .layer-name');
@@ -176,6 +192,10 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  assert.deepEqual(await js('Store.list().then(x=>x.map(y=>y.name).sort())'),['QA alpha','QA alpha','QA beta']);
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await until('window.innerWidth===390');assert.equal(await js('document.documentElement.scrollWidth'),390);
+ await click('#inspectorToggle');assert.ok(await js('document.querySelector("#inspector").hidden'));
+ assert.equal(await js('document.documentElement.scrollWidth'),390);
+ await click('#inspectorToggle');
+
  await changeLocale('en');
  assert.equal(await js('document.documentElement.scrollWidth'),390);
  assert.match(await copy('[data-mode=stack]'),/3D|stack/i);
