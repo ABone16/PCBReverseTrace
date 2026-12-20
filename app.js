@@ -144,6 +144,8 @@ function drawLayers(){
  }
 }
 const ICONS={
+ mirrorHorizontal:[['path','M12 3v18M9 5 3 18h6zm6 0 6 13h-6z']],
+ mirrorVertical:[['path','M3 12h18M5 9h13L5 3zm0 6h13L5 21z']],
  wipe:[['path','M3 5h18v14H3zm9 0v14m-3-7H6m9 0h3']],
  move:[['path','M12 3v18M3 12h18m-12-6 3-3 3 3m-6 12 3 3 3-3M6 9l-3 3 3 3m12-6 3 3-3 3']],
  eye:[['path','M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z'],['circle',{cx:12,cy:12,r:2.6}]],
@@ -180,6 +182,7 @@ function historyIcon(key){
  const kind={
   'edit.original':'image','event.created':'image','event.photos':'image','event.photosSingle':'image','event.restored':'image',
   'event.lasso':'lasso','event.marquee':'marquee','event.selectionMask':'mask','event.selectionClear':'marquee',
+  'event.mirrorHorizontal':'mirrorHorizontal','event.mirrorVertical':'mirrorVertical',
   'event.freeTransform':'transform','event.moveLayer':'move','event.align':'align','event.reference':'align',
   'event.penClosed':'pen','event.anchorAdded':'pen','event.anchorMoved':'pen','event.anchorRemoved':'pen',
   'event.cleared':'delete','event.layerRemoved':'delete','event.viaDeleted':'delete','event.viaAdded':'via',
@@ -244,6 +247,9 @@ function controls(){
     editButton('marquee',T('edit.none'),deselect,{id:'deselect',disabled:!!transform||!selection(l)}),
     editButton('mask',mask?T('pen.showAnchors'):T('pen.previewMask'),()=>{mask=!mask;if(!mask)editTool='pen';l.previewMask=mask;touched();draw();controls()},{id:'mask',pressed:mask,disabled:!!transform||!l.closed}),
     editButton('delete',T('pen.clear'),()=>{record(l,'event.cleared');l.nodes=[];l.closed=false;mask=false;l.previewMask=false;touched('event.cleared');paintUI()},{disabled:!!transform||!l.nodes.length})),
+   editGroup('edit-mirror-actions',
+    editButton('mirrorHorizontal',T('edit.mirrorHorizontal'),()=>mirrorLayer('horizontal'),{id:'mirrorHorizontal',disabled:!!transform||!l.visible}),
+    editButton('mirrorVertical',T('edit.mirrorVertical'),()=>mirrorLayer('vertical'),{id:'mirrorVertical',disabled:!!transform||!l.visible})),
    cropWipeControls(l),
    editGroup('edit-trailing',transformActions,editButton('export',T('pen.export'),crop,{id:'crop',disabled:!!transform||!l.closed,emphasis:'primary'}))
   );
@@ -379,6 +385,14 @@ function resumeTransform(){
  transformDrafts.delete(key);
  // Do not resurrect an old preview if the actual layer changed meanwhile.
  if(draft.base.every((v,i)=>v===l.matrix[i]))transform={id:draft.id,matrix:draft.matrix,pivot:draft.pivot};
+}
+function mirrorLayer(axis){
+ const l=current();if(!l?.visible||gesture||transform||s.mode!=='edit')return;
+ const center=Geo.map(l.matrix,{x:l.width/2,y:l.height/2}),horizontal=axis==='horizontal';
+ const m=trans(horizontal?[-1,0,0,1,2*center.x,0]:[1,0,0,-1,0,2*center.y],l.matrix);
+ if(!m.every(x=>Number.isFinite(x)&&Math.abs(x)<=1e8))return;
+ const key=horizontal?'event.mirrorHorizontal':'event.mirrorVertical',vars={name:l.name};
+ record(l,key,vars);l.matrix=m;l.registered=false;editTool='move';touched(key,vars);paintUI();
 }
 function startTransform(){
  const l=current();if(!l||!l.visible||!images.has(l.id)||gesture||transform)return;

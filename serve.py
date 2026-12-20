@@ -6,7 +6,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 import webbrowser
 
-PUBLIC = {"/", "/index.html", "/style.css", "/app.js", "/geometry.js", "/storage.js", "/foreground.js", "/agent-guide.html", "/i18n-static.js", "/i18n.js", "/product-icon.png"}
+PUBLIC = {"/", "/index.html", "/style.css", "/app.js", "/geometry.js", "/storage.js", "/foreground.js", "/agent-guide.html", "/i18n-static.js", "/i18n.js", "/product-icon.svg"}
 class Handler(SimpleHTTPRequestHandler):
     def send_head(self):
         if self.headers.get("Host") != f"127.0.0.1:{self.server.server_port}":
