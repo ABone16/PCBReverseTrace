@@ -6,6 +6,10 @@
   const normalize=value=>typeof value==='string'&&/^en(?:-|$)/i.test(value)?'en':DEFAULT;
   const local={
     "zh-CN":{
+  "cropWipe.toggle": "卷帘对比",
+  "cropWipe.peer": "右侧对比图层",
+  "cropWipe.hint": "当前层在左，「{name}」在右；拖动中线调节。",
+
   "workbench.inspectorDivider": "调整右侧会话设置",
   "workbench.inspectorDrag": "向左拖展开或加宽，向右拖到边缘收起",
   "workbench.inspectorDragVertical": "向上拖展开，向下拖收起",
@@ -187,6 +191,10 @@
   "err.sessionId": "无效的会话编号"
 },
     en:{
+  "cropWipe.toggle": "Wipe compare",
+  "cropWipe.peer": "Right comparison layer",
+  "cropWipe.hint": "Current layer on the left; {name} on the right. Drag the divider.",
+
   "workbench.inspectorDivider": "Resize session settings",
   "workbench.inspectorDrag": "Drag left to widen or open; drag right to collapse",
   "workbench.inspectorDragVertical": "Drag up to expand; drag down to collapse",

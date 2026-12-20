@@ -87,6 +87,18 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  const peer=await js("(()=>{\n  const [a,b]=s.layers,prior=s.active;\n  const canvas=document.createElement('canvas');canvas.width=a.width;canvas.height=a.height;\n  const paint=canvas.getContext('2d');paint.fillStyle='#f44';paint.fillRect(0,0,a.width,a.height);\n  const third={...a,id:'temporary-render-check',nodes:[],closed:false};\n  images.set(third.id,canvas);\n  try{\n   s.active=b.id;b.opacity=0;s.layers=[a,third,b];draw();\n   const pixel=()=>Array.from(ctx.getImageData(Math.floor(C.width/2),Math.floor(C.height/2),1,1).data).slice(0,3);\n   const first=pixel();s.layers=[third,a,b];draw();return [first,pixel()];\n  }finally{s.layers=[a,b];s.active=prior;b.opacity=1;images.delete(third.id);draw()}\n })()");
  assert.deepEqual(peer,[[34,136,85],[255,68,68]]);
  await click('#layers .layer:first-child .layer-name');
+ const cropPixel=ratio=>js('Array.from(ctx.getImageData(Math.floor(C.width*'+ratio+'),Math.floor(C.height/2),1,1).data).slice(0,3)');
+ await click('#cropWipeToggle');assert.ok(await js('s.mode==="edit"&&cropWipe.enabled'));
+ assert.deepEqual(await cropPixel(.42),[34,136,85]);
+ assert.deepEqual(await cropPixel(.60),[102,85,136]);
+ const wipeHandle=await js('(()=>{const r=C.getBoundingClientRect();return {x:r.left+r.width*.5,y:r.top+r.height*.5,width:r.width}})()');
+ await down(wipeHandle);await move({x:wipeHandle.x+wipeHandle.width*.18,y:wipeHandle.y});await up({x:wipeHandle.x+wipeHandle.width*.18,y:wipeHandle.y});
+ assert.ok(await js('cropWipe.split>.65&&s.mode==="edit"'));
+ assert.deepEqual(await cropPixel(.60),[34,136,85]);
+ await click('#cropWipeToggle');assert.ok(await js('!cropWipe.enabled'));
+ await until('Store.load(s.id).then(x=>x?.updated===s.updated)');
+ assert.equal(await copy('#status'),'');
+
 
  const mainBefore=await js('document.querySelector(".work").getBoundingClientRect().width');
  assert.ok(await js('!document.querySelector("#inspectorToggle")&&document.querySelector("#inspectorDivider").getAttribute("role")==="separator"'));
