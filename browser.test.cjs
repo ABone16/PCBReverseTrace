@@ -149,6 +149,25 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await key('t','KeyT',84);
  const cvPoint=(expr)=>js('(()=>{const b=C.getBoundingClientRect(),p='+expr+';return {x:p.x+b.left,y:p.y+b.top}})()');
  const screenDrag=async(a,b)=>{await down(a);await move(b);await up(b);};
+ assert.match(await copy('#hint'),/Ctrl/);
+ const pivotClick=await srcPoint(81,63);
+ const clickCtrl={x:pivotClick.x,y:pivotClick.y,button:'left',clickCount:1,modifiers:2};
+ await c('Input.dispatchMouseEvent',{...clickCtrl,type:'mousePressed',buttons:1});
+ await c('Input.dispatchMouseEvent',{...clickCtrl,type:'mouseReleased',buttons:0});
+ assert.ok(await js('!!transform.pivot'));assert.match(await copy('#hint'),/Ctrl/);
+ const pivot=()=>cvPoint('Geo.map(editView(current()),transform.pivot)');
+ const originalPivot=await pivot();
+ const anchor=await cvPoint('handles(current(),editView(current())).h[4]');
+ await screenDrag(anchor,{x:anchor.x+10,y:anchor.y+12});
+ assert.ok(await js('transform.matrix[0]>current().matrix[0]'));
+ let resultPivot=await pivot();assert.ok(Math.hypot(resultPivot.x-originalPivot.x,resultPivot.y-originalPivot.y)<.001);
+ const rotate=await cvPoint('handles(current(),editView(current())).rot');
+ await screenDrag(rotate,{x:rotate.x+55,y:rotate.y+20});
+ assert.ok(await js('Math.abs(transform.matrix[1])>.03'));
+ resultPivot=await pivot();assert.ok(Math.hypot(resultPivot.x-originalPivot.x,resultPivot.y-originalPivot.y)<.001);
+ await key('Escape','Escape',27);assert.deepEqual(await js('current().matrix.slice()'),mat);
+ await click('#tool-transform');assert.ok(await js('transform.pivot===null'));
+
  for(const [i,dx,dy,tx,ty] of [[1,0,-16,40,0],[3,16,0,0,40],[5,0,16,-40,0],[7,-16,0,0,-40]]){
   const p=await cvPoint('(()=>{const h=handles(current(),editView(current())).h['+i+'];return {x:h.x+('+dx+'),y:h.y+('+dy+')}})()');
   await c('Input.dispatchMouseEvent',{type:'mouseMoved',x:p.x,y:p.y,buttons:0});
