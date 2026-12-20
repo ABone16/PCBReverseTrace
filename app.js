@@ -93,7 +93,7 @@ function undo(redo=false){
  if(transform){finishTransform(false);return}
  const target=head+(redo?1:-1);if(target>=0&&target<=timeline.length&&target!==head)stepHistory(target,redo?'event.editRedo':'event.editUndo');
 }
-function closePath(){const l=current();if(!l||l.closed||l.nodes.length<3)return;record(l,'event.penClosed',{name:l.name});l.closed=true;mask=true;l.previewMask=true;touched('event.penClosed',{name:l.name});paintUI()}
+function closePath(){const l=current();if(!l||l.closed||l.nodes.length<3)return;record(l,'event.penClosed',{name:l.name});l.closed=true;mask=true;l.previewMask=true;editTool='move';touched('event.penClosed',{name:l.name});paintUI()}
 function setTool(tool){
  if(transform)finishTransform(false);
  editTool=tool;const l=current();
@@ -107,7 +107,7 @@ function deselect(){
 function selectionMask(){
  const l=current(),points=selection(l);if(!points?.length)return;
  record(l,'event.selectionMask');l.nodes=points.map(p=>({...p,dx:0,dy:0}));l.closed=true;l.previewMask=true;
- selections.delete(l.id);mask=true;editTool='pen';touched('event.selectionMask');paintUI()
+ selections.delete(l.id);mask=true;editTool='move';touched('event.selectionMask');paintUI()
 }
 function download(blob,name){const u=URL.createObjectURL(blob),a=el('a','');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),15000)}
 function basename(n){return n.replace(/[\\/:*?"<>|]+/g,'_').slice(0,100)||'ReverseTrace'}
@@ -221,7 +221,7 @@ function controls(){
    editGroup('edit-mask-actions',
     editButton('mask',T('edit.mask'),selectionMask,{id:'selectionMask',disabled:!!transform||!selection(l)}),
     editButton('marquee',T('edit.none'),deselect,{id:'deselect',disabled:!!transform||!selection(l)}),
-    editButton('mask',mask?T('pen.showAnchors'):T('pen.previewMask'),()=>{mask=!mask;l.previewMask=mask;touched();draw();controls()},{id:'mask',pressed:mask,disabled:!!transform||!l.closed}),
+    editButton('mask',mask?T('pen.showAnchors'):T('pen.previewMask'),()=>{mask=!mask;if(!mask)editTool='pen';l.previewMask=mask;touched();draw();controls()},{id:'mask',pressed:mask,disabled:!!transform||!l.closed}),
     editButton('delete',T('pen.clear'),()=>{record(l,'event.cleared');l.nodes=[];l.closed=false;mask=false;l.previewMask=false;touched('event.cleared');paintUI()},{disabled:!!transform||!l.nodes.length})),
    editGroup('edit-trailing',transformActions,editButton('export',T('pen.export'),crop,{id:'crop',disabled:!!transform||!l.closed,emphasis:'primary'}))
   );
@@ -344,6 +344,7 @@ function finishTransform(apply){
  if(!transform)return;
  if(gesture)end(null,true);
  const l=current(),m=transform.matrix;transform=null;
+ if(apply)editTool='move';
  if(apply&&l&&m.some((v,i)=>Math.abs(v-l.matrix[i])>1e-7)){
   record(l,'event.freeTransform',{name:l.name});l.matrix=m;touched('event.freeTransform',{name:l.name})
  }
@@ -432,7 +433,7 @@ function draw(){
     const points=gesture?.type==='select'?gesture.shape:selection(l);if(points?.length)drawSelection(points,v);
    }
   }
-  $('hint').textContent=T(!l.visible?'hint.cropHidden':transform?(transform.pivot?'hint.transformPivotSet':'hint.transform'):editTool==='move'?'hint.cropMove':editTool==='lasso'?'hint.lasso':editTool==='marquee'?'hint.marquee':mask?'hint.mask':'hint.pen');
+  $('hint').textContent=T(!l.visible?'hint.cropHidden':transform?(transform.pivot?'hint.transformPivotSet':'hint.transform'):editTool==='move'?(selection(l)?'hint.selectionDone':'hint.cropMove'):editTool==='lasso'?'hint.lasso':editTool==='marquee'?'hint.marquee':mask?'hint.mask':'hint.pen');
  }else if(m==='align'){
   const a=viewport(l,0,0,W/2,H),b=viewport(R,W/2,0,W/2,H);
   ctx.save();rect(0,0,W/2,H);photo(l,a,false);ctx.restore();ctx.save();rect(W/2,0,W/2,H);photo(R,b,false);ctx.restore();
@@ -539,7 +540,7 @@ function end(e,cancel=false){
  else if(g.type==='select'){
   if(!cancel&&validSelection(g.shape,g.v)){
    const key=g.tool==='lasso'?'event.lasso':'event.marquee';
-   record(g.l,key);selections.set(g.l.id,g.shape);touched(key);
+   record(g.l,key);selections.set(g.l.id,g.shape);editTool='move';touched(key);
   }
  }
  else if(g.type==='pen'){if(!cancel&&pending){record(g.l,'event.anchorAdded');g.l.nodes.push(pending);touched('event.anchorAdded')}pending=null}

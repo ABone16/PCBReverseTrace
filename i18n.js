@@ -13,6 +13,7 @@
   "workbench.inspectorOpen": "已展开",
 
   "edit.move": "移动图层 (V)",
+  "hint.selectionDone": "选区已保留，已切回移动工具。Enter 转蒙版，Esc 取消选区。",
   "hint.cropMove": "按住左键拖动当前图层；Ctrl+Z 撤销。",
   "edit.pen": "钢笔 (P)",
   "edit.lasso": "套索 (L)",
@@ -193,6 +194,7 @@
   "workbench.inspectorOpen": "Expanded",
 
   "edit.move": "Move Layer (V)",
+  "hint.selectionDone": "Selection kept; Move is active. Enter makes a mask; Esc deselects.",
   "hint.cropMove": "Drag the selected layer with the left mouse button. Ctrl+Z undoes the move.",
   "edit.pen": "Pen (P)",
   "edit.lasso": "Lasso (L)",

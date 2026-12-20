@@ -213,7 +213,7 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await screenDrag(spin,{x:spin.x+76,y:spin.y+18});
  assert.ok(await js('Math.abs(transform.matrix[1])>.03'));
  await key('Enter','Enter',13);
- const transformed=await js('current().matrix.slice()');
+ const transformed=await js('current().matrix.slice()');assert.equal(await js('editTool'),'move');
  assert.notDeepEqual(transformed,mat);
  await focus();await key('z','KeyZ',90,2);assert.deepEqual(await js('current().matrix.slice()'),mat);
  await key('y','KeyY',89,2);assert.deepEqual(await js('current().matrix.slice()'),transformed);
@@ -227,13 +227,13 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  assert.ok(await js('transform.matrix[4]!==current().matrix[4]'));
  await key('Escape','Escape',27);assert.deepEqual(await js('current().matrix.slice()'),mat);
  await click('#tool-marquee');await drag([32,27],[157,108]);
- assert.deepEqual(await js('[selection().length,current().closed]'),[4,false]);
+ assert.deepEqual(await js('[selection().length,current().closed,editTool]'),[4,false,'move']);
  await focus();await key('Enter','Enter',13);assert.ok(await js('current().closed && mask && current().nodes.length===4'));
  await key('z','KeyZ',90,2);assert.ok(await js('!current().closed&&selection().length===4'));
  await key('Escape','Escape',27);assert.ok(await js('!selection()'));
  await click('#tool-lasso');await down(await srcPoint(38,32));
  for(const [x,y] of [[83,26],[153,40],[164,101],[70,104],[38,32]])await move(await srcPoint(x,y));
- await up(await srcPoint(38,32));assert.ok(await js('selection().length>=5&&!current().closed'));
+ await up(await srcPoint(38,32));assert.ok(await js('selection().length>=5&&!current().closed&&editTool==="move"'));
  await focus();await key('Escape','Escape',27);assert.ok(await js('!selection()'));
  await click('#tool-pen');assert.equal(await js('current().nodes.length'),0);
  const histBar=await js('(()=>{const r=document.querySelector("#historyBar").getBoundingClientRect();return {x:r.left+24,y:r.top+10}})()');
@@ -246,7 +246,7 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await click('#collapseHistory');
  assert.deepEqual(await js('s.layers.map(l=>[l.width,l.height])'),[[240,160],[280,200]]);
  await at(42,30);await drag([196,31],[210,38]);await at(190,116);await at(46,118);
- assert.equal(await js('current().nodes.length'),4);
+ assert.equal(await js('current().nodes.length'),4);assert.equal(await js('editTool'),'pen');
  assert.ok(await js('current().nodes[1].dx>10 && current().nodes[1].dy>5'));
  const editInProgress=await js('JSON.stringify([s.id,s.mode,s.updated,s.active,current().nodes,current().closed])');
  await changeLocale('en');
@@ -260,7 +260,7 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  assert.equal(await js('current().closed'),false);
  await changeLocale('zh-CN');
  assert.match(await copy('#hint'),/\p{Script=Han}/u);
- await at(42,30);await until('current().closed&&mask');
+ await at(42,30);await until('current().closed&&mask&&editTool==="move"');
  console.log('Pen path closed'); await click('#crop');
  const png=await poll(async()=>await readFile(join(downloads,'a-裁图.png')),'masked PNG');
  assert.deepEqual(await js('(async()=>{const data=atob('+JSON.stringify(png.toString('base64'))+');const b=await createImageBitmap(new Blob([Uint8Array.from(data,c=>c.charCodeAt(0))],{type:"image/png"}));const c=document.createElement("canvas");c.width=b.width;c.height=b.height;const x=c.getContext("2d");x.drawImage(b,0,0);return [b.width,b.height,x.getImageData(0,0,1,1).data[3],x.getImageData(100,75,1,1).data[3]]})()'),[240,160,0,255]);
