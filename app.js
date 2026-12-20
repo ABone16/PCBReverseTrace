@@ -489,7 +489,10 @@ function end(e,cancel=false){
  paintUI()
 }
 document.addEventListener('pointerup',e=>end(e));document.addEventListener('pointercancel',e=>end(e,true));
-C.addEventListener('lostpointercapture',e=>end(e,true));C.addEventListener('pointerleave',()=>{cursor=null;if(!gesture)draw()});
+// The document tracks the active pointer through capture changes. Cancel
+// only on an actual pointercancel or when the window loses focus.
+window.addEventListener('blur',()=>end(null,true));
+C.addEventListener('pointerleave',()=>{cursor=null;if(!gesture)draw()});
 function zoom(f,p={x:W/2,y:H/2}){if(!current())return;const prev=s.zoom,next=clamp(prev*f,.25,12),k=next/prev;
  const cx=s.mode==='align'?(p.x<W/2?W/4:W*3/4):W/2;
  s.pan=[p.x-cx-(p.x-cx-s.pan[0])*k,p.y-H/2-(p.y-H/2-s.pan[1])*k];s.zoom=next;touched();draw()

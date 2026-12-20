@@ -29,7 +29,10 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  const srcPoint=(x,y,pane)=>js('(()=>{const rect=C.getBoundingClientRect(),p=Geo.map('+(['L','R'].includes(pane)?pane==='L'?'viewport(current(),0,0,W/2,H)':'viewport(ref(),W/2,0,W/2,H)':'editView(current())')+',{x:'+x+',y:'+y+'});return {x:p.x+rect.left,y:p.y+rect.top}})()');
  const down=({x,y})=>c('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',buttons:1,clickCount:1});
  const move=({x,y})=>c('Input.dispatchMouseEvent',{type:'mouseMoved',x,y,buttons:1});
- const up=({x,y})=>c('Input.dispatchMouseEvent',{type:'mouseReleased',x,y,button:'left',buttons:0,clickCount:1});
+ const up=async({x,y})=>{
+  await c('Input.dispatchMouseEvent',{type:'mouseReleased',x,y,button:'left',buttons:0,clickCount:1});
+  await js('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))');
+ };
  const at=async(x,y,pane)=>{const t=await srcPoint(x,y,pane);await down(t);await up(t);};
  const drag=async(a,b)=>{await down(await srcPoint(...a));const m=await srcPoint(...b);await move(m);await up(m);};
  console.log('Edge debugger connected'); await c('Page.enable');await c('Runtime.enable');await c('DOM.enable');await c('Network.enable');
@@ -169,10 +172,21 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await value('#tools label:first-child select',ids[1]);await value('#tools label:nth-child(2) select',ids[0]);assert.deepEqual(await js('compareLayers().map(l=>l.id)'),ids.reverse());
  await click('[data-mode=stack]');assert.equal(await js('s.mode'),'stack');
  const orbitCenter=await cvPoint('{x:W/2,y:H/2}');
- await screenDrag(orbitCenter,{x:orbitCenter.x,y:orbitCenter.y+120});
+ const scale3D=()=>js('(()=>{const m=stackBase(ref(),s.layers.length,0);return Math.hypot(m[0],m[2])})()');
+ const initialScale=await scale3D();
+ await down(orbitCenter);
+ for(const [dx,dy] of [[22,30],[46,60],[73,100],[95,120]]){
+  await move({x:orbitCenter.x+dx,y:orbitCenter.y+dy});
+  assert.ok(Math.abs(await scale3D()-initialScale)<1e-10,'Orbit must not refit while dragging');
+ }
+ await up({x:orbitCenter.x+95,y:orbitCenter.y+120});
  assert.ok(await js('s.orbit[1]<0'));
+ await c('Input.dispatchMouseEvent',{type:'mouseWheel',x:orbitCenter.x,y:orbitCenter.y,deltaX:0,deltaY:-120});
+ await until('s.zoom>1');
+ assert.ok(await scale3D()>initialScale,'Wheel still changes magnification');
+ await click('#fit');
  const underside=await js('Geo.stackOrder([1,2,3],s.orbit[1])');assert.deepEqual(underside,[1,2,3]);
- await screenDrag(orbitCenter,{x:orbitCenter.x,y:orbitCenter.y-370});
+ for(let i=0;i<2;i++){const center=await cvPoint('{x:W/2,y:H/2}');await screenDrag(center,{x:center.x,y:center.y-200});}
  assert.ok(await js('s.orbit[1]>Math.PI/2'));
  const savedPitch=await js('s.orbit[1]');
 

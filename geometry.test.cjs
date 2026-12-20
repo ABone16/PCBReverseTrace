@@ -58,3 +58,16 @@ test("full stack orbit stays centered and flips layer order on the underside",()
  assert.ok(Math.abs(wrapAngle(2*Math.PI*3+1.9)-1.9)<1e-10);
  assert.ok(Math.abs(wrapAngle(-2*Math.PI*3-1.9)+1.9)<1e-10);
 });
+
+test("3D rotation keeps camera magnification fixed; explicit zoom still works",()=>{
+ const opts={width:1100,height:310,count:8,index:2,spacing:.71,viewWidth:900,viewHeight:610,zoom:1,pan:[0,0]};
+ const scale=(yaw,pitch,zoom=1)=>{
+  const m=stackProjection({...opts,yaw,pitch,zoom});
+  return Math.hypot(m[0],m[2]);
+ };
+ const initial=scale(-.16,.33);
+ for(let i=-12;i<=12;i++)for(let j=-12;j<=12;j++){
+  assert.ok(Math.abs(scale(i*Math.PI/12,j*Math.PI/12)-initial)<1e-10);
+ }
+ assert.ok(Math.abs(scale(1,-2,1.8)-1.8*initial)<1e-10);
+});

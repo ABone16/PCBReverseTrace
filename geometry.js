@@ -131,11 +131,12 @@
   function stackProjection({width,height,count,index,yaw,pitch,spacing,viewWidth,viewHeight,zoom,pan}){
     const ca=Math.cos(yaw),sa=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
     const gap=height*.55*spacing*Math.min(1,5/Math.max(1,count-1));
-    const flatWidth=Math.abs(ca)*width+Math.abs(sa)*height;
-    const flatHeight=Math.abs(sa)*width+Math.abs(ca)*height;
-    const projectedHeight=Math.abs(sp)*flatHeight+Math.abs(cp)*gap*(count-1);
-    const z=Math.max(.00001,Math.min(Math.max(1,viewWidth-62)/Math.max(1,flatWidth),
-      Math.max(1,viewHeight-62)/Math.max(1,projectedHeight)))*zoom*.96;
+    // Fit one envelope for the entire orbit. Fitting the current projection
+    // would change camera magnification whenever the board is foreshortened.
+    const diagonal=Math.hypot(width,height);
+    const orbitHeight=Math.hypot(diagonal,gap*(count-1));
+    const z=Math.max(.00001,Math.min(Math.max(1,viewWidth-62)/Math.max(1,diagonal),
+      Math.max(1,viewHeight-62)/Math.max(1,orbitHeight)))*zoom*.96;
     const x=z*ca,y=z*sp*sa,u=-z*sa,v=z*sp*ca;
     const offset=(index-(count-1)/2)*gap;
     return [x,y,u,v,viewWidth/2+pan[0]-(x*width+u*height)/2,
