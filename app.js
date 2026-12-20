@@ -470,12 +470,22 @@ function stackBase(R,N,i){
  return Geo.stackProjection({width:R.width,height:R.height,count:N,index:i,yaw:s.orbit[0],pitch:s.orbit[1],
   spacing:s.spacing,viewWidth:W,viewHeight:H,zoom:s.zoom,pan:s.pan})
 }
+function paintPivotBubble(m){
+ const tip=$('pivotBubble'),show=m==='edit'&&!!transform,active=show&&!!transform.pivot;
+ tip.hidden=!show;$('hint').hidden=show;
+ if(!show)return;
+ const message=active?T('pivotBubble.set'):T('pivotBubble.choose'), text=$('pivotBubbleText');
+ if(text.textContent!==message)text.textContent=message;
+ if(tip.dataset.set!==String(active))tip.dataset.set=String(active);
+ const help=T(active?'hint.transformPivotSet':'hint.transform');
+ if(tip.title!==help)tip.title=help;
+}
 function draw(){
  if(!s)return;
  const r=C.getBoundingClientRect();W=r.width;H=r.height;if(!W||!H)return;D=Math.min(2,devicePixelRatio||1);
  const w=Math.ceil(W*D),h=Math.ceil(H*D);if(C.width!==w||C.height!==h){C.width=w;C.height=h}
  ctx.setTransform(D,0,0,D,0,0);grid();$('scaleLabel').textContent=I18n.number(s.zoom,{style:'percent',maximumFractionDigits:0});
- const l=current(),R=ref(),m=s.mode;if(!l||!R){$('hint').textContent=T('hint.import');return}
+ const l=current(),R=ref(),m=s.mode;paintPivotBubble(m);if(!l||!R){$('hint').textContent=T('hint.import');return}
  const cropPeer=m==='edit'?cropWipeLayer(l):null, cropSplit=W*cropWipe.split;
  const overCropDivider=cropPeer&&(gesture?gesture.type==='cropWipe':hitsCropDivider(cursor,l));
  C.style.cursor=overCropDivider?'ew-resize':transform&&m==='edit'?transformCursor(cursor,l):m==='edit'&&l.visible&&editTool==='move'?'move':m==='edit'&&l.visible&&(editTool!=='pen'||!mask)||m==='align'||viaMode?'crosshair':m==='stack'?'grab':s.tool==='move'?'move':'default';
@@ -506,7 +516,7 @@ function draw(){
   }
   // Clip only the photo and crop tools, never the transform overlay.
   if(l.visible&&transform)drawTransform(l,v);
-  const editHint=T(!l.visible?'hint.cropHidden':transform?(transform.pivot?'hint.transformPivotSet':'hint.transform'):editTool==='move'?(selection(l)?'hint.selectionDone':'hint.cropMove'):editTool==='lasso'?'hint.lasso':editTool==='marquee'?'hint.marquee':mask?'hint.mask':'hint.pen');
+  const editHint=T(!l.visible?'hint.cropHidden':editTool==='move'?(selection(l)?'hint.selectionDone':'hint.cropMove'):editTool==='lasso'?'hint.lasso':editTool==='marquee'?'hint.marquee':mask?'hint.mask':'hint.pen');
   $('hint').textContent=cropPeer?T('cropWipe.hint',{name:cropPeer.name})+' '+editHint:editHint;
  }else if(m==='align'){
   const a=viewport(l,0,0,W/2,H),b=viewport(R,W/2,0,W/2,H);

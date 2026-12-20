@@ -212,12 +212,14 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await key('t','KeyT',84);
  const cvPoint=(expr)=>js('(()=>{const b=C.getBoundingClientRect(),p='+expr+';return {x:p.x+b.left,y:p.y+b.top}})()');
  const screenDrag=async(a,b)=>{await down(a);await move(b);await up(b);};
- assert.match(await copy('#hint'),/Ctrl/);
+ assert.match(await copy('#pivotBubble'),/Ctrl.*设置锚点/u);
+ assert.ok(await js('(()=>{const b=document.querySelector("#pivotBubble"),r=b.getBoundingClientRect();return !b.hidden&&b.getAttribute("role")==="status"&&r.height>0&&r.top>=C.getBoundingClientRect().bottom})()'),'Pivot bubble is visible below, not over, the canvas');
  const pivotClick=await srcPoint(81,63);
  const clickCtrl={x:pivotClick.x,y:pivotClick.y,button:'left',clickCount:1,modifiers:2};
  await c('Input.dispatchMouseEvent',{...clickCtrl,type:'mousePressed',buttons:1});
  await c('Input.dispatchMouseEvent',{...clickCtrl,type:'mouseReleased',buttons:0});
- assert.ok(await js('!!transform.pivot'));assert.match(await copy('#hint'),/Ctrl/);
+ assert.ok(await js('!!transform.pivot'));assert.match(await copy('#pivotBubble'),/锚点已设.*Ctrl/u);
+ assert.equal(await js('document.querySelector("#pivotBubble").dataset.set'),'true');
  const pivot=()=>cvPoint('Geo.map(editView(current()),transform.pivot)');
  const originalPivot=await pivot();
  const anchor=await cvPoint('handles(current(),editView(current())).h[4]');
@@ -229,7 +231,9 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  assert.ok(await js('Math.abs(transform.matrix[1])>.03'));
  resultPivot=await pivot();assert.ok(Math.hypot(resultPivot.x-originalPivot.x,resultPivot.y-originalPivot.y)<.001);
  await key('Escape','Escape',27);assert.deepEqual(await js('current().matrix.slice()'),mat);
+ assert.ok(await js('document.querySelector("#pivotBubble").hidden&&!document.querySelector("#hint").hidden'));
  await click('#tool-transform');assert.ok(await js('transform.pivot===null'));
+ assert.match(await copy('#pivotBubble'),/Ctrl.*设置锚点/u);
 
  const rotateIcons=new Set();
  for(const [i,dx,dy,tx,ty] of [[1,0,-16,40,0],[3,16,0,0,40],[5,0,16,-40,0],[7,-16,0,0,-40]]){
