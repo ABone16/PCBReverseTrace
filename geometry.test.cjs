@@ -1,6 +1,6 @@
 "use strict";
 const test=require("node:test"), assert=require("node:assert/strict");
-const {fitAffine,map,inverse,trace,segment}=require("./geometry.js");
+const {fitAffine,map,inverse,trace,segment,wrapAngle,stackProjection,stackOrder}=require("./geometry.js");
 const pt=(x,y)=>({x,y});
 const near=(p,q,tolerance=1e-7)=>{ assert.ok(Math.hypot(p.x-q.x,p.y-q.y)<tolerance,JSON.stringify({p,q})); };
 const grid=[pt(0,0),pt(20,0),pt(1,18),pt(24,19),pt(8,5),pt(4,12),pt(18,5),pt(10,16)];
@@ -39,4 +39,22 @@ test("pen has explicit mirrored cubic handles and curved closing edge",()=>{
     ["lineTo",10,10],["bezierCurveTo",10,10,-5,-3,0,0],["closePath"]]);
   events.length=0; trace(ctx,nodes,false);
   assert.equal(events.at(-1)[0],"lineTo");
+});
+
+test("full stack orbit stays centered and flips layer order on the underside",()=>{
+ const opts={width:900,height:330,count:6,index:0,yaw:.41,spacing:.65,viewWidth:790,viewHeight:520,zoom:1,pan:[0,0]};
+ const signs=[];
+ for(const pitch of [-3,-1.7,-Math.PI/2,-.6,0,.6,Math.PI/2,1.8,3]){
+  const m=stackProjection({...opts,pitch}), last=stackProjection({...opts,index:5,pitch});
+  const det=m[0]*m[3]-m[1]*m[2];signs.push(Math.sign(det));
+  for(const matrix of [m,last])for(const [x,y] of [[0,0],[900,0],[900,330],[0,330]]){
+   const q=map(matrix,pt(x,y));assert.ok(q.x>=0&&q.x<=790&&q.y>=0&&q.y<=520,JSON.stringify({pitch,q}));
+  }
+  const a=map(m,pt(450,165)), b=map(last,pt(450,165));near(pt((a.x+b.x)/2,(a.y+b.y)/2),pt(395,260));
+ }
+ assert.deepEqual(signs,[-1,-1,-1,-1,0,1,1,1,1]);
+ assert.deepEqual(stackOrder([1,2,3],-.8),[1,2,3]);
+ assert.deepEqual(stackOrder([1,2,3],.8),[3,2,1]);
+ assert.ok(Math.abs(wrapAngle(2*Math.PI*3+1.9)-1.9)<1e-10);
+ assert.ok(Math.abs(wrapAngle(-2*Math.PI*3-1.9)+1.9)<1e-10);
 });

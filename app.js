@@ -27,7 +27,7 @@ function save(announce=false){clearTimeout(pendingSave);pendingSave=null;if(!s)r
 function sidebar(){$('sessions').replaceChildren(...entries.map(x=>{const b=button('',()=>act(()=>open(x.id)),{pressed:s?.id===x.id});b.className='session';b.append(el('strong',displayName(x)),el('small',I18n.count('photos',x.layers)+' · '+I18n.date(x.updated,{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})));return b}))}
 async function act(fn){if(busy)return;busy=true;try{await fn()}catch(e){fail(e)}finally{busy=false}}
 async function mount(data){s=data;epoch++;transform=null;timeline=[];head=0;selections.clear();images.clear();pending=null;cursor=null;gesture=null;pairs=[];half=null;picked.clear();mask=false;viaMode=false;editTool='pen';
- if(s){s.zoom=clamp(s.zoom||1,.25,12);s.pan=Array.isArray(s.pan)&&s.pan.length===2&&s.pan.every(Number.isFinite)?s.pan.map(x=>clamp(x,-1e6,1e6)):[0,0];s.mode=MODES.includes(s.mode)?s.mode:'edit';s.wipe=Number.isFinite(s.wipe)?s.wipe:.5;s.spacing=Number.isFinite(s.spacing)?s.spacing:.55;s.orbit=Array.isArray(s.orbit)&&s.orbit.length===2&&s.orbit.every(Number.isFinite)?[s.orbit[0],clamp(s.orbit[1],.16,1.25)]:[-.16,.33];
+ if(s){s.zoom=clamp(s.zoom||1,.25,12);s.pan=Array.isArray(s.pan)&&s.pan.length===2&&s.pan.every(Number.isFinite)?s.pan.map(x=>clamp(x,-1e6,1e6)):[0,0];s.mode=MODES.includes(s.mode)?s.mode:'edit';s.wipe=Number.isFinite(s.wipe)?s.wipe:.5;s.spacing=Number.isFinite(s.spacing)?s.spacing:.55;s.orbit=Array.isArray(s.orbit)&&s.orbit.length===2&&s.orbit.every(Number.isFinite)?s.orbit.map(Geo.wrapAngle):[-.16,.33];
  s.vias=Array.isArray(s.vias)?s.vias.filter(v=>v&&typeof v.id==='string'&&typeof v.label==='string'&&Number.isFinite(v.x)&&Number.isFinite(v.y)).slice(0,500):[];
  s.lastVia=Math.max(Number.isInteger(s.lastVia)&&s.lastVia>=0?s.lastVia:0,...s.vias.map(v=>/^V\d{1,8}$/.test(v.label)?+v.label.slice(1):0));
  s.compare=Array.isArray(s.compare)?s.compare.slice(0,2).map(x=>typeof x==='string'?x:null):[];while(s.compare.length<2)s.compare.push(null);
@@ -144,39 +144,84 @@ const ICONS={
  pen:[['path','M4 20l3-8L17 2l5 5-10 10-8 3zm3-8 5 5m3-12 5 5M3 21l5-5']],
  lasso:[['path','M9 16c-5 0-7-2-7-5 0-4 4-7 9-7s10 3 10 7-4 6-9 6c-3 0-4-.1-4 2 0 1 1 2 3 2 2 0 3-2 2-4']],
  marquee:[['rect',{x:3,y:5,width:18,height:14,'stroke-dasharray':'2.2 2.2'}]],
- transform:[['path','M5 5h14v14H5zM3 3h4v4H3zm14 0h4v4h-4zM3 17h4v4H3zm14 0h4v4h-4zM11 2h2m-1 0v3']]
+ transform:[['path','M5 5h14v14H5zM3 3h4v4H3zm14 0h4v4h-4zM3 17h4v4H3zm14 0h4v4h-4zM11 2h2m-1 0v3']],
+ image:[['path','M3 5h18v14H3zM4 16l5-5 3 3 3-4 5 6m-4-7h.01']],
+ mask:[['path','M4 4h16v16H4zM12 7a5 5 0 1 0 0 10 5 5 0 1 0 0-10z']],
+ delete:[['path','M4 7h16m-13 0 1 13h8l1-13M9 7V4h6v3m-4 3v7m2-7v7']],
+ undo:[['path','M9 5 4 10l5 5m-5-5h10a6 6 0 0 1 6 6v2']],
+ redo:[['path','m15 5 5 5-5 5m5-5H10a6 6 0 0 0-6 6v2']],
+ align:[['path','M3 7h6v6H3zm12 6h6v6h-6zM9 10l6 6']],
+ layer:[['path','m12 4 9 5-9 5-9-5 9-5zm-9 9 9 5 9-5m-18 4 9 5 9-5']],
+ via:[['circle',{cx:12,cy:12,r:6}],['path','M12 2v5m0 10v5M2 12h5m10 0h5']],
+ check:[['path','m5 12 4 4L19 6']],
+ close:[['path','M6 6l12 12M18 6 6 18']],
+ export:[['path','M12 3v12m-4-4 4 4 4-4m-12 5v4h16v-4']],
+ note:[['path','M6 3h9l4 4v14H6zM14 3v5h5M9 12h7m-7 4h7']]
 };
-function toolIcon(name,fn,pressed){
- const label=T({pen:'edit.pen',lasso:'edit.lasso',marquee:'edit.marquee',transform:'edit.transform'}[name]),b=button('',fn,{id:'tool-'+name,title:label,pressed});b.className='tool-icon';b.setAttribute('aria-label',label);
+function svgIcon(kind){
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
  for(const [k,v] of Object.entries({viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.45','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'}))svg.setAttribute(k,v);
- for(const [tag,attrs] of ICONS[name]){const shape=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(typeof attrs==='string'?{d:attrs}:attrs))shape.setAttribute(k,v);svg.append(shape)}
- b.append(svg);return b
+ for(const [tag,attrs] of ICONS[kind]){const shape=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(typeof attrs==='string'?{d:attrs}:attrs))shape.setAttribute(k,v);svg.append(shape)}
+ return svg
+}
+function toolIcon(name,fn,pressed){
+ const label=T({pen:'edit.pen',lasso:'edit.lasso',marquee:'edit.marquee',transform:'edit.transform'}[name]),b=button('',fn,{id:'tool-'+name,title:label,pressed});
+ b.className='tool-icon';b.setAttribute('aria-label',label);if(name==='transform')b.setAttribute('aria-keyshortcuts','Control+Alt+T');
+ b.append(svgIcon(name));return b
+}
+function historyIcon(key){
+ const kind={
+  'edit.original':'image','event.created':'image','event.photos':'image','event.photosSingle':'image','event.restored':'image',
+  'event.lasso':'lasso','event.marquee':'marquee','event.selectionMask':'mask','event.selectionClear':'marquee',
+  'event.freeTransform':'transform','event.moveLayer':'transform','event.align':'align','event.reference':'align',
+  'event.penClosed':'pen','event.anchorAdded':'pen','event.anchorMoved':'pen','event.anchorRemoved':'pen',
+  'event.cleared':'delete','event.layerRemoved':'delete','event.viaDeleted':'delete','event.viaAdded':'via',
+  'event.layerOrder':'layer','event.editUndo':'undo','event.penUndo':'undo','event.editRedo':'redo','event.penRedo':'redo',
+  'event.historyJump':'note','event.suggestion':'mask','event.agentReview':'mask','event.agentReviewSingle':'mask'
+ }[key]||'note';
+ return svgIcon(kind)
+}
+function historyText(icon,label){
+ const span=el('span',label);span.className='history-label';
+ return [icon,span]
+}
+function editGroup(className,...children){const g=el('div','');g.className='edit-group '+className;g.append(...children);return g}
+function editButton(icon,label,fn,opts={}){
+ const b=button('',fn,{...opts,title:opts.title||label});
+ b.className='edit-control'+(opts.emphasis?' '+opts.emphasis:'');b.setAttribute('aria-label',label);
+ b.append(svgIcon(icon),el('span',label));return b
 }
 function drawHistory(){
  const box=$('editStates');box.replaceChildren();
  const list=[{key:'edit.original',vars:{}},...timeline];
  list.forEach((step,i)=>{
-  const item=el('li',''),b=button(T(step.key,step.vars),()=>stepHistory(i),{title:T(step.key,step.vars)});
+  const item=el('li',''),label=T(step.key,step.vars),b=button('',()=>stepHistory(i),{title:label});b.append(...historyText(historyIcon(step.key),label));
   if(i===head)b.setAttribute('aria-current','step');if(i>head)b.className='future';item.append(b);box.append(item)
  });
  const selected=box.querySelector('[aria-current=step]');const body=$('historyBody');
  if(selected&&!body.hidden&&(selected.offsetTop<body.scrollTop||selected.offsetTop+selected.offsetHeight>body.scrollTop+body.clientHeight))body.scrollTop=Math.max(0,selected.offsetTop-body.clientHeight+selected.offsetHeight);
 }
 function controls(){
- const box=$('tools'),rail=$('toolRail'),l=current(),m=s.mode;box.replaceChildren();rail.replaceChildren();rail.hidden=!l||m!=='edit';rail.setAttribute('aria-label',T('edit.tools'));if(!l)return;
+ const box=$('tools'),rail=$('toolRail'),l=current(),m=s.mode;box.replaceChildren();box.classList.toggle('edit-options',m==='edit');rail.replaceChildren();rail.hidden=!l||m!=='edit';rail.setAttribute('aria-label',T('edit.tools'));if(!l)return;
  if(m==='edit'){
   rail.append(...['pen','marquee','lasso'].map(tool=>toolIcon(tool,()=>setTool(tool),!transform&&editTool===tool)),toolIcon('transform',startTransform,!!transform));
   if(transform){
-   box.append(button(T('edit.apply'),()=>finishTransform(true),{id:'applyTransform'}),button(T('edit.cancel'),()=>finishTransform(false),{id:'cancelTransform'}));
+   box.append(editGroup('transform-status',el('strong',T('edit.transformButton')),el('kbd','Enter / Esc')),
+    editGroup('edit-trailing',editButton('close',T('edit.cancel'),()=>finishTransform(false),{id:'cancelTransform'}),
+     editButton('check',T('edit.apply'),()=>finishTransform(true),{id:'applyTransform',emphasis:'primary'})));
   }else{
+   const free=editButton('transform',T('edit.transformButton'),startTransform,{id:'startTransform',title:T('edit.transform')});
+   free.setAttribute('aria-keyshortcuts','Control+Alt+T');free.append(el('kbd','Ctrl+Alt+T'));
    box.append(
-    button(T('edit.mask'),selectionMask,{id:'selectionMask',disabled:!selection(l)}),
-    button(T('edit.none'),deselect,{id:'deselect',disabled:!selection(l)}),
-    button(mask?T('pen.showAnchors'):T('pen.previewMask'),()=>{mask=!mask;l.previewMask=mask;touched();draw();controls()},{id:'mask',pressed:mask,disabled:!l.closed}),
-    button(T('pen.undo'),()=>undo(),{id:'undo',disabled:head===0}),button(T('pen.redo'),()=>undo(true),{id:'redo',disabled:head===timeline.length}),
-    button(T('pen.clear'),()=>{record(l,'event.cleared');l.nodes=[];l.closed=false;mask=false;l.previewMask=false;touched('event.cleared');paintUI()},{disabled:!l.nodes.length}),
-    button(T('pen.export'),crop,{id:'crop',disabled:!l.closed})
+    editGroup('edit-history-actions',
+     editButton('undo',T('pen.undo'),()=>undo(),{id:'undo',disabled:head===0}),
+     editButton('redo',T('pen.redo'),()=>undo(true),{id:'redo',disabled:head===timeline.length})),
+    editGroup('edit-mask-actions',
+     editButton('mask',T('edit.mask'),selectionMask,{id:'selectionMask',disabled:!selection(l)}),
+     editButton('marquee',T('edit.none'),deselect,{id:'deselect',disabled:!selection(l)}),
+     editButton('mask',mask?T('pen.showAnchors'):T('pen.previewMask'),()=>{mask=!mask;l.previewMask=mask;touched();draw();controls()},{id:'mask',pressed:mask,disabled:!l.closed}),
+     editButton('delete',T('pen.clear'),()=>{record(l,'event.cleared');l.nodes=[];l.closed=false;mask=false;l.previewMask=false;touched('event.cleared');paintUI()},{disabled:!l.nodes.length})),
+    editGroup('edit-trailing',free,editButton('export',T('pen.export'),crop,{id:'crop',disabled:!l.closed,emphasis:'primary'}))
    );
   }
  }else if(m==='align'){
@@ -197,7 +242,7 @@ function paintUI(){sidebar();$('workspace').hidden=!s;$('welcome').hidden=!!s;$(
  if(document.activeElement!==$('name'))$('name').value=displayName(s);
  $('drop').hidden=!!s.layers.length;$('count').textContent=s.layers.length||'';
  for(const b of $('tabs').querySelectorAll('button')){b.setAttribute('aria-pressed',b.dataset.mode===s.mode);b.disabled=!s.layers.length}
- drawLayers();controls();drawVias();drawHistory();$('collapseHistory').setAttribute('aria-label',T('edit.historyToggle'));$('events').replaceChildren(...s.events.slice(-25).reverse().map(e=>el('li',I18n.date(e.at,{hour:'2-digit',minute:'2-digit'})+' · '+I18n.eventLabel(e))));draw();
+ drawLayers();controls();drawVias();drawHistory();$('collapseHistory').setAttribute('aria-label',T('edit.historyToggle'));$('events').replaceChildren(...s.events.slice(-25).reverse().map(e=>{const item=el('li',''),label=I18n.date(e.at,{hour:'2-digit',minute:'2-digit'})+' · '+I18n.eventLabel(e);item.append(...historyText(historyIcon(e.i18n?.key),label));return item}));draw();
 }
 let W=0,H=0,D=1;
 function viewport(l,x=0,y=0,w=W,h=H){
@@ -313,12 +358,8 @@ function viaMark(v,p,normal='#69dfd0'){
  const yes=picked.has(v.id);ctx.strokeStyle=yes?'#ffd175':normal;ctx.lineWidth=yes?2:1.2;ctx.beginPath();ctx.arc(p.x,p.y,yes?5:3,0,2*Math.PI);ctx.stroke();if(yes)annotate(v.label,p);
 }
 function stackBase(R,N,i){
- const [a,b]=s.orbit, cs=Math.cos(a),sn=Math.sin(a), cb=Math.cos(b),sb=Math.sin(b);
- const z=Math.max(.005,Math.min((W-65)/Math.max(1,R.width), (H-65)/Math.max(1,R.height+R.height*s.spacing*.55)))*s.zoom*.9;
- const step=Math.min(R.height*.55*s.spacing,Math.max(26,(H-45)/Math.max(N,1)/Math.max(z,.01)));
- const h=(i-(N-1)/2)*step;
- const A=z*cs,B=z*sb*sn,F=-z*sn,K=z*sb*cs;
- return [A,B,F,K,W/2+s.pan[0]-A*R.width/2-F*R.height/2,H/2+s.pan[1]-B*R.width/2-K*R.height/2-h*z*cb];
+ return Geo.stackProjection({width:R.width,height:R.height,count:N,index:i,yaw:s.orbit[0],pitch:s.orbit[1],
+  spacing:s.spacing,viewWidth:W,viewHeight:H,zoom:s.zoom,pan:s.pan})
 }
 function draw(){
  if(!s)return;
@@ -345,7 +386,7 @@ function draw(){
   $('hint').textContent=l===R?T('hint.alignChoose'):half?T('hint.alignMatch'):T('hint.alignPoints');
  }else if(m==='stack'){
   const v=s.layers.map((l,i)=>({l,base:stackBase(R,s.layers.length,i)})).filter(a=>a.l.visible);
-  for(const a of v.slice().reverse())photo(a.l,trans(a.base,a.l.matrix),true,a.l.opacity*.85);
+  for(const a of Geo.stackOrder(v,s.orbit[1]))photo(a.l,trans(a.base,a.l.matrix),true,a.l.opacity*.85);
   for(const k of s.vias.filter(v=>v.visible!==false)){
    const points=v.map(a=>Geo.map(a.base,k)), yes=picked.has(k.id);
    ctx.strokeStyle=yes?'#ffd175':'#7dcfc695';ctx.lineWidth=yes?2:1;ctx.setLineDash([4,5]);
@@ -422,7 +463,7 @@ document.addEventListener('pointermove',e=>{
  }else if(g.type==='pan')s.pan=[g.data[0]+dx,g.data[1]+dy];
  else if(g.type==='wipe')s.wipe=clamp(p.x/W,0,1);
  else if(g.type==='move'){g.l.matrix[4]=g.data[4]+dx/g.z;g.l.matrix[5]=g.data[5]+dy/g.z}
- else if(g.type==='orbit')s.orbit=[g.data[0]+dx/160,clamp(g.data[1]-dy/180,.16,1.25)];
+ else if(g.type==='orbit')s.orbit=[Geo.wrapAngle(g.data[0]+dx/160),Geo.wrapAngle(g.data[1]-dy/180)];
  draw()
 });
 function end(e,cancel=false){
@@ -474,7 +515,7 @@ document.addEventListener('keydown',e=>{
  if(mod&&key==='s'){e.preventDefault();act(()=>save(true));return}
  if(e.target.closest?.('input,select,textarea,[contenteditable=true]'))return;
  if(mod&&(key==='z'||key==='y')){e.preventDefault();undo(key==='y'||e.shiftKey);return}
- if(mod&&key==='t'&&current()){e.preventDefault();startTransform();return}
+ if(mod&&key==='t'&&current()){e.preventDefault();startTransform();return} // Alt variant works when the browser owns Ctrl+T.
  if(s.mode!=='edit')return;
  if(key==='escape'){if(gesture)end(null,true);else if(transform)finishTransform(false);else deselect();return}
  if(key==='enter'&&e.target.closest?.('button')&&!transform)return;

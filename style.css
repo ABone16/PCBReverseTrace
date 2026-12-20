@@ -44,3 +44,23 @@ button[aria-pressed=true]{background:#214f83;border-color:#6d9ee0;color:#fff}
 #historyBody details{padding:5px 8px;margin:0;font-size:11px}
 #historyBody ol#events{margin:4px 0;padding-left:15px}
 @media(max-width:760px){#historyPanel{width:min(180px,42%)}#historyBody{max-height:125px}}
+
+/* Keep editor actions together without crowding the mode tabs. */
+#tabs{gap:3px;padding:5px 10px}
+#tabs button{padding:4px 9px;min-height:30px}
+#tools.edit-options{gap:6px 0;padding:6px 8px;min-height:44px}
+.edit-group{display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding:0 6px;min-width:0}
+.edit-group+.edit-group:not(.edit-trailing){border-left:1px solid var(--line)}
+.edit-trailing{margin-left:auto;justify-content:flex-end}
+.edit-control{display:inline-flex;align-items:center;gap:5px;padding:4px 7px;min-height:30px;font-size:12px;white-space:nowrap}
+.edit-control svg{width:15px;height:15px;flex:none;pointer-events:none}
+.edit-history-actions .edit-control span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.edit-options kbd{font:10px ui-monospace,monospace;color:var(--muted);background:#232323;border:1px solid #515151;border-radius:3px;padding:2px 4px;white-space:nowrap}
+.edit-options .primary{background:#245184;color:#f2f7ff;border-color:#6c96c3}
+.edit-options .primary:hover:not(:disabled){background:#316398}
+.transform-status{gap:8px;padding-left:9px}
+#editStates button,#historyBody #events li{display:flex;align-items:center;gap:6px}
+#historyPanel .history-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#historyPanel li svg{width:14px;height:14px;flex:none;opacity:.9}
+#historyBody #events{padding-left:0;list-style:none}
+@media(max-width:760px){.edit-trailing{margin-left:0;justify-content:flex-start}#tools.edit-options{gap:4px 0}.edit-options kbd{display:none}}

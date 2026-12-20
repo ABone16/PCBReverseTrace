@@ -123,7 +123,26 @@
     }
     return leastSquares(src,dst,all);
   }
-  const Geo=Object.freeze({trace,segment,fitAffine,map,inverse});
+  // Keep saved angles small without constraining which face is visible.
+  function wrapAngle(value){
+    const turn=2*Math.PI;
+    return ((value+Math.PI)%turn+turn)%turn-Math.PI;
+  }
+  function stackProjection({width,height,count,index,yaw,pitch,spacing,viewWidth,viewHeight,zoom,pan}){
+    const ca=Math.cos(yaw),sa=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+    const gap=height*.55*spacing*Math.min(1,5/Math.max(1,count-1));
+    const flatWidth=Math.abs(ca)*width+Math.abs(sa)*height;
+    const flatHeight=Math.abs(sa)*width+Math.abs(ca)*height;
+    const projectedHeight=Math.abs(sp)*flatHeight+Math.abs(cp)*gap*(count-1);
+    const z=Math.max(.00001,Math.min(Math.max(1,viewWidth-62)/Math.max(1,flatWidth),
+      Math.max(1,viewHeight-62)/Math.max(1,projectedHeight)))*zoom*.96;
+    const x=z*ca,y=z*sp*sa,u=-z*sa,v=z*sp*ca;
+    const offset=(index-(count-1)/2)*gap;
+    return [x,y,u,v,viewWidth/2+pan[0]-(x*width+u*height)/2,
+      viewHeight/2+pan[1]-(y*width+v*height)/2-offset*z*cp];
+  }
+  function stackOrder(layers,pitch){return Math.sin(pitch)<0?layers.slice():layers.slice().reverse()}
+  const Geo=Object.freeze({trace,segment,fitAffine,map,inverse,wrapAngle,stackProjection,stackOrder});
   root.Geo=Geo;
   if (typeof module==="object" && module.exports) module.exports=Geo;
 })(globalThis);

@@ -68,7 +68,9 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  };
  const focus=()=>js('C.focus()');
  const mat=await js('current().matrix.slice()');
- await focus();await key('t','KeyT',84,2);
+ assert.equal(await js('document.querySelector(\"#startTransform\").getAttribute(\"aria-keyshortcuts\")'),'Control+Alt+T');
+ assert.equal(await copy('[data-mode=edit]'),'裁图');
+ await focus();await key('t','KeyT',84,3);
  assert.ok(await js('!!transform'));
  const cvPoint=(expr)=>js('(()=>{const b=C.getBoundingClientRect(),p='+expr+';return {x:p.x+b.left,y:p.y+b.top}})()');
  const screenDrag=async(a,b)=>{await down(a);await move(b);await up(b);};
@@ -83,10 +85,11 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  assert.notDeepEqual(transformed,mat);
  await focus();await key('z','KeyZ',90,2);assert.deepEqual(await js('current().matrix.slice()'),mat);
  await key('y','KeyY',89,2);assert.deepEqual(await js('current().matrix.slice()'),transformed);
+ assert.ok(await js('[...document.querySelectorAll(\"#editStates button,#events li\")].every(b=>b.firstElementChild?.tagName.toLowerCase()===\"svg\")'));
  await click('#editStates li:first-child button');assert.deepEqual(await js('current().matrix.slice()'),mat);
  await click('#editStates li:last-child button');assert.deepEqual(await js('current().matrix.slice()'),transformed);
  await click('#editStates li:first-child button');
- await focus();await key('t','KeyT',84,3);assert.ok(await js('!!transform'));
+ await click('#startTransform');assert.ok(await js('!!transform'));
  const center=await cvPoint('Geo.map(editView(current()),{x:120,y:80})');
  await screenDrag(center,{x:center.x+20,y:center.y+10});
  assert.ok(await js('transform.matrix[4]!==current().matrix[4]'));
@@ -143,6 +146,14 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await click('[data-mode=wipe]'); const ids=await js('s.layers.map(l=>l.id)');
  await value('#tools label:first-child select',ids[1]);await value('#tools label:nth-child(2) select',ids[0]);assert.deepEqual(await js('compareLayers().map(l=>l.id)'),ids.reverse());
  await click('[data-mode=stack]');assert.equal(await js('s.mode'),'stack');
+ const orbitCenter=await cvPoint('{x:W/2,y:H/2}');
+ await screenDrag(orbitCenter,{x:orbitCenter.x,y:orbitCenter.y+120});
+ assert.ok(await js('s.orbit[1]<0'));
+ const underside=await js('Geo.stackOrder([1,2,3],s.orbit[1])');assert.deepEqual(underside,[1,2,3]);
+ await screenDrag(orbitCenter,{x:orbitCenter.x,y:orbitCenter.y-370});
+ assert.ok(await js('s.orbit[1]>Math.PI/2'));
+ const savedPitch=await js('s.orbit[1]');
+
  await click('#save');await until('!busy && Store.load(s.id).then(x=>x?.updated===s.updated && document.getElementById("status").dataset.error!=="true")');
  console.log('Alignment and comparison checked'); await click('#export'); const archive=join(downloads,'QA alpha.rtproject'); await poll(async()=>await readFile(archive),'portable archive');
  await click('#new');await until('s?.id!=='+JSON.stringify(first)+'&&s?.layers.length===0');
@@ -152,6 +163,7 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await files('#projectFile',[archive]);await until('s.layers.length===2&&images.size===2&&s.events.at(-1).label.includes("独立会话")');
  assert.notEqual(await js('s.id'),first);
  assert.equal(await js('s.mode'),'stack');
+ assert.ok(Math.abs(await js('s.orbit[1]')-savedPitch)<1e-10);
  await until('Store.list().then(x=>x.length===3)');
  const saved=await js('Store.load('+JSON.stringify(first)+').then(x=>[x.name,x.layers.length,x.layers[0].closed,x.layers[0].nodes[1].dx])');
  assert.deepEqual(saved.slice(0,3),['QA alpha',2,true]);assert.ok(saved[3]>10);
