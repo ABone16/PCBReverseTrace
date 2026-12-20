@@ -123,10 +123,17 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await focus();await key('z','KeyZ',90,2);assert.deepEqual(await js('current().matrix.slice()'),mat);
  await key('p','KeyP',80);
 
- assert.equal(await js('document.querySelector(\"#startTransform\").getAttribute(\"aria-keyshortcuts\")'),'Control+Alt+T');
+ assert.equal(await js('document.querySelector(\"#tool-transform\").getAttribute(\"aria-keyshortcuts\")'),'T');
  assert.equal(await copy('[data-mode=edit]'),'裁图');
- await focus();await key('t','KeyT',84,3);
+ assert.ok(await js('[...document.querySelectorAll("#tabs button")].length===5&&[...document.querySelectorAll("#tabs button")].every(b=>b.querySelector("svg"))&&!document.querySelector("#startTransform")'));
+ const pos=sel=>js('(()=>{const b=document.querySelector('+JSON.stringify(sel)+').getBoundingClientRect();return [b.x,b.y,b.width,b.height]})()');
+ const cropButton=await pos('#crop'),saveButton=await pos('#save');
+ await js('state(null,{message:"A long temporary status message must not move any controls"})');
+ assert.deepEqual(await pos('#save'),saveButton);
+
+ await focus();await key('t','KeyT',84);
  assert.ok(await js('!!transform'));
+ assert.deepEqual(await pos('#crop'),cropButton);
  const cvPoint=(expr)=>js('(()=>{const b=C.getBoundingClientRect(),p='+expr+';return {x:p.x+b.left,y:p.y+b.top}})()');
  const screenDrag=async(a,b)=>{await down(a);await move(b);await up(b);};
  for(const [i,dx,dy,tx,ty] of [[1,0,-16,40,0],[3,16,0,0,40],[5,0,16,-40,0],[7,-16,0,0,-40]]){
@@ -134,7 +141,7 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
   await screenDrag(p,{x:p.x+tx,y:p.y+ty});
   assert.ok(await js('Math.abs(transform.matrix[1])>.03'),'Rotate from side '+i);
   await key('Escape','Escape',27);
-  await click('#startTransform');
+  await click('#tool-transform');
  }
  const corner=await cvPoint('handles(current(),editView(current())).h[4]');
  await screenDrag(corner,{x:corner.x+35,y:corner.y+25});
@@ -151,7 +158,7 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await click('#editStates li:first-child button');assert.deepEqual(await js('current().matrix.slice()'),mat);
  await click('#editStates li:last-child button');assert.deepEqual(await js('current().matrix.slice()'),transformed);
  await click('#editStates li:first-child button');
- await click('#startTransform');assert.ok(await js('!!transform'));
+ await click('#tool-transform');assert.ok(await js('!!transform'));
  const center=await cvPoint('Geo.map(editView(current()),{x:120,y:80})');
  await screenDrag(center,{x:center.x+20,y:center.y+10});
  assert.ok(await js('transform.matrix[4]!==current().matrix[4]'));
@@ -202,9 +209,9 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  assert.equal(await js('document.documentElement.lang'),'en');
  assert.equal(await js('document.querySelector("#language").value'),'en');
  assert.ok(await js('document.querySelector("#inspector").hidden'));await dividerKey('ArrowLeft');
- assert.match(await copy('#status'),/restor|saved|load|opened/i);
+ assert.equal(await copy('#status'),'');
  await changeLocale('zh-CN');
- await click('[data-mode=align]');await click('#layers .layer:nth-child(2) .layer-name');
+ await js('document.querySelector("[data-mode=align] svg").dispatchEvent(new MouseEvent("click",{bubbles:true}))');assert.equal(await js('s.mode'),'align');await click('#layers .layer:nth-child(2) .layer-name');
  await at(40,36,'L');await at(32,30,'R');await at(105,65,'L');await at(97,59,'R');
  await click('#applyAlign');assert.ok(await js('current().registered && Math.abs(current().matrix[4]+8)<1 && Math.abs(current().matrix[5]+6)<1'));
  await click('[data-mode=wipe]'); const ids=await js('s.layers.map(l=>l.id)');

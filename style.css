@@ -117,3 +117,19 @@ body.sidebar-collapsed>main{grid-column:1}
  #inspectorDivider span{width:30px;height:3px}
  .resizing-inspector{cursor:row-resize}
 }
+
+/* Keep chrome in fixed slots when notices, tools or mouse states change. */
+.workbench-header #status{display:block;flex:0 0 clamp(80px,12vw,158px);width:clamp(80px,12vw,158px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+#tabs button{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;white-space:nowrap;padding:5px 4px}
+#tabs button svg{width:17px;height:17px;flex:none}
+#tools.edit-options .transform-actions{padding:0;border:0}
+#tools.edit-options .transform-actions.inactive{visibility:hidden}
+#tools.edit-options{min-height:50px}
+#tools.edit-options #mask{width:108px}
+#tools.edit-options #mask span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:600px){
+ #tabs button{flex-direction:column;gap:3px;font-size:11px}
+ #tabs button svg{width:15px;height:15px}
+ .workbench-header #status{flex-basis:74px;width:74px}
+}
