@@ -55,7 +55,7 @@ async function importPhotos(list){if(!s)return;const before=s;let total=s.layers
 }
 function loadPairs(){const l=current();pairs=l?.controlRef===s.reference?structuredClone(l.control||[]):[];half=null}
 function mode(m){if(!m||s.mode===m)return;parkTransform();s.mode=m;resumeTransform();mask=m==='edit'&&!!current()?.previewMask;viaMode=false;pending=null;if(m==='align')loadPairs();else{pairs=[];half=null}resetView(false);touched();paintUI()}
-function active(id){if(id===s.active)return;parkTransform();s.active=id;cropWipe.peer=null;resumeTransform();loadPairs();pending=null;mask=!!current()?.previewMask;resetView(false);touched();paintUI()}
+function active(id){if(id===s.active)return;parkTransform();s.active=id;cropWipe.peer=null;resumeTransform();loadPairs();pending=null;mask=!!current()?.previewMask;touched();paintUI()}
 function resetView(record=true){s.zoom=1;s.pan=[0,0];if(record){touched();draw()}}
 function changeRef(id){if(id===s.reference)return;
  const other=s.layers.find(l=>l.id===id);let inv;try{inv=Geo.inverse(other.matrix)}catch{return fail(localizedError('reference.badTransform'))}

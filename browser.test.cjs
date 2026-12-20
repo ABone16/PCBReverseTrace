@@ -99,6 +99,20 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await down(wipeHandle);await move({x:wipeHandle.x+wipeHandle.width*.18,y:wipeHandle.y});await up({x:wipeHandle.x+wipeHandle.width*.18,y:wipeHandle.y});
  assert.ok(await js('cropWipe.split>.65&&s.mode==="edit"'));
  assert.deepEqual(await cropPixel(.60),[34,136,85]);
+ const viewState=()=>js('[s.zoom,...s.pan,...s.orbit]');
+ const zoomPoint=await js('(()=>{const r=C.getBoundingClientRect();return {x:r.left+r.width*.38,y:r.top+r.height*.43}})()');
+ await c('Input.dispatchMouseEvent',{type:'mouseWheel',x:zoomPoint.x,y:zoomPoint.y,deltaX:0,deltaY:-120});
+ await until('s.zoom>1');
+ const cropCamera=await viewState(), cropProjection=await js('viewport(ref())');
+ assert.notEqual(cropCamera[1],0,'Off-center zoom must move the canvas');
+ await click('#layers .layer:nth-child(2) .layer-name');
+ assert.deepEqual(await viewState(),cropCamera,'Crop layer switch must preserve zoom and pan');
+ assert.deepEqual(await js('viewport(ref())'),cropProjection,'Crop comparison must keep its reference projection');
+ assert.ok(await js('cropWipe.enabled&&cropWipeLayer().id===s.layers[0].id'));
+ await click('#layers .layer:first-child .layer-name');
+ assert.deepEqual(await viewState(),cropCamera);
+ await click('#fit');
+ assert.deepEqual((await viewState()).slice(0,3),[1,0,0],'Fit still resets zoom and pan');
  await click('#cropWipeToggle');assert.ok(await js('!cropWipe.enabled'));
  await until('Store.load(s.id).then(x=>x?.updated===s.updated)');
  assert.equal(await copy('#status'),'');
@@ -322,6 +336,12 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await c('Input.dispatchMouseEvent',{type:'mouseWheel',x:orbitCenter.x,y:orbitCenter.y,deltaX:0,deltaY:-120});
  await until('s.zoom>1');
  assert.ok(await scale3D()>initialScale,'Wheel still changes magnification');
+ const stackCamera=await viewState(), stackProjection=await js('stackBase(ref(),s.layers.length,0)');
+ await click('#layers .layer:first-child .layer-name');
+ assert.deepEqual(await viewState(),stackCamera,'3D layer switch must preserve zoom, pan and orbit');
+ assert.deepEqual(await js('stackBase(ref(),s.layers.length,0)'),stackProjection);
+ await click('#layers .layer:nth-child(2) .layer-name');
+ assert.deepEqual(await viewState(),stackCamera);
  await click('#fit');
  const underside=await js('Geo.stackOrder([1,2,3],s.orbit[1])');assert.deepEqual(underside,[1,2,3]);
  for(let i=0;i<2;i++){const center=await cvPoint('{x:W/2,y:H/2}');await screenDrag(center,{x:center.x,y:center.y-200});}
