@@ -342,6 +342,9 @@ function transformCursor(p,l){
  if(a.type==='translate')return 'move';
  return ['ew-resize','nwse-resize','ns-resize','nesw-resize'][a.sector%4]
 }
+function hitsCropDivider(p,l){
+ return !!p&&Math.abs(p.x-W*cropWipe.split)<9&&(!transform||transformHit(p,l,editView(l))?.type!=='scale')
+}
 function drawTransform(l,v){
  const {h,rot}=handles(l,v);ctx.save();ctx.strokeStyle='#a7ceff';ctx.lineWidth=1;
  ctx.beginPath();ctx.moveTo(h[0].x,h[0].y);for(const i of [2,4,6])ctx.lineTo(h[i].x,h[i].y);ctx.closePath();ctx.stroke();line(h[1],rot);
@@ -460,7 +463,7 @@ function draw(){
  ctx.setTransform(D,0,0,D,0,0);grid();$('scaleLabel').textContent=I18n.number(s.zoom,{style:'percent',maximumFractionDigits:0});
  const l=current(),R=ref(),m=s.mode;if(!l||!R){$('hint').textContent=T('hint.import');return}
  const cropPeer=m==='edit'?cropWipeLayer(l):null, cropSplit=W*cropWipe.split;
- const overCropDivider=cropPeer&&(gesture?.type==='cropWipe'||cursor&&Math.abs(cursor.x-cropSplit)<9);
+ const overCropDivider=cropPeer&&(gesture?gesture.type==='cropWipe':hitsCropDivider(cursor,l));
  C.style.cursor=overCropDivider?'ew-resize':transform&&m==='edit'?transformCursor(cursor,l):m==='edit'&&l.visible&&editTool==='move'?'move':m==='edit'&&l.visible&&(editTool!=='pen'||!mask)||m==='align'||viaMode?'crosshair':m==='stack'?'grab':s.tool==='move'?'move':'default';
  if(m==='edit'){
   const base=viewport(R),v=editView(l);
@@ -478,8 +481,7 @@ function draw(){
   if(l.visible){
    ctx.save();if(cropPeer)rect(0,0,cropSplit,H);
    photo(l,v,mask,l.opacity);
-   if(transform)drawTransform(l,v);
-   else {
+   if(!transform){
     if(editTool==='pen')pathDraw(l,v);
     const points=gesture?.type==='select'?gesture.shape:selection(l);if(points?.length)drawSelection(points,v);
    }
@@ -488,6 +490,8 @@ function draw(){
   if(cropPeer){
    ctx.strokeStyle='#80b9ff';ctx.lineWidth=1.5;line({x:cropSplit,y:0},{x:cropSplit,y:H});dot({x:cropSplit,y:H/2},'#80b9ff',6);
   }
+  // Clip only the photo and crop tools, never the transform overlay.
+  if(l.visible&&transform)drawTransform(l,v);
   const editHint=T(!l.visible?'hint.cropHidden':transform?(transform.pivot?'hint.transformPivotSet':'hint.transform'):editTool==='move'?(selection(l)?'hint.selectionDone':'hint.cropMove'):editTool==='lasso'?'hint.lasso':editTool==='marquee'?'hint.marquee':mask?'hint.mask':'hint.pen');
   $('hint').textContent=cropPeer?T('cropWipe.hint',{name:cropPeer.name})+' '+editHint:editHint;
  }else if(m==='align'){
@@ -526,8 +530,8 @@ function clipped(p,l){return {x:clamp(p.x,0,l.width),y:clamp(p.y,0,l.height)}}
 C.addEventListener('pointerdown',e=>{
  if((e.button!==0&&e.button!==1)||!current()||gesture)return;const l=current(),R=ref(),p=point(e),m=s.mode;
  if((e.shiftKey&&!transform)||e.button===1){gesture={type:'pan',p,data:[...s.pan]}}
- else if(m==='edit'&&cropWipeLayer(l)&&Math.abs(p.x-W*cropWipe.split)<9)gesture={type:'cropWipe',p,data:cropWipe.split};
- else if(m==='edit'&&(!l.visible||cropWipeLayer(l)&&p.x>W*cropWipe.split))return;
+ else if(m==='edit'&&cropWipeLayer(l)&&hitsCropDivider(p,l))gesture={type:'cropWipe',p,data:cropWipe.split};
+ else if(m==='edit'&&(!l.visible||!transform&&cropWipeLayer(l)&&p.x>W*cropWipe.split))return;
  else if(m==='edit'&&transform){
   const v=editView(l);
   if(e.ctrlKey||e.metaKey){

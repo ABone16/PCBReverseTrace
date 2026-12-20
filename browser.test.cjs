@@ -95,6 +95,18 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
 
  assert.deepEqual(await cropPixel(.42),[34,136,85]);
  assert.deepEqual(await cropPixel(.60),[102,85,136]);
+ await click('#tool-transform');
+ const rightTransformHandle=await js('(()=>{const p=handles(current(),editView(current())).h[3],r=C.getBoundingClientRect();return {x:p.x+r.left,y:p.y+r.top,pixel:Array.from(ctx.getImageData(Math.round(p.x*D),Math.round(p.y*D),1,1).data),onPeerSide:p.x>W*cropWipe.split}})()');
+ assert.ok(rightTransformHandle.onPeerSide);
+ assert.deepEqual(rightTransformHandle.pixel,[255,255,255,255],'Transform handle must render over the comparison pane');
+ const m0=await js('transform.matrix.slice()');
+ await down(rightTransformHandle);
+ await move({x:rightTransformHandle.x-36,y:rightTransformHandle.y});
+ await up({x:rightTransformHandle.x-36,y:rightTransformHandle.y});
+ assert.notDeepEqual(await js('transform.matrix.slice()'),m0,'Transform handle on the comparison pane must respond');
+ assert.equal(await js('cropWipe.split'),.5,'Transform drag must not move the divider');
+ await click('#cancelTransform');
+ assert.deepEqual(await js('current().matrix.slice()'),m0);
  const wipeHandle=await js('(()=>{const r=C.getBoundingClientRect();return {x:r.left+r.width*.5,y:r.top+r.height*.5,width:r.width}})()');
  await down(wipeHandle);await move({x:wipeHandle.x+wipeHandle.width*.18,y:wipeHandle.y});await up({x:wipeHandle.x+wipeHandle.width*.18,y:wipeHandle.y});
  assert.ok(await js('cropWipe.split>.65&&s.mode==="edit"'));
