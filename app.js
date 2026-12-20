@@ -543,6 +543,15 @@ document.addEventListener('keydown',e=>{
  if(mod&&(key==='z'||key==='y')){e.preventDefault();undo(key==='y'||e.shiftKey);return}
  if(!mod&&!e.altKey&&key==='t'&&current()){e.preventDefault();startTransform();return}
  if(s.mode!=='edit')return;
+ if(transform&&!mod&&!e.altKey&&['arrowleft','arrowright','arrowup','arrowdown'].includes(key)){
+  e.preventDefault();
+  if(gesture)return;
+  const step=e.shiftKey?10:1;
+  const i=key==='arrowleft'||key==='arrowright'?4:5;
+  const sign=key==='arrowleft'||key==='arrowup'?-1:1;
+  transform.matrix[i]=clamp(transform.matrix[i]+sign*step,-1e6,1e6);
+  draw();return
+ }
  if(key==='escape'){if(gesture)end(null,true);else if(transform)finishTransform(false);else deselect();return}
  if(key==='enter'&&e.target.closest?.('button')&&!transform)return;
  if(key==='enter'){e.preventDefault();if(transform)finishTransform(true);else if(selection())selectionMask();else closePath();return}

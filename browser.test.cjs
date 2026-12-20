@@ -134,6 +134,19 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await focus();await key('t','KeyT',84);
  assert.ok(await js('!!transform'));
  assert.deepEqual(await pos('#crop'),cropButton);
+ const draftPosition=()=>js('transform.matrix.slice(4)');
+ const origin=mat.slice(4);
+ await key('ArrowRight','ArrowRight',39);await key('ArrowDown','ArrowDown',40,8);
+ assert.deepEqual(await draftPosition(),[origin[0]+1,origin[1]+10]);
+ assert.deepEqual(await js('current().matrix.slice()'),mat);
+ await key('ArrowLeft','ArrowLeft',37,8);await key('ArrowUp','ArrowUp',38);
+ assert.deepEqual(await draftPosition(),[origin[0]-9,origin[1]+9]);
+ await key('Enter','Enter',13);
+ assert.deepEqual((await js('current().matrix.slice()')).slice(4),[origin[0]-9,origin[1]+9]);
+ await key('z','KeyZ',90,2);assert.deepEqual(await js('current().matrix.slice()'),mat);
+ await key('t','KeyT',84);await key('ArrowDown','ArrowDown',40);
+ await key('Escape','Escape',27);assert.deepEqual(await js('current().matrix.slice()'),mat);
+ await key('t','KeyT',84);
  const cvPoint=(expr)=>js('(()=>{const b=C.getBoundingClientRect(),p='+expr+';return {x:p.x+b.left,y:p.y+b.top}})()');
  const screenDrag=async(a,b)=>{await down(a);await move(b);await up(b);};
  for(const [i,dx,dy,tx,ty] of [[1,0,-16,40,0],[3,16,0,0,40],[5,0,16,-40,0],[7,-16,0,0,-40]]){

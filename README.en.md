@@ -51,5 +51,5 @@ The runtime uses the official MCP SDK if installed, or the project's tested loca
 ## Manual editing shortcuts
 
 - **V** Move Layer (left-click and drag), **P** Pen, **M** Rectangular Marquee, **L** Lasso. Press **Enter** to turn a selection into a non-destructive mask, or **Esc** to clear it. Click the first pen anchor or press **Enter** to close a pen path.
-- **T** Free Transform: drag inside to move, drag handles to resize, or drag outside any side or corner to rotate. **Enter** applies; **Esc** cancels. You can also use the Free Transform icon on the left.
+- **T** Free Transform: drag inside to move, drag handles to resize, or drag outside any side or corner to rotate. Arrow keys nudge by 1 pixel; **Shift** plus an arrow nudges by 10 pixels. **Enter** applies; **Esc** cancels. You can also use the Free Transform icon on the left.
 - **Ctrl+Z / Ctrl+Y** undo / redo. The floating History panel uses tool icons for its entries and supports dragging, collapsing and jumping to an edit. Undo states are scoped to the open session. Reorder photo layers by dragging them.
