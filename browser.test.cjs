@@ -190,6 +190,17 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
   rotateIcons.add(await js('getComputedStyle(C).cursor'));
  }
  assert.equal(rotateIcons.size,8,'Corners have four additional cursor orientations');
+ // Exercise all eight handles with uneven pointer deltas, including Shift.
+ for(const [index,dx,dy] of [[0,-21,-8],[1,15,-21],[2,22,-9],[3,23,15],[4,30,12],[5,11,22],[6,-24,12],[7,-21,16]]){
+  const point=await cvPoint('handles(current(),editView(current())).h['+index+']');
+  await down(point);
+  const end={x:point.x+dx,y:point.y+dy};
+  await c('Input.dispatchMouseEvent',{type:'mouseMoved',...end,buttons:1,modifiers:8});
+  await up(end);
+  const lengths=await js('(()=>{const a=transform.matrix;return [Math.hypot(a[0],a[1]),Math.hypot(a[2],a[3])]})()');
+  assert.ok(lengths[0]>1.02&&Math.abs(lengths[0]-lengths[1])<1e-10,'Proportional scale for handle '+index);
+  await key('Escape','Escape',27);await click('#tool-transform');
+ }
  await click('#fit');await click('#collapseHistory');
  assert.deepEqual(await js('[scaleSector({u:1,v:.5},[0,1,-1,0,0,0])%4,scaleSector({u:1,v:1},[0,1,-1,0,0,0])%4]'),[2,3]);
  const corner=await cvPoint('handles(current(),editView(current())).h[4]');

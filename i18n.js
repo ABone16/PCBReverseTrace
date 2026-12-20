@@ -29,7 +29,7 @@
   "hint.lasso": "按住并拖动，释放时闭合套索。Enter 转为蒙版，Esc 清除选区。",
   "hint.marquee": "拖出一个矩形选区。Enter 转为蒙版，Esc 清除选区。",
   "hint.transformPivotSet": "基点已设定。旋转和缩放都以此点为中心；Ctrl＋左键可重设。",
-  "hint.transform": "Ctrl＋左键设置旋转／缩放基点。拖动框内可移动；拖手柄可缩放；拖四边或角点外侧可旋转。方向键微调，Shift 加速；Enter 确认，Esc 取消。",
+  "hint.transform": "Ctrl＋左键设置旋转／缩放基点。拖动框内可移动；拖手柄可等比缩放；拖四边或角点外侧可旋转。方向键微调，Shift 加速；Enter 确认，Esc 取消。",
   "event.editUndo": "撤销编辑",
   "event.editRedo": "重做编辑",
   "event.historyJump": "跳转操作记录",

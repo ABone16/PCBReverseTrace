@@ -349,7 +349,7 @@ function finishTransform(apply){
  }
  paintUI();
 }
-function updateTransform(g,p,free){
+function updateTransform(g,p){
  if(!transform||g.l.id!==transform.id)return;
  const a=g.initial, l=g.l, kind=g.hit.type;
  let m;
@@ -365,13 +365,12 @@ function updateTransform(g,p,free){
   const ax=anchor.x,ay=anchor.y;
   const spanX=g.hit.u===.5?0:g.hit.u*l.width-ax,spanY=g.hit.v===.5?0:g.hit.v*l.height-ay;
   const dx=Math.abs(spanX)>.01?spanX:0,dy=Math.abs(spanY)>.01?spanY:0;
-  let sx=dx?1+(now.x-old.x)/dx:1,sy=dy?1+(now.y-old.y)/dy:1;
-  if(dx&&dy&&!free){
-   const magnitude=(sx*dx*dx+sy*dy*dy)/(dx*dx+dy*dy);
-   sx=sy=magnitude
-  }
-  sx=clamp(sx,.06,20);sy=clamp(sy,.06,20);
-  m=trans(a,[sx,0,0,sy,ax*(1-sx),ay*(1-sy)]);
+  const length2=dx*dx+dy*dy;
+  if(!length2)return;
+  // Both side and corner handles apply one uniform multiplier, with
+  // Shift or a custom pivot making no change to the aspect lock.
+  const factor=clamp(1+((now.x-old.x)*dx+(now.y-old.y)*dy)/length2,.06,20);
+  m=trans(a,[factor,0,0,factor,ax*(1-factor),ay*(1-factor)]);
  }
  if(m.every(x=>Number.isFinite(x)&&Math.abs(x)<1e7)&&Math.abs(m[0]*m[3]-m[1]*m[2])>1e-7)transform.matrix=m;
 }
@@ -516,7 +515,7 @@ document.addEventListener('pointermove',e=>{
  if(!gesture&&e.target!==C)return;
  const p=point(e);cursor=p;const g=gesture;if(!g){if(s?.mode==='edit'&&(!mask||transform))draw();return}if(g.pointer!==e.pointerId)return;
  const dx=p.x-g.p.x,dy=p.y-g.p.y;
- if(g.type==='transform'){updateTransform(g,p,e.shiftKey)}
+ if(g.type==='transform'){updateTransform(g,p)}
  else if(g.type==='select'){
   const q=clipped(Geo.map(Geo.inverse(g.v),p),g.l);
   if(g.tool==='marquee')g.shape=[g.start,{x:q.x,y:g.start.y},q,{x:g.start.x,y:q.y}];
