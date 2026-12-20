@@ -168,10 +168,12 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await key('Escape','Escape',27);assert.deepEqual(await js('current().matrix.slice()'),mat);
  await click('#tool-transform');assert.ok(await js('transform.pivot===null'));
 
+ const rotateIcons=new Set();
  for(const [i,dx,dy,tx,ty] of [[1,0,-16,40,0],[3,16,0,0,40],[5,0,16,-40,0],[7,-16,0,0,-40]]){
   const p=await cvPoint('(()=>{const h=handles(current(),editView(current())).h['+i+'];return {x:h.x+('+dx+'),y:h.y+('+dy+')}})()');
   await c('Input.dispatchMouseEvent',{type:'mouseMoved',x:p.x,y:p.y,buttons:0});
   await until('getComputedStyle(C).cursor.includes("blob:")');
+  rotateIcons.add(await js('getComputedStyle(C).cursor'));
   await down(p);await move({x:p.x+tx,y:p.y+ty});
   assert.ok(await js('getComputedStyle(C).cursor.includes("blob:")'),'Rotation cursor stays active while dragging');
   await up({x:p.x+tx,y:p.y+ty});
@@ -179,6 +181,17 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
   await key('Escape','Escape',27);
   await click('#tool-transform');
  }
+ assert.equal(rotateIcons.size,4,'Every side has a distinct turn cursor');
+ await click('#out');await click('#collapseHistory');
+ for(const [cornerIndex,dx,dy] of [[0,-13,-13],[2,13,-13],[4,13,13],[6,-13,13]]){
+  const p=await cvPoint('(()=>{const h=handles(current(),editView(current())).h['+cornerIndex+'];return {x:h.x+('+dx+'),y:h.y+('+dy+')}})()');
+  await c('Input.dispatchMouseEvent',{type:'mouseMoved',x:p.x,y:p.y,buttons:0});
+  await until('getComputedStyle(C).cursor.includes("blob:")');
+  rotateIcons.add(await js('getComputedStyle(C).cursor'));
+ }
+ assert.equal(rotateIcons.size,8,'Corners have four additional cursor orientations');
+ await click('#fit');await click('#collapseHistory');
+ assert.deepEqual(await js('[scaleSector({u:1,v:.5},[0,1,-1,0,0,0])%4,scaleSector({u:1,v:1},[0,1,-1,0,0,0])%4]'),[2,3]);
  const corner=await cvPoint('handles(current(),editView(current())).h[4]');
  await c('Input.dispatchMouseEvent',{type:'mouseMoved',x:corner.x,y:corner.y,buttons:0});
  await until('getComputedStyle(C).cursor==="nwse-resize"');

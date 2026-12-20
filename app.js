@@ -270,46 +270,55 @@ function handles(l,v){
  const top=h[1],c=Geo.map(v,{x:l.width/2,y:l.height/2}),d=Math.hypot(top.x-c.x,top.y-c.y)||1;
  return {h,rot:{x:top.x+(top.x-c.x)*24/d,y:top.y+(top.y-c.y)*24/d,type:'rotate'}}
 }
+function cursorSector(dx,dy){return (Math.round(Math.atan2(dy,dx)/(Math.PI/4))+8)%8}
+function scaleSector(handle,v){
+ const lx=Math.hypot(v[0],v[1])||1,ly=Math.hypot(v[2],v[3])||1;
+ const x=handle.u-.5,y=handle.v-.5;
+ return cursorSector(x*v[0]/lx+y*v[2]/ly,x*v[1]/lx+y*v[3]/ly)
+}
 function transformHit(p,l,v){
  if(!p)return null;const {h,rot}=handles(l,v);
- if(near(p,rot,11))return rot;
- // The handle itself resizes. On the outside, the four sides and
- // corners have a screen-space rotation band, regardless of layer scale.
+ if(near(p,rot,11))return {...rot,sector:cursorSector(rot.x-h[1].x,rot.y-h[1].y)};
+ // The handle itself resizes. Outside, edges and corners rotate.
  const k=h.map(x=>({x,d:Math.hypot(p.x-x.x,p.y-x.y)})).sort((a,b)=>a.d-b.d)[0];
- if(k.d<=7)return k.x;
+ if(k.d<=7)return {...k.x,sector:scaleSector(k.x,v)};
  if(onPhoto(v,p,l))return {type:'translate'};
  const corners=[h[0],h[2],h[4],h[6]];
- const distance=(a,b)=>{
-  const dx=b.x-a.x,dy=b.y-a.y;
+ let best=null;
+ for(let i=0;i<corners.length;i++){
+  const a=corners[i],b=corners[(i+1)%4],dx=b.x-a.x,dy=b.y-a.y;
   const t=clamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1),0,1);
-  return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy)
- };
- return corners.some((a,i)=>distance(a,corners[(i+1)%4])<=27)?{type:'rotate'}:null
+  const x=p.x-a.x-t*dx,y=p.y-a.y-t*dy,d=Math.hypot(x,y);
+  if(!best||d<best.d)best={x,y,d};
+ }
+ return best.d<=27?{type:'rotate',sector:cursorSector(best.x,best.y)}:null
 }
-let rotationCursor='crosshair', rotationCursorPending=false;
-function rotatePointer(){
- if(!rotationCursorPending){
-  rotationCursorPending=true;
+const rotationCursors=new Map();
+function rotatePointer(sector){
+ if(!rotationCursors.has(sector)){
+  rotationCursors.set(sector,'crosshair');
   const icon=document.createElement('canvas');icon.width=32;icon.height=32;
-  const g=icon.getContext('2d');g.lineCap='round';g.lineJoin='round';
-  g.beginPath();g.arc(16,16,8.5,-Math.PI*.98,Math.PI*.30);
-  g.moveTo(4,12);g.lineTo(7,17);g.lineTo(11,13);
-  g.moveTo(17,19.5);g.lineTo(21,23);g.lineTo(24,19);
+  const g=icon.getContext('2d');g.translate(16,16);g.rotate((sector-2)*Math.PI/4);g.translate(-16,-16);
+  g.lineCap='round';g.lineJoin='round';
+  g.beginPath();
+  g.moveTo(6,14);g.quadraticCurveTo(7,23,16,23);g.quadraticCurveTo(25,23,26,14);
+  g.moveTo(3,18);g.lineTo(6,13);g.lineTo(11,16);
+  g.moveTo(21,16);g.lineTo(26,13);g.lineTo(29,18);
   g.strokeStyle='#171717';g.lineWidth=4;g.stroke();g.strokeStyle='#fff';g.lineWidth=2;g.stroke();
   icon.toBlob(blob=>{
    if(!blob)return;
-   rotationCursor='url("'+URL.createObjectURL(blob)+'") 16 16, crosshair';
+   rotationCursors.set(sector,'url("'+URL.createObjectURL(blob)+'") 16 16, crosshair');
    if(transform)draw();
   },'image/png');
  }
- return rotationCursor
+ return rotationCursors.get(sector)
 }
 function transformCursor(p,l){
- if(gesture?.type==='transform'&&gesture.hit.type==='rotate')return rotatePointer();
- const a=transformHit(p,l,editView(l));
+ const a=gesture?.type==='transform'?gesture.hit:transformHit(p,l,editView(l));
  if(!a)return 'default';
- if(a.type==='rotate')return rotatePointer();if(a.type==='translate')return 'move';
- return a.u===.5?'ns-resize':a.v===.5?'ew-resize':a.u===a.v?'nwse-resize':'nesw-resize'
+ if(a.type==='rotate')return rotatePointer(a.sector);
+ if(a.type==='translate')return 'move';
+ return ['ew-resize','nwse-resize','ns-resize','nesw-resize'][a.sector%4]
 }
 function drawTransform(l,v){
  const {h,rot}=handles(l,v);ctx.save();ctx.strokeStyle='#a7ceff';ctx.lineWidth=1;
