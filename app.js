@@ -286,10 +286,29 @@ function transformHit(p,l,v){
  };
  return corners.some((a,i)=>distance(a,corners[(i+1)%4])<=27)?{type:'rotate'}:null
 }
+let rotationCursor='crosshair', rotationCursorPending=false;
+function rotatePointer(){
+ if(!rotationCursorPending){
+  rotationCursorPending=true;
+  const icon=document.createElement('canvas');icon.width=32;icon.height=32;
+  const g=icon.getContext('2d');g.lineCap='round';g.lineJoin='round';
+  g.beginPath();g.arc(16,16,8.5,-Math.PI*.98,Math.PI*.30);
+  g.moveTo(4,12);g.lineTo(7,17);g.lineTo(11,13);
+  g.moveTo(17,19.5);g.lineTo(21,23);g.lineTo(24,19);
+  g.strokeStyle='#171717';g.lineWidth=4;g.stroke();g.strokeStyle='#fff';g.lineWidth=2;g.stroke();
+  icon.toBlob(blob=>{
+   if(!blob)return;
+   rotationCursor='url("'+URL.createObjectURL(blob)+'") 16 16, crosshair';
+   if(transform)draw();
+  },'image/png');
+ }
+ return rotationCursor
+}
 function transformCursor(p,l){
+ if(gesture?.type==='transform'&&gesture.hit.type==='rotate')return rotatePointer();
  const a=transformHit(p,l,editView(l));
  if(!a)return 'default';
- if(a.type==='rotate')return gesture?.type==='transform'?'grabbing':'grab';if(a.type==='translate')return 'move';
+ if(a.type==='rotate')return rotatePointer();if(a.type==='translate')return 'move';
  return a.u===.5?'ns-resize':a.v===.5?'ew-resize':a.u===a.v?'nwse-resize':'nesw-resize'
 }
 function drawTransform(l,v){
@@ -469,7 +488,7 @@ C.addEventListener('pointerdown',e=>{
 });
 document.addEventListener('pointermove',e=>{
  if(!gesture&&e.target!==C)return;
- const p=point(e);cursor=p;const g=gesture;if(!g){if(s?.mode==='edit'&&!mask)draw();return}if(g.pointer!==e.pointerId)return;
+ const p=point(e);cursor=p;const g=gesture;if(!g){if(s?.mode==='edit'&&(!mask||transform))draw();return}if(g.pointer!==e.pointerId)return;
  const dx=p.x-g.p.x,dy=p.y-g.p.y;
  if(g.type==='transform'){updateTransform(g,p,e.shiftKey)}
  else if(g.type==='select'){

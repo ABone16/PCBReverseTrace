@@ -151,12 +151,19 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  const screenDrag=async(a,b)=>{await down(a);await move(b);await up(b);};
  for(const [i,dx,dy,tx,ty] of [[1,0,-16,40,0],[3,16,0,0,40],[5,0,16,-40,0],[7,-16,0,0,-40]]){
   const p=await cvPoint('(()=>{const h=handles(current(),editView(current())).h['+i+'];return {x:h.x+('+dx+'),y:h.y+('+dy+')}})()');
-  await screenDrag(p,{x:p.x+tx,y:p.y+ty});
+  await c('Input.dispatchMouseEvent',{type:'mouseMoved',x:p.x,y:p.y,buttons:0});
+  await until('getComputedStyle(C).cursor.includes("blob:")');
+  await down(p);await move({x:p.x+tx,y:p.y+ty});
+  assert.ok(await js('getComputedStyle(C).cursor.includes("blob:")'),'Rotation cursor stays active while dragging');
+  await up({x:p.x+tx,y:p.y+ty});
   assert.ok(await js('Math.abs(transform.matrix[1])>.03'),'Rotate from side '+i);
   await key('Escape','Escape',27);
   await click('#tool-transform');
  }
  const corner=await cvPoint('handles(current(),editView(current())).h[4]');
+ await c('Input.dispatchMouseEvent',{type:'mouseMoved',x:corner.x,y:corner.y,buttons:0});
+ await until('getComputedStyle(C).cursor==="nwse-resize"');
+
  await screenDrag(corner,{x:corner.x+35,y:corner.y+25});
  assert.ok(await js('transform.matrix[0]>current().matrix[0]'));
  const spin=await cvPoint('handles(current(),editView(current())).rot');
