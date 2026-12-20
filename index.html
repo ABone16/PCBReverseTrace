@@ -4,7 +4,7 @@
  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
  <title>PCB ReverseTrace Next</title><link rel="stylesheet" href="style.css">
  <script src="i18n-static.js" defer></script><script src="i18n.js" defer></script>
- <script src="foreground.js" defer></script><script src="geometry.js" defer></script><script src="storage.js" defer></script><script src="app.js" defer></script>
+ <script src="geometry.js" defer></script><script src="storage.js" defer></script><script src="app.js" defer></script>
 </head>
 <body>
 <aside id="sidebar">
@@ -14,7 +14,7 @@
  <div class="sidebar-foot"><button id="restore" data-i18n="workbench.restore">导入工程</button><input id="projectFile" type="file" accept=".rtproject" hidden><small data-i18n="workbench.local">照片与状态保存在本机</small></div>
 </aside>
 <main>
- <header><div><div class="section-label" data-i18n="workbench.breadcrumb">工作区 / PCB 逆向</div><h1 id="title">选择一个会话</h1></div><div class="header-actions"><label class="language-picker" for="language"><span data-i18n="common.language">语言</span> <select id="language" data-i18n-locale><option value="zh-CN" lang="zh-CN">中文</option><option value="en" lang="en">English</option></select></label><button id="agentCrop" type="button" class="primary" aria-haspopup="dialog" aria-controls="agentCropDialog" data-i18n="workbench.agentCrop">Agent 自动抠图</button><span id="status" role="status"></span><button id="save" data-i18n="workbench.save">保存</button><button id="export" data-i18n="workbench.export">导出工程</button></div></header>
+ <header><div><h1 id="title">选择一个会话</h1></div><div class="header-actions"><label class="language-picker" for="language"><span data-i18n="common.language">语言</span> <select id="language" data-i18n-locale><option value="zh-CN" lang="zh-CN">中文</option><option value="en" lang="en">English</option></select></label><span id="status" role="status"></span><button id="save" data-i18n="workbench.save">保存</button><button id="export" data-i18n="workbench.export">导出工程</button></div></header>
  <div id="welcome"><div class="empty-icon" aria-hidden="true">⌗</div><h2 data-i18n="workbench.welcome">从一块新电路板开始</h2><p data-i18n="workbench.welcomeDetail">导入任意板型的照片，沿轮廓精修，再对齐和逐层检查。</p><button id="start" class="primary" data-i18n="workbench.new">＋ 新建会话</button></div>
  <div id="workspace" hidden>
   <div class="work">
@@ -22,7 +22,12 @@
      <button data-mode="edit" data-i18n="workbench.edit">钢笔裁图</button><button data-mode="align" data-i18n="workbench.align">对齐</button><button data-mode="overlay" data-i18n="workbench.overlay">叠图</button><button data-mode="wipe" data-i18n="workbench.wipe">卷帘</button><button data-mode="stack" data-i18n="workbench.stack">3D 叠层</button>
    </div>
    <div id="tools" aria-label="当前工具" data-i18n-aria-label="workbench.currentTools"></div><div id="stage">
-     <canvas id="canvas" aria-label="PCB 工作画布" data-i18n-aria-label="workbench.canvas"></canvas>
+     <canvas id="canvas" tabindex="0" aria-label="PCB 工作画布" data-i18n-aria-label="workbench.canvas"></canvas>
+     <div id="toolRail" role="group" aria-label="编辑工具"></div>
+     <section id="historyPanel" aria-labelledby="historyTitle">
+      <div id="historyBar"><h2 id="historyTitle" data-i18n="workbench.eventLog">操作记录</h2><button id="collapseHistory" type="button" aria-controls="historyBody" aria-expanded="true" aria-label="收起或展开操作记录">−</button></div>
+      <div id="historyBody"><ol id="editStates"></ol><details><summary data-i18n="workbench.activity">会话活动</summary><ol id="events"></ol></details></div>
+     </section>
      <div id="drop"><strong data-i18n="workbench.drop">拖入 PCB 照片</strong><p data-i18n="workbench.dropDetail">也可用右侧的「添加照片」</p></div>
    </div>
    <div class="dock"><span id="hint"></span><span id="scaleLabel"></span><button id="out" title="缩小" aria-label="缩小" data-i18n-title="workbench.zoomOut" data-i18n-aria-label="workbench.zoomOut">−</button><button id="fit" title="适应窗口" data-i18n-title="workbench.fitTitle" data-i18n="workbench.fit">适应</button><button id="in" title="放大" aria-label="放大" data-i18n-title="workbench.zoomIn" data-i18n-aria-label="workbench.zoomIn">＋</button></div>
@@ -33,21 +38,7 @@
    <input id="photos" type="file" accept="image/png,image/jpeg,image/webp,image/bmp,image/gif,image/avif" multiple hidden>
    <div id="layers"></div><div id="layerTools"></div>
    <div id="vias"></div>
-   <details open><summary data-i18n="workbench.eventLog">操作记录</summary><ol id="events"></ol></details>
   </aside>
  </div>
 </main>
-<dialog id="agentCropDialog" aria-labelledby="agentCropTitle" aria-describedby="agentCropHelp">
- <div class="agent-crop-content">
-  <h2 id="agentCropTitle" data-i18n="cropDialog.title">Agent 抠图提示词</h2>
-  <p id="agentCropHelp" data-i18n="cropDialog.help">把提示词复制给本机 Agent，再填入照片路径。这里只展示提示词，不会发送照片或启动处理。</p>
-  <label for="agentCropPrompt" data-i18n="cropDialog.label">可复制的提示词</label>
-  <textarea id="agentCropPrompt" data-i18n-value="cropDialog.prompt" readonly spellcheck="false" rows="10"></textarea>
-  <div class="agent-crop-actions">
-   <span id="agentCropStatus" role="status" aria-live="polite"></span>
-   <button type="button" id="closeAgentCrop" data-i18n="cropDialog.close">关闭</button>
-   <button type="button" id="copyAgentCropPrompt" class="primary" data-i18n="cropDialog.copy">复制提示词</button>
-  </div>
- </div>
-</dialog>
 </body></html>

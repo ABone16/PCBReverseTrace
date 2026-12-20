@@ -2,6 +2,7 @@
 (function (root) {
 const RT_STATIC_MESSAGES = {
   "zh-CN": {
+    "workbench.activity": "会话活动",
     "common.language": "语言",
     "workbench.title": "PCB ReverseTrace Next",
     "workbench.brand": "PCB 逆向工作台 · NEXT",
@@ -54,6 +55,7 @@ const RT_STATIC_MESSAGES = {
     "guide.docs": "命令示例、真实板模板与手工控制点格式见项目根目录 AGENT_DEMO.md。"
   },
   "en": {
+    "workbench.activity": "Session activity",
     "common.language": "Language",
     "workbench.title": "PCB ReverseTrace Next",
     "workbench.brand": "PCB reverse engineering · NEXT",

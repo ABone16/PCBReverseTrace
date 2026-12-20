@@ -19,10 +19,28 @@ details{border-top:1px solid var(--line);padding-top:10px;margin-top:3px}summary
 .guide-link,.agent-guide a{color:var(--accent)}.guide-link{padding:5px 2px;white-space:nowrap}.agent-guide{display:block}.agent-guide main{margin:auto;max-width:840px;padding:22px;gap:12px}.agent-guide textarea{width:100%;resize:vertical;background:var(--surface);border:1px solid var(--line);color:var(--text);padding:13px;border-radius:8px;line-height:1.5}.agent-guide p{line-height:1.55;margin:0}
 .language-picker{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.guide-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.header-actions,header>div:first-child,.panel-title>h2{min-width:0}.panel-title{gap:6px}.panel-title>button{white-space:nowrap}
 @media(max-width:760px){header{flex-wrap:wrap}.header-actions{justify-content:flex-start}.agent-guide main{padding:16px}.agent-guide textarea{min-height:19rem}}
-#agentCropDialog{width:min(40rem,calc(100% - 2rem));max-height:calc(100% - 2rem);padding:0;border:1px solid var(--line);border-radius:13px;background:var(--panel);color:var(--text);box-shadow:0 22px 65px #0009}
-#agentCropDialog::backdrop{background:#060d17c9}
-.agent-crop-content{display:grid;gap:10px;padding:clamp(13px,4vw,24px)}
-.agent-crop-content h2{font-size:1.2rem}.agent-crop-content p{margin:0;color:var(--muted);line-height:1.5}
-#agentCropPrompt{width:100%;min-height:9rem;max-height:47vh;resize:vertical;padding:10px;border:1px solid var(--line);border-radius:8px;background:#0b141d;color:var(--text);font:inherit;line-height:1.55}
-#agentCropPrompt:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.agent-crop-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px}.agent-crop-actions [role=status]{flex:1;min-width:6rem;color:var(--accent);font-size:.9em}
+
+/* Editing shell: neutral chrome, vertical tool palette and floating History. */
+:root{--bg:#202020;--panel:#303030;--surface:#373737;--line:#4d4d4d;--text:#ededed;--muted:#bcbcbc;--accent:#78adff}
+#sidebar,#inspector,header{background:#292929}
+button,select,input:not([type=range]):not([type=checkbox]){background:#383838;border-radius:3px}
+button:hover:not(:disabled){background:#454545}
+button[aria-pressed=true]{background:#214f83;border-color:#6d9ee0;color:#fff}
+#stage{background:#242424}
+#toolRail{position:absolute;left:8px;top:9px;display:grid;gap:3px;padding:4px;border:1px solid #545454;background:#2e2e2e;box-shadow:0 4px 12px #0008;border-radius:3px;z-index:2}
+#toolRail .tool-icon{padding:5px;min-width:34px;height:33px;display:grid;place-items:center;background:transparent;border-color:transparent}
+#toolRail .tool-icon:hover:not(:disabled){background:#4a4a4a}
+#toolRail .tool-icon[aria-pressed=true]{background:#525252;border-color:#89b3ec}
+.tool-icon svg{display:block;width:20px;height:20px;pointer-events:none}
+#historyPanel{position:absolute;z-index:3;right:9px;top:9px;width:min(215px,44%);border:1px solid #555;border-radius:3px;background:#2c2c2c;color:#eee;box-shadow:0 8px 24px #0009}
+#historyBar{display:flex;align-items:center;justify-content:space-between;background:#383838;gap:4px;padding:3px 5px 3px 9px;border-bottom:1px solid #4d4d4d;cursor:grab;touch-action:none}
+#historyBar:active{cursor:grabbing}#historyBar h2{font-size:12px;font-weight:600}
+#collapseHistory{min-height:23px;padding:1px 6px;border:0;background:transparent}
+#historyBody{max-height:min(280px,40vh);overflow:auto;overscroll-behavior:contain}
+#editStates{padding:0;margin:0;list-style:none}#editStates li+li{margin:0}
+#editStates button{border:0;border-bottom:1px solid #393939;width:100%;background:none;min-height:25px;padding:4px 8px;text-align:left;border-radius:0;line-height:1.3;font-size:12px}
+#editStates button[aria-current=step]{background:#315a88;color:#fff}
+#editStates button.future{color:#989898}
+#historyBody details{padding:5px 8px;margin:0;font-size:11px}
+#historyBody ol#events{margin:4px 0;padding-left:15px}
+@media(max-width:760px){#historyPanel{width:min(180px,42%)}#historyBody{max-height:125px}}
