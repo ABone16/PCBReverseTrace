@@ -195,6 +195,26 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  assert.deepEqual(await pos('#save'),saveButton);
 
  await focus();await key('t','KeyT',84);
+ await key('ArrowRight','ArrowRight',39,8);
+ const clickDraft=await js('transform.matrix.slice()');
+ const beforeSwitch=await js('head');
+ await click('#tool-lasso');
+ assert.ok(await js('!transform&&editTool==="lasso"&&document.getElementById("pivotBubble").hidden'));
+ assert.deepEqual(await js('current().matrix.slice()'),clickDraft);
+ assert.equal(await js('head'),beforeSwitch+1,'Clicking a tool commits once');
+ await focus();await key('z','KeyZ',90,2);
+ assert.deepEqual(await js('current().matrix.slice()'),mat);
+ await key('t','KeyT',84);await key('ArrowDown','ArrowDown',40);
+ const keyDraft=await js('transform.matrix.slice()');
+ await key('m','KeyM',77);
+ assert.ok(await js('!transform&&editTool==="marquee"'));
+ assert.deepEqual(await js('current().matrix.slice()'),keyDraft);
+ await key('z','KeyZ',90,2);assert.deepEqual(await js('current().matrix.slice()'),mat);
+ const noChangeHead=await js('head');
+ await key('t','KeyT',84);await click('#tool-pen');
+ assert.ok(await js('!transform&&editTool==="pen"'));
+ assert.equal(await js('head'),noChangeHead,'Switching an untouched draft must not create history');
+ await focus();await key('t','KeyT',84);
  assert.ok(await js('!!transform'));
  assert.deepEqual(await pos('#crop'),cropButton);
  const draftPosition=()=>js('transform.matrix.slice(4)');

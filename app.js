@@ -96,7 +96,7 @@ function undo(redo=false){
 }
 function closePath(){const l=current();if(!l||l.closed||l.nodes.length<3)return;record(l,'event.penClosed',{name:l.name});l.closed=true;mask=true;l.previewMask=true;editTool='move';touched('event.penClosed',{name:l.name});paintUI()}
 function setTool(tool){
- if(transform)finishTransform(false);
+ if(transform)finishTransform(true,false);
  editTool=tool;const l=current();
  if(tool==='pen'&&l&&mask){mask=false;l.previewMask=false;touched()}
  paintUI()
@@ -400,15 +400,15 @@ function startTransform(){
  if(s.mode!=='edit'){mode('edit');if(transform)return}
  transform={id:l.id,matrix:l.matrix.slice(),pivot:null};paintUI();
 }
-function finishTransform(apply){
+function finishTransform(apply,repaint=true){
  if(!transform)return;
- if(gesture)end(null,true);
+ if(gesture)end(null,!apply||gesture.type!=='transform');
  const l=current(),m=transform.matrix;transform=null;
  if(apply)editTool='move';
  if(apply&&l&&m.some((v,i)=>Math.abs(v-l.matrix[i])>1e-7)){
   record(l,'event.freeTransform',{name:l.name});l.matrix=m;touched('event.freeTransform',{name:l.name})
  }
- paintUI();
+ if(repaint)paintUI();
 }
 function updateTransform(g,p){
  if(!transform||g.l.id!==transform.id)return;
@@ -688,7 +688,7 @@ document.addEventListener('keydown',e=>{
  if(key==='enter'&&e.target.closest?.('button')&&!transform)return;
  if(key==='enter'){e.preventDefault();if(transform)finishTransform(true);else if(selection())selectionMask();else closePath();return}
  if(mod&&key==='d'&&selection()){e.preventDefault();deselect();return}
- if(!mod&&!e.altKey&&!transform&&['v','p','m','l'].includes(key)){e.preventDefault();setTool({v:'move',p:'pen',m:'marquee',l:'lasso'}[key])}
+ if(!mod&&!e.altKey&&['v','p','m','l'].includes(key)){e.preventDefault();setTool({v:'move',p:'pen',m:'marquee',l:'lasso'}[key])}
 });
 const hp=$('historyPanel'), hb=$('historyBar'), bodyHistory=$('historyBody'), fold=$('collapseHistory');
 fold.onclick=()=>{bodyHistory.hidden=!bodyHistory.hidden;fold.setAttribute('aria-expanded',!bodyHistory.hidden);fold.textContent=bodyHistory.hidden?'+':'−'};
