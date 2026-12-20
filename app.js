@@ -97,7 +97,7 @@ function undo(redo=false){
 function closePath(){const l=current();if(!l||l.closed||l.nodes.length<3)return;record(l,'event.penClosed',{name:l.name});l.closed=true;mask=true;l.previewMask=true;editTool='move';touched('event.penClosed',{name:l.name});paintUI()}
 function setTool(tool){
  if(transform)finishTransform(true,false);
- editTool=tool;const l=current();
+ viaMode=false;editTool=tool;const l=current();
  if(tool==='pen'&&l&&mask){mask=false;l.previewMask=false;touched()}
  paintUI()
 }
@@ -174,7 +174,7 @@ function svgIcon(kind){
  return svg
 }
 function toolIcon(name,fn,pressed){
- const label=T({move:'edit.move',pen:'edit.pen',lasso:'edit.lasso',marquee:'edit.marquee',transform:'edit.transform'}[name]),b=button('',fn,{id:'tool-'+name,title:label,pressed});
+ const label=T({move:'edit.move',pen:'edit.pen',lasso:'edit.lasso',marquee:'edit.marquee',transform:'edit.transform',via:'via.add'}[name]),b=button('',fn,{id:'tool-'+name,title:label,pressed});
  b.className='tool-icon';b.setAttribute('aria-label',label);if(name==='transform')b.setAttribute('aria-keyshortcuts','T');
  b.append(svgIcon(name));return b
 }
@@ -231,9 +231,9 @@ function cropWipeControls(l){
  return editGroup('crop-wipe-controls',toggle,select)
 }
 function controls(){
- const box=$('tools'),rail=$('toolRail'),l=current(),m=s.mode;box.replaceChildren();box.classList.toggle('edit-options',m==='edit');rail.replaceChildren();rail.hidden=!l||m!=='edit';rail.setAttribute('aria-label',T('edit.tools'));if(!l)return;
+ const box=$('tools'),rail=$('toolRail'),l=current(),m=s.mode;box.replaceChildren();box.classList.toggle('edit-options',m==='edit');rail.replaceChildren();rail.hidden=!l||m==='stack';rail.setAttribute('aria-label',T('edit.tools'));if(!l)return;
  if(m==='edit'){
-  rail.append(...['move','pen','marquee','lasso'].map(tool=>toolIcon(tool,()=>setTool(tool),!transform&&editTool===tool)),toolIcon('transform',startTransform,!!transform));
+  rail.append(...['move','pen','marquee','lasso'].map(tool=>toolIcon(tool,()=>setTool(tool),!transform&&!viaMode&&editTool===tool)),toolIcon('transform',startTransform,!!transform));
   const transformActions=editGroup('transform-actions',
    editButton('close',T('edit.cancel'),()=>finishTransform(false),{id:'cancelTransform'}),
    editButton('check',T('edit.apply'),()=>finishTransform(true),{id:'applyTransform',emphasis:'primary'}));
@@ -263,10 +263,47 @@ function controls(){
  }else if(m==='stack'){
   box.append(slider(T('stack.spacing'),.15,1.1,.01,s.spacing,v=>{s.spacing=v;touched();draw()}),button(T('stack.reset'),()=>{s.orbit=[-.16,.33];resetView() }));
  }
- if(m==='overlay'||m==='wipe')box.append(button(T('layer.move'),()=>{s.tool=s.tool==='move'?'':'move';viaMode=false;touched();controls();draw()},{pressed:s.tool==='move'&&!viaMode,disabled:l===ref()}),button(T('via.add'),()=>{viaMode=!viaMode;controls();draw()},{pressed:viaMode}));
+ if(m==='overlay'||m==='wipe')box.append(button(T('layer.move'),()=>{s.tool=s.tool==='move'?'':'move';viaMode=false;touched();controls();draw()},{pressed:s.tool==='move'&&!viaMode,disabled:l===ref()}));
+ if(m!=='stack')rail.append(toolIcon('via',()=>{
+  if(gesture)return;
+  if(transform)finishTransform(true,false);
+  viaMode=!viaMode;paintUI();$('tool-via')?.focus({preventScroll:true})
+ },viaMode));
 }
 function compareLayers(){return [s.layers.find(l=>l.id===s.compare[0])||ref(),s.layers.find(l=>l.id===s.compare[1])||s.layers.find(l=>l!==ref())||ref()]}
-function drawVias(){const b=$('vias');b.replaceChildren();if(!s.vias.length)return;b.append(el('h2',T('via.heading')));for(const v of s.vias){const name=button(v.label,()=>{if(picked.has(v.id))picked.delete(v.id);else picked.add(v.id);drawVias();draw()},{pressed:picked.has(v.id)});const show=button(v.visible===false?T('via.show'):T('via.hide'),()=>{v.visible=v.visible===false;touched();paintUI()});const del=button(T('via.delete'),()=>{s.vias=s.vias.filter(x=>x!==v);picked.delete(v.id);touched('event.viaDeleted',{label:v.label});paintUI()});b.append(row(name,show,del))}}
+function toggleVia(v){if(picked.has(v.id))picked.delete(v.id);else picked.add(v.id);drawVias();draw()}
+function setViaVisibility(list,visible){for(const v of list)v.visible=visible;touched();drawVias();draw()}
+function deleteVias(list){
+ const ids=new Set(list.map(v=>v.id));
+ s.vias=s.vias.filter(v=>!ids.has(v.id));
+ for(const id of ids)picked.delete(id);
+ const label=list.map(v=>v.label).join(', ');
+ touched('event.viaDeleted',{label:list.length<=3?label:label.split(', ',3).join(', ')+' (+'+(list.length-3)+')'});
+ drawVias();draw()
+}
+function drawVias(){
+ const box=$('vias'),focused=document.activeElement?.id,scroll=box.querySelector('.via-list')?.scrollTop||0;
+ box.replaceChildren();
+ const all=s.vias,selected=all.filter(v=>picked.has(v.id));
+ box.append(el('h2',T('via.heading')),el('small',T('via.count',{n:all.length,selected:selected.length})));
+ if(!all.length){box.append(el('small',T('via.empty')));return}
+ const list=el('div','');list.className='via-list';
+ for(const v of all){
+  const line=row(
+   button(v.label,()=>toggleVia(v),{id:'via-select-'+v.id,pressed:picked.has(v.id)}),
+   editButton(v.visible===false?'eyeOff':'eye',T(v.visible===false?'via.show':'via.hide'),()=>setViaVisibility([v],v.visible===false),{id:'via-visible-'+v.id,pressed:v.visible!==false}),
+   editButton('delete',T('via.delete'),()=>deleteVias([v]),{id:'via-delete-'+v.id})
+  );line.classList.add('via-row');list.append(line);
+ }
+ box.append(row(
+  button(T(selected.length===all.length?'via.deselectAll':'via.selectAll'),()=>{if(selected.length===all.length)picked.clear();else for(const v of all)picked.add(v.id);drawVias();draw()},{id:'via-select-all'}),
+  button(T('via.show'),()=>setViaVisibility(selected,true),{id:'via-show-selected',title:T('via.showSelected'),disabled:!selected.some(v=>v.visible===false)}),
+  button(T('via.hide'),()=>setViaVisibility(selected,false),{id:'via-hide-selected',title:T('via.hideSelected'),disabled:!selected.some(v=>v.visible!==false)}),
+  button(T('via.delete'),()=>deleteVias(selected),{id:'via-delete-selected',title:T('via.deleteSelected'),disabled:!selected.length})
+ ),list);
+ list.scrollTop=scroll;
+ if(focused?.startsWith('via-')){const target=$(focused);(target&&!target.disabled?target:$('via-select-all'))?.focus({preventScroll:true})}
+}
 function paintUI(){sidebar();$('workspace').hidden=!s;$('welcome').hidden=!!s;$('save').disabled=!s;$('export').disabled=!s;$('title').textContent=s?displayName(s):T('session.choose');if(!s)return;
  if(document.activeElement!==$('name'))$('name').value=displayName(s);
  $('drop').hidden=!!s.layers.length;$('count').textContent=s.layers.length||'';
@@ -384,7 +421,7 @@ function resumeTransform(){
  const key=draftKey(l.id),draft=transformDrafts.get(key);if(!draft)return;
  transformDrafts.delete(key);
  // Do not resurrect an old preview if the actual layer changed meanwhile.
- if(draft.base.every((v,i)=>v===l.matrix[i]))transform={id:draft.id,matrix:draft.matrix,pivot:draft.pivot};
+ if(draft.base.every((v,i)=>v===l.matrix[i])){viaMode=false;transform={id:draft.id,matrix:draft.matrix,pivot:draft.pivot}}
 }
 function mirrorLayer(axis){
  const l=current();if(!l?.visible||gesture||transform||s.mode!=='edit')return;
@@ -398,7 +435,7 @@ function startTransform(){
  const l=current();if(!l||!l.visible||!images.has(l.id)||gesture||transform)return;
  try{Geo.inverse(l.matrix)}catch{return fail(localizedError('reference.badTransform'))}
  if(s.mode!=='edit'){mode('edit');if(transform)return}
- transform={id:l.id,matrix:l.matrix.slice(),pivot:null};paintUI();
+ viaMode=false;transform={id:l.id,matrix:l.matrix.slice(),pivot:null};paintUI();
 }
 function finishTransform(apply,repaint=true){
  if(!transform)return;
@@ -466,6 +503,37 @@ function grid(){
 function viaMark(v,p,normal='#69dfd0'){
  const yes=picked.has(v.id);ctx.strokeStyle=yes?'#ffd175':normal;ctx.lineWidth=yes?2:1.2;ctx.beginPath();ctx.arc(p.x,p.y,yes?5:3,0,2*Math.PI);ctx.stroke();if(yes)annotate(v.label,p);
 }
+function viaProjections(l,R){
+ if(s.mode==='align'){
+  try{return [trans(viewport(l,0,0,W/2,H),Geo.inverse(l.matrix)),viewport(R,W/2,0,W/2,H)]}
+  catch{return [null,viewport(R,W/2,0,W/2,H)]}
+ }
+ return [viewport(R)]
+}
+function drawFlatVias(v){if(v)for(const k of s.vias)if(k.visible!==false)viaMark(k,Geo.map(v,k))}
+function flatViaClick(p,l,R){
+ const m=s.mode, left=p.x<W/2, view=viaProjections(l,R)[m==='align'&&!left?1:0];
+ if(!view)return;
+ const hit=s.vias.find(k=>k.visible!==false&&near(Geo.map(view,k),p,8));
+ if(hit){toggleVia(hit);return}
+ if(s.vias.length>=500)return;
+ let inside=false;
+ try{
+  if(m==='align'){const image=left?l:R;inside=!!onPhoto(viewport(image,left?0:W/2,0,W/2,H),p,image)}
+  else {
+   const peer=m==='edit'?cropWipeLayer(l):null;
+   const [a,b]=m==='wipe'?compareLayers():[];
+   const layers=m==='wipe'?[p.x<W*s.wipe?a:b]:peer?[p.x<W*cropWipe.split?l:peer]:s.layers;
+   inside=layers.some(img=>{if(!img?.visible)return false;try{return !!onPhoto(trans(view,img.matrix),p,img)}catch{return false}});
+  }
+ }catch{return}
+ if(!inside)return;
+ const q=Geo.map(Geo.inverse(view),p);
+ if(![q.x,q.y].every(x=>Number.isFinite(x)&&Math.abs(x)<=1e8))return;
+ s.lastVia=(s.lastVia||0)+1;
+ const k={id:uid(),label:'V'+String(s.lastVia).padStart(3,'0'),...q,visible:true};
+ s.vias.push(k);picked.add(k.id);touched('event.viaAdded',{label:k.label});drawVias();draw()
+}
 function stackBase(R,N,i){
  return Geo.stackProjection({width:R.width,height:R.height,count:N,index:i,yaw:s.orbit[0],pitch:s.orbit[1],
   spacing:s.spacing,viewWidth:W,viewHeight:H,zoom:s.zoom,pan:s.pan})
@@ -488,7 +556,7 @@ function draw(){
  const l=current(),R=ref(),m=s.mode;paintPivotBubble(m);if(!l||!R){$('hint').textContent=T('hint.import');return}
  const cropPeer=m==='edit'?cropWipeLayer(l):null, cropSplit=W*cropWipe.split;
  const overCropDivider=cropPeer&&(gesture?gesture.type==='cropWipe':hitsCropDivider(cursor,l));
- C.style.cursor=overCropDivider?'ew-resize':transform&&m==='edit'?transformCursor(cursor,l):m==='edit'&&l.visible&&editTool==='move'?'move':m==='edit'&&l.visible&&(editTool!=='pen'||!mask)||m==='align'||viaMode?'crosshair':m==='stack'?'grab':s.tool==='move'?'move':'default';
+ C.style.cursor=overCropDivider?'ew-resize':transform&&m==='edit'?transformCursor(cursor,l):viaMode?'crosshair':m==='edit'&&l.visible&&editTool==='move'?'move':m==='edit'&&l.visible&&(editTool!=='pen'||!mask)||m==='align'?'crosshair':m==='stack'?'grab':s.tool==='move'?'move':'default';
  if(m==='edit'){
   const base=viewport(R),v=editView(l);
   if(cropPeer){
@@ -514,9 +582,10 @@ function draw(){
   if(cropPeer){
    ctx.strokeStyle='#80b9ff';ctx.lineWidth=1.5;line({x:cropSplit,y:0},{x:cropSplit,y:H});dot({x:cropSplit,y:H/2},'#80b9ff',6);
   }
+  drawFlatVias(base);
   // Clip only the photo and crop tools, never the transform overlay.
   if(l.visible&&transform)drawTransform(l,v);
-  const editHint=T(!l.visible?'hint.cropHidden':editTool==='move'?(selection(l)?'hint.selectionDone':'hint.cropMove'):editTool==='lasso'?'hint.lasso':editTool==='marquee'?'hint.marquee':mask?'hint.mask':'hint.pen');
+  const editHint=T(viaMode?'hint.vias':!l.visible?'hint.cropHidden':editTool==='move'?(selection(l)?'hint.selectionDone':'hint.cropMove'):editTool==='lasso'?'hint.lasso':editTool==='marquee'?'hint.marquee':mask?'hint.mask':'hint.pen');
   $('hint').textContent=cropPeer?T('cropWipe.hint',{name:cropPeer.name})+' '+editHint:editHint;
  }else if(m==='align'){
   const a=viewport(l,0,0,W/2,H),b=viewport(R,W/2,0,W/2,H);
@@ -525,7 +594,9 @@ function draw(){
   pairs.forEach((p,i)=>{const aa=Geo.map(a,p.a),bb=Geo.map(b,p.b);dot(aa,'#67ffcb');annotate(''+(i+1),aa);dot(bb,'#67ffcb');annotate(''+(i+1),bb)});
   if(half){const p=Geo.map(a,half);dot(p,'#ffe19b');annotate(T('align.pending'),p)}
   panelLabel(T('align.currentPane',{name:l.name}),0);panelLabel(T('align.referencePane',{name:R.name}),W/2);
-  $('hint').textContent=l===R?T('hint.alignChoose'):half?T('hint.alignMatch'):T('hint.alignPoints');
+  const projections=viaProjections(l,R);
+  for(let i=0;i<2;i++){ctx.save();rect(i*W/2,28,W/2,H-28);drawFlatVias(projections[i]);ctx.restore()}
+  $('hint').textContent=viaMode?T('hint.vias'):l===R?T('hint.alignChoose'):half?T('hint.alignMatch'):T('hint.alignPoints');
  }else if(m==='stack'){
   const v=s.layers.map((l,i)=>({l,base:stackBase(R,s.layers.length,i)})).filter(a=>a.l.visible);
   for(const a of Geo.stackOrder(v,s.orbit[1]))photo(a.l,trans(a.base,a.l.matrix),true,a.l.opacity*.85);
@@ -543,7 +614,7 @@ function draw(){
    ctx.strokeStyle='#72f1cb';ctx.lineWidth=1.5;line({x,y:0},{x,y:H});dot({x,y:H/2},'#72f1cb',7);
    panelLabel(a.name,0);panelLabel(b.name,W/2);
   }else for(const layer of s.layers.slice().reverse().filter(l=>l.visible))photo(layer,trans(v,layer.matrix),true,layer.opacity);
-  for(const k of s.vias.filter(v=>v.visible!==false))viaMark(k,Geo.map(v,k));
+  drawFlatVias(v);
   $('hint').textContent=viaMode?T('hint.vias'):s.tool==='move'&&l!==R?T('hint.move'):m==='wipe'?T('hint.wipe'):T('hint.overlay');
  }
 }
@@ -555,6 +626,8 @@ C.addEventListener('pointerdown',e=>{
  if((e.button!==0&&e.button!==1)||!current()||gesture)return;const l=current(),R=ref(),p=point(e),m=s.mode;
  if((e.shiftKey&&!transform)||e.button===1){gesture={type:'pan',p,data:[...s.pan]}}
  else if(m==='edit'&&cropWipeLayer(l)&&hitsCropDivider(p,l))gesture={type:'cropWipe',p,data:cropWipe.split};
+ else if(m==='wipe'&&Math.abs(p.x-W*s.wipe)<12)gesture={type:'wipe',p,data:s.wipe};
+ else if(viaMode&&m!=='stack'){e.preventDefault();C.focus({preventScroll:true});flatViaClick(p,l,R);return}
  else if(m==='edit'&&(!l.visible||!transform&&cropWipeLayer(l)&&p.x>W*cropWipe.split))return;
  else if(m==='edit'&&transform){
   const v=editView(l);
@@ -589,11 +662,8 @@ C.addEventListener('pointerdown',e=>{
   gesture={type:'orbit',p,data:[...s.orbit]};
  }else if(m==='overlay'||m==='wipe'){
   const v=viewport(R);
-  if(m==='wipe'&&Math.abs(p.x-W*s.wipe)<12)gesture={type:'wipe',p,data:s.wipe};
-  else if(viaMode){const q=onPhoto(v,p,R);if(q&&s.vias.length<500){s.lastVia=(s.lastVia||0)+1;const k={id:uid(),label:'V'+String(s.lastVia).padStart(3,'0'),...q,visible:true};s.vias.push(k);picked.add(k.id);touched('event.viaAdded',{label:k.label});paintUI()}return}
-  else {const hit=s.vias.find(k=>k.visible!==false&&near(Geo.map(v,k),p,8));if(hit){picked.has(hit.id)?picked.delete(hit.id):picked.add(hit.id);drawVias();draw();return}
-   if(s.tool==='move'&&l!==R)gesture={type:'move',p,l,data:[...l.matrix],z:v[0]};else if(m==='wipe')gesture={type:'wipe',p,data:s.wipe};else return
-  }
+  const hit=s.vias.find(k=>k.visible!==false&&near(Geo.map(v,k),p,8));if(hit){toggleVia(hit);return}
+  if(s.tool==='move'&&l!==R)gesture={type:'move',p,l,data:[...l.matrix],z:v[0]};else if(m==='wipe')gesture={type:'wipe',p,data:s.wipe};else return
  }else return;
  e.preventDefault();C.setPointerCapture(e.pointerId);gesture.pointer=e.pointerId
 });
@@ -674,6 +744,7 @@ document.addEventListener('keydown',e=>{
  if(e.target.closest?.('input,select,textarea,[contenteditable=true]'))return;
  if(mod&&(key==='z'||key==='y')){e.preventDefault();undo(key==='y'||e.shiftKey);return}
  if(!mod&&!e.altKey&&key==='t'&&current()){e.preventDefault();startTransform();return}
+ if(key==='escape'&&viaMode&&!gesture){viaMode=false;paintUI();return}
  if(s.mode!=='edit')return;
  if(transform&&!mod&&!e.altKey&&['arrowleft','arrowright','arrowup','arrowdown'].includes(key)){
   e.preventDefault();

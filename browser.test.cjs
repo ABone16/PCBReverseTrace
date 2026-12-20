@@ -156,7 +156,24 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await dividerKey('ArrowRight');
 
  assert.ok(await js('!document.querySelector("#agentCrop,#agentCropDialog,#suggest,#closePath,[data-i18n=\\\"workbench.breadcrumb\\\"]")'));
- assert.equal(await js('document.querySelectorAll("#toolRail button svg").length'),5);
+ assert.equal(await js('document.querySelectorAll("#toolRail button svg").length'),6);
+ assert.equal(await js('document.querySelector("#vias h2").textContent'),'过孔管理');
+ await click('#tool-via');
+ await at(80,65);await at(142,103);
+ assert.ok(await js('viaMode&&s.vias.length===2&&picked.size===2&&!current().nodes.length'));
+ assert.deepEqual(await js('s.vias.map(v=>v.label)'),['V001','V002']);
+ await at(80,65);assert.ok(await js('s.vias.length===2&&picked.size===1'),'Clicking an existing marker changes selection, not count');
+ await click('#via-select-all');assert.equal(await js('picked.size'),2);
+ const viaId=await js('s.vias[0].id');
+ await click('#via-visible-'+viaId);
+ assert.ok(await js('s.vias[0].visible===false&&s.vias[1].visible'));
+ await click('#via-hide-selected');assert.ok(await js('s.vias.every(v=>!v.visible)'));
+ await click('#via-show-selected');assert.ok(await js('s.vias.every(v=>v.visible)'));
+ await until('Store.load(s.id).then(x=>x?.vias.length===2&&x.vias.every(v=>v.visible))');
+ await click('#via-delete-selected');assert.ok(await js('!s.vias.length&&!picked.size'));
+ await click('#tool-transform');assert.ok(await js('!viaMode&&!!transform'));
+ await click('#cancelTransform');
+ await click('#tool-pen');assert.ok(await js('!viaMode&&editTool==="pen"'));
  assert.ok(await js('[...document.querySelectorAll("#layers .layer")].every(row=>row.querySelectorAll("button").length===3&&row.querySelector("[draggable=true]"))'));
  const key=async(key,code,windowsVirtualKeyCode,modifiers=0)=>{
   await c('Input.dispatchKeyEvent',{type:'keyDown',key,code,windowsVirtualKeyCode,modifiers});
@@ -379,7 +396,14 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await click('#applyAlign');assert.ok(await js('current().registered && Math.abs(current().matrix[4]+8)<1 && Math.abs(current().matrix[5]+6)<1'));
  await click('[data-mode=wipe]'); const ids=await js('s.layers.map(l=>l.id)');
  await value('#tools label:first-child select',ids[1]);await value('#tools label:nth-child(2) select',ids[0]);assert.deepEqual(await js('compareLayers().map(l=>l.id)'),ids.reverse());
+ await click('#tool-via');await at(55,55,'R');assert.equal(await js('s.vias.length'),1);
+ await click('[data-mode=overlay]');await click('#tool-via');await at(92,49,'R');assert.equal(await js('s.vias.length'),2);
+ await click('[data-mode=align]');await click('#tool-via');await at(85,68,'R');assert.equal(await js('s.vias.length'),3);
  await click('[data-mode=stack]');assert.equal(await js('s.mode'),'stack');
+ assert.ok(await js('!viaMode&&!document.querySelector("#tool-via")&&document.querySelectorAll("#vias .via-row").length===3'));
+ await click('#via-select-all');assert.equal(await js('picked.size'),0);
+ await click('#via-select-all');assert.equal(await js('picked.size'),3);
+ await click('#via-delete-selected');assert.equal(await js('s.vias.length'),0);
  const orbitCenter=await cvPoint('{x:W/2,y:H/2}');
  const scale3D=()=>js('(()=>{const m=stackBase(ref(),s.layers.length,0);return Math.hypot(m[0],m[2])})()');
  const initialScale=await scale3D();

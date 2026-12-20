@@ -32,6 +32,10 @@ button[aria-pressed=true]{background:#214f83;border-color:#6d9ee0;color:#fff}
 #stage{background:#242424}
 #toolRail{position:absolute;left:8px;top:9px;display:grid;gap:3px;padding:4px;border:1px solid #545454;background:#2e2e2e;box-shadow:0 4px 12px #0008;border-radius:3px;z-index:2}
 #toolRail .tool-icon{padding:5px;min-width:34px;height:33px;display:grid;place-items:center;background:transparent;border-color:transparent}
+.via-list{display:grid;gap:4px;max-height:18rem;overflow:auto;overscroll-behavior:contain;padding-right:2px}
+.via-row>button:first-child{flex:1;text-align:left;font-variant-numeric:tabular-nums}
+.via-row .edit-control{padding:4px;min-width:28px}
+.via-row .edit-control span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #toolRail .tool-icon:hover:not(:disabled){background:#4a4a4a}
 #toolRail .tool-icon[aria-pressed=true]{background:#525252;border-color:#89b3ec}
 .tool-icon svg{display:block;width:20px;height:20px;pointer-events:none}
