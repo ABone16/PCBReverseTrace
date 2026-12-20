@@ -2,6 +2,10 @@
 (function (root) {
 const RT_STATIC_MESSAGES = {
   "zh-CN": {
+    "workbench.sidebarExpand": "展开侧边栏",
+    "workbench.sidebarCollapse": "收起侧边栏",
+    "workbench.github": "在新标签页打开 GitHub 仓库",
+
     "workbench.activity": "会话活动",
     "common.language": "语言",
     "workbench.title": "PCB ReverseTrace Next",
@@ -55,6 +59,10 @@ const RT_STATIC_MESSAGES = {
     "guide.docs": "命令示例、真实板模板与手工控制点格式见项目根目录 AGENT_DEMO.md。"
   },
   "en": {
+    "workbench.sidebarExpand": "Expand sidebar",
+    "workbench.sidebarCollapse": "Collapse sidebar",
+    "workbench.github": "Open GitHub repository in a new tab",
+
     "workbench.activity": "Session activity",
     "common.language": "Language",
     "workbench.title": "PCB ReverseTrace Next",

@@ -10,6 +10,8 @@ Run **Launch.cmd** with Python 3 installed, then open http://127.0.0.1:8770/. Th
 
 Choose **English** or **中文** in the language menu. The browser remembers your choice. Changing the UI language doesn't rename your sessions or photos or move them to another storage area.
 
+Use the top-left button to collapse the session sidebar. Your browser remembers the setting. The GitHub icon at the top right opens the source repository in a new tab.
+
 ## Workflow
 
 1. **Start a session.** Use one session per board. Add JPG, PNG, or WebP photos and name the session. The sidebar shows recently used sessions first.

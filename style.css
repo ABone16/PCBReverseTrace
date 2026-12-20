@@ -64,3 +64,20 @@ button[aria-pressed=true]{background:#214f83;border-color:#6d9ee0;color:#fff}
 #historyPanel li svg{width:14px;height:14px;flex:none;opacity:.9}
 #historyBody #events{padding-left:0;list-style:none}
 @media(max-width:760px){.edit-trailing{margin-left:0;justify-content:flex-start}#tools.edit-options{gap:4px 0}.edit-options kbd{display:none}}
+
+/* Header controls stay available even when the session sidebar is hidden. */
+body.sidebar-collapsed{grid-template-columns:minmax(0,1fr)}
+.workbench-header{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px 12px}
+.header-title{display:flex;align-items:center;gap:10px;min-width:0}
+.header-title h1{min-width:0}
+.workbench-header .header-icon{display:inline-grid;place-items:center;flex:none;width:34px;height:34px;padding:0;border:1px solid var(--line);border-radius:4px;background:#353535;color:var(--text)}
+.workbench-header .header-icon svg{width:19px;height:19px}
+.workbench-header .header-icon:hover{background:#454545;border-color:var(--accent)}
+.workbench-header .header-icon:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.workbench-header .github-link{text-decoration:none}
+#sidebarToggle[aria-expanded=false] .fold-arrow{transform:scaleX(-1);transform-box:fill-box;transform-origin:center}
+@media(max-width:760px){
+ .workbench-header{grid-template-columns:minmax(0,1fr) auto}
+ .workbench-header .header-actions{grid-row:2;grid-column:1/-1}
+ .workbench-header .github-link{grid-row:1;grid-column:2}
+}

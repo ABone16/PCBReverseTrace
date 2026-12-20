@@ -37,6 +37,12 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await c('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
  await c('Page.navigate',{url});await until("typeof Store!=='undefined'&&typeof I18n!=='undefined'&&document.readyState!=='loading'&&document.querySelector('#welcome')&&!document.querySelector('#welcome').hidden");
  assert.equal(await js('Store.list().then(x=>x.length)'),0);
+ const remote=await js('(()=>{const a=document.querySelector("#githubLink");return [a.href,a.target,a.rel,!!a.firstElementChild]})()');
+ assert.deepEqual(remote,['https://github.com/ABone16/PCBReverseTrace','_blank','noopener noreferrer',true]);
+ await click('#sidebarToggle');assert.ok(await js('document.querySelector("#sidebar").hidden&&document.querySelector("#sidebarToggle").getAttribute("aria-expanded")==="false"'));
+ await c('Page.reload');await until('document.querySelector("#sidebar")?.hidden&&!!document.querySelector("#sidebarToggle").onclick');
+ await click('#sidebarToggle');assert.ok(await js('!document.querySelector("#sidebar").hidden'));
+
  const changeLocale=async locale=>{
   await value('#language',locale);
   await until('document.documentElement.lang==='+JSON.stringify(locale)+'&&document.querySelector("#language").value==='+JSON.stringify(locale));

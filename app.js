@@ -538,6 +538,20 @@ document.addEventListener('pointermove',e=>{
 });
 for(const t of ['pointerup','pointercancel'])document.addEventListener(t,e=>{if(historyDrag?.id===e.pointerId)historyDrag=null});
 window.addEventListener('blur',()=>{historyDrag=null});
-I18n.onChange(()=>{paintStatus();paintUI()});
+const sidebarStorage='rt-sidebar-collapsed';
+const sidebarToggle=$('sidebarToggle');
+function setSidebar(collapsed,remember=false){
+ $('sidebar').hidden=collapsed;
+ document.body.classList.toggle('sidebar-collapsed',collapsed);
+ sidebarToggle.setAttribute('aria-expanded',String(!collapsed));
+ const label=T(collapsed?'workbench.sidebarExpand':'workbench.sidebarCollapse');
+ sidebarToggle.setAttribute('aria-label',label);sidebarToggle.title=label;
+ if(remember){try{localStorage.setItem(sidebarStorage,collapsed?'1':'0')}catch{}}
+}
+let sidebarCollapsed=false;
+try{sidebarCollapsed=localStorage.getItem(sidebarStorage)==='1'}catch{}
+setSidebar(sidebarCollapsed);
+sidebarToggle.onclick=()=>setSidebar(!$('sidebar').hidden,true);
+I18n.onChange(()=>{setSidebar($('sidebar').hidden);paintStatus();paintUI()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&pendingSave)save()});
 (async()=>{await list();const id=localStorage.getItem('rt-open');if(entries.some(x=>x.id===id))await open(id);else paintUI()})().catch(fail);
