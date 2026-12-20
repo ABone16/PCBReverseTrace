@@ -84,28 +84,36 @@ body.sidebar-collapsed{grid-template-columns:minmax(0,1fr)}
 
 /* Full-width top bar and independent editing panels. */
 body{grid-template-rows:auto minmax(0,1fr)}
-.workbench-header{position:sticky;top:0;z-index:5;grid-row:1;grid-column:1/-1;grid-template-columns:minmax(0,1fr) auto auto auto;min-height:46px;padding:4px 10px 4px 7px;background:#1c1c1c;border-bottom-color:#363636;gap:5px 9px}
+.workbench-header{position:sticky;top:0;z-index:5;grid-row:1;grid-column:1/-1;grid-template-columns:minmax(0,1fr) auto auto;min-height:46px;padding:4px 10px 4px 7px;background:#1c1c1c;border-bottom-color:#363636;gap:5px 9px}
 #sidebar{grid-row:2;grid-column:1}
 body>main{grid-row:2;grid-column:2}
 body.sidebar-collapsed>main{grid-column:1}
-#workspace.inspector-collapsed{grid-template-columns:minmax(0,1fr)}
 .workbench-header .header-title{gap:10px}
 .workbench-header .header-title h1{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .workbench-header .header-icon{height:32px;width:34px;background:transparent;border-color:transparent}
 .workbench-header .header-icon:hover{background:#333;border-color:#575757}
 .workbench-header .header-actions button,.workbench-header .header-actions select{min-height:30px;padding:3px 8px}
-.workbench-header .panel-switch{width:42px}
-.switch-track{width:29px;height:16px;border:1px solid #7d7d7d;border-radius:99px;position:relative;background:#303030;transition:background .16s,border-color .16s}
-.switch-track::after{content:'';position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;background:#a4a4a4;transition:transform .16s,background .16s}
-.panel-switch[aria-checked=true] .switch-track{background:#294e79;border-color:#7298c6}
-.panel-switch[aria-checked=true] .switch-track::after{transform:translateX(13px);background:#fff}
 #layers .layer-visibility{display:inline-grid;place-items:center;padding:0;width:29px;flex:none;background:#303030;color:#eee}
 #layers .layer-visibility[aria-pressed=false]{color:#a0a0a0}
 #layers .layer-visibility svg{width:17px;height:17px;pointer-events:none}
 @media(max-width:760px){
- .workbench-header{grid-template-columns:minmax(0,1fr) auto auto}
+ .workbench-header{grid-template-columns:minmax(0,1fr) auto}
  .workbench-header .header-actions{grid-row:2;grid-column:1/-1}
- .workbench-header .panel-switch{grid-row:1;grid-column:2}
- .workbench-header .github-link{grid-row:1;grid-column:3}
+ .workbench-header .github-link{grid-row:1;grid-column:2}
 }
-@media(prefers-reduced-motion:reduce){.switch-track,.switch-track::after{transition:none}}
+
+/* A live divider remains reachable at the right edge when the inspector is shut. */
+#workspace{--inspector-default:284px;grid-template-columns:minmax(0,1fr) 12px min(var(--inspector-px,var(--inspector-default)),max(168px,calc(100% - 270px)))}
+#workspace.inspector-collapsed{grid-template-columns:minmax(0,1fr) 12px}
+#inspectorDivider{position:relative;display:grid;place-items:center;min-width:0;background:#252525;cursor:col-resize;touch-action:none;align-self:stretch;outline-offset:-2px;z-index:3}
+#inspectorDivider span{width:3px;height:26px;border-radius:4px;background:#777;pointer-events:none}
+#inspectorDivider:hover,#inspectorDivider:focus-visible,.resizing-inspector #inspectorDivider{background:#355579}
+#inspectorDivider:focus-visible{outline:2px solid #99c9ff}
+#inspector{border-left:0}
+.resizing-inspector{user-select:none;cursor:col-resize}
+@media(max-width:1020px){#workspace{--inspector-default:225px}}
+@media(max-width:760px){
+ #inspectorDivider{height:17px;cursor:row-resize}
+ #inspectorDivider span{width:30px;height:3px}
+ .resizing-inspector{cursor:row-resize}
+}

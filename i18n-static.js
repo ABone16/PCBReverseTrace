@@ -2,10 +2,6 @@
 (function (root) {
 const RT_STATIC_MESSAGES = {
   "zh-CN": {
-    "workbench.inspectorToggle": "显示右侧会话设置",
-    "workbench.inspectorExpand": "展开右侧会话设置",
-    "workbench.inspectorCollapse": "收起右侧会话设置",
-
     "workbench.sidebarExpand": "展开侧边栏",
     "workbench.sidebarCollapse": "收起侧边栏",
     "workbench.github": "在新标签页打开 GitHub 仓库",
@@ -63,10 +59,6 @@ const RT_STATIC_MESSAGES = {
     "guide.docs": "命令示例、真实板模板与手工控制点格式见项目根目录 AGENT_DEMO.md。"
   },
   "en": {
-    "workbench.inspectorToggle": "Show session settings panel",
-    "workbench.inspectorExpand": "Expand session settings panel",
-    "workbench.inspectorCollapse": "Collapse session settings panel",
-
     "workbench.sidebarExpand": "Expand sidebar",
     "workbench.sidebarCollapse": "Collapse sidebar",
     "workbench.github": "Open GitHub repository in a new tab",

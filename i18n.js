@@ -6,6 +6,12 @@
   const normalize=value=>typeof value==='string'&&/^en(?:-|$)/i.test(value)?'en':DEFAULT;
   const local={
     "zh-CN":{
+  "workbench.inspectorDivider": "调整右侧会话设置",
+  "workbench.inspectorDrag": "向左拖展开或加宽，向右拖到边缘收起",
+  "workbench.inspectorDragVertical": "向上拖展开，向下拖收起",
+  "workbench.inspectorClosed": "已收起",
+  "workbench.inspectorOpen": "已展开",
+
   "edit.pen": "钢笔 (P)",
   "edit.lasso": "套索 (L)",
   "edit.marquee": "矩形选框 (M)",
@@ -177,6 +183,12 @@
   "err.sessionId": "无效的会话编号"
 },
     en:{
+  "workbench.inspectorDivider": "Resize session settings",
+  "workbench.inspectorDrag": "Drag left to widen or open; drag right to collapse",
+  "workbench.inspectorDragVertical": "Drag up to expand; drag down to collapse",
+  "workbench.inspectorClosed": "Collapsed",
+  "workbench.inspectorOpen": "Expanded",
+
   "edit.pen": "Pen (P)",
   "edit.lasso": "Lasso (L)",
   "edit.marquee": "Rectangular Marquee (M)",

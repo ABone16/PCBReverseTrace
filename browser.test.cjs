@@ -89,10 +89,23 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await click('#layers .layer:first-child .layer-name');
 
  const mainBefore=await js('document.querySelector(".work").getBoundingClientRect().width');
- await click('#inspectorToggle');
- assert.ok(await js('document.querySelector("#inspector").hidden&&document.querySelector("#inspectorToggle").getAttribute("aria-checked")==="false"'));
+ assert.ok(await js('!document.querySelector("#inspectorToggle")&&document.querySelector("#inspectorDivider").getAttribute("role")==="separator"'));
+ const dividerPoint=()=>js('(()=>{const r=document.querySelector("#inspectorDivider").getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+120}})()');
+ const dividerDrag=async dx=>{const p=await dividerPoint();await down(p);await move({x:p.x+dx,y:p.y});await up({x:p.x+dx,y:p.y});};
+ const dividerKey=key=>js('document.querySelector("#inspectorDivider").dispatchEvent(new KeyboardEvent("keydown",{key:'+JSON.stringify(key)+',bubbles:true,cancelable:true}))');
+ const startWidth=await js('document.querySelector("#inspector").getBoundingClientRect().width');
+ await dividerDrag(-52);
+ const resized=await js('document.querySelector("#inspector").getBoundingClientRect().width');
+ assert.ok(resized>startWidth+42,'dragging must resize, not just toggle');
+ await dividerDrag(Math.round(resized)-24);
+ assert.ok(await js('document.querySelector("#inspector").hidden&&document.querySelector("#inspectorDivider").getAttribute("aria-valuenow")==="0"'));
  assert.ok(await js('document.querySelector(".work").getBoundingClientRect().width')>mainBefore+100);
- await click('#inspectorToggle');assert.ok(await js('!document.querySelector("#inspector").hidden'));
+ await dividerDrag(-Math.round(startWidth));
+ assert.ok(await js('!document.querySelector("#inspector").hidden'));
+ assert.ok(Math.abs(await js('document.querySelector("#inspector").getBoundingClientRect().width')-startWidth)<2);
+ await dividerKey('ArrowLeft');
+ assert.ok(await js('document.querySelector("#inspector").getBoundingClientRect().width')>startWidth+18);
+ await dividerKey('ArrowRight');
 
  assert.ok(await js('!document.querySelector("#agentCrop,#agentCropDialog,#suggest,#closePath,[data-i18n=\\\"workbench.breadcrumb\\\"]")'));
  assert.equal(await js('document.querySelectorAll("#toolRail button svg").length'),4);
@@ -169,12 +182,12 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  assert.deepEqual(await js('(async()=>{const data=atob('+JSON.stringify(png.toString('base64'))+');const b=await createImageBitmap(new Blob([Uint8Array.from(data,c=>c.charCodeAt(0))],{type:"image/png"}));const c=document.createElement("canvas");c.width=b.width;c.height=b.height;const x=c.getContext("2d");x.drawImage(b,0,0);return [b.width,b.height,x.getImageData(0,0,1,1).data[3],x.getImageData(100,75,1,1).data[3]]})()'),[240,160,0,255]);
  await click('#save');await until('!busy && Store.load(s.id).then(x=>x?.updated===s.updated && document.getElementById("status").dataset.error!=="true")');
  await changeLocale('en');
- await click('#inspectorToggle'); assert.ok(await js('document.querySelector("#inspector").hidden'));
+ await dividerKey('Home'); assert.ok(await js('document.querySelector("#inspector").hidden'));
  console.log('PNG alpha checked'); await c('Page.reload');await until('typeof s!=="undefined"&&s?.id==='+JSON.stringify(first)+'&&images.size===2');
  assert.ok(await js('current().closed && current().nodes[1].dx>10'));
  assert.equal(await js('document.documentElement.lang'),'en');
  assert.equal(await js('document.querySelector("#language").value'),'en');
- assert.ok(await js('document.querySelector("#inspector").hidden'));await click('#inspectorToggle');
+ assert.ok(await js('document.querySelector("#inspector").hidden'));await dividerKey('ArrowLeft');
  assert.match(await copy('#status'),/restor|saved|load|opened/i);
  await changeLocale('zh-CN');
  await click('[data-mode=align]');await click('#layers .layer:nth-child(2) .layer-name');
@@ -218,9 +231,9 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  assert.deepEqual(await js('Store.list().then(x=>x.map(y=>y.name).sort())'),['QA alpha','QA alpha','QA beta']);
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await until('window.innerWidth===390');assert.equal(await js('document.documentElement.scrollWidth'),390);
- await click('#inspectorToggle');assert.ok(await js('document.querySelector("#inspector").hidden'));
+ await dividerKey('ArrowDown');assert.ok(await js('document.querySelector("#inspector").hidden'));
  assert.equal(await js('document.documentElement.scrollWidth'),390);
- await click('#inspectorToggle');
+ await dividerKey('ArrowUp');
 
  await changeLocale('en');
  assert.equal(await js('document.documentElement.scrollWidth'),390);

@@ -10,7 +10,7 @@ Run **Launch.cmd** with Python 3 installed, then open http://127.0.0.1:8770/. Th
 
 Choose **English** or **中文** in the language menu. The browser remembers your choice. Changing the UI language doesn't rename your sessions or photos or move them to another storage area.
 
-Use the top-left button to collapse the session sidebar and the top-right switch to hide settings and layers. Your browser remembers both preferences. Use the eye button to toggle a layer’s visibility. The GitHub icon at the top right opens the source repository in a new tab.
+Use the top-left button to collapse the session sidebar and drag the divider at the right of the canvas to resize settings and layers; drag it all the way right to close or left to reopen. Your browser remembers both preferences. Use the eye button to toggle a layer’s visibility. The GitHub icon at the top right opens the source repository in a new tab.
 
 ## Workflow
 

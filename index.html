@@ -12,9 +12,6 @@
    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v14"/><path class="fold-arrow" d="m16 9-3 3 3 3"/></svg>
   </button><h1 id="title">选择一个会话</h1>
  </div><div class="header-actions"><label class="language-picker" for="language"><span data-i18n="common.language">语言</span> <select id="language" data-i18n-locale><option value="zh-CN" lang="zh-CN">中文</option><option value="en" lang="en">English</option></select></label><span id="status" role="status"></span><button id="save" data-i18n="workbench.save">保存</button><button id="export" data-i18n="workbench.export">导出工程</button></div>
- <button id="inspectorToggle" class="header-icon panel-switch" type="button" role="switch" aria-controls="inspector" aria-checked="true" aria-label="显示右侧会话设置" title="收起右侧会话设置" disabled>
-  <span class="switch-track" aria-hidden="true"></span>
- </button>
  <a id="githubLink" class="header-icon github-link" href="https://github.com/ABone16/PCBReverseTrace" target="_blank" rel="noopener noreferrer" aria-label="在新标签页打开 GitHub 仓库" title="GitHub" data-i18n-aria-label="workbench.github">
   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.25a10.75 10.75 0 0 0-3.4 20.95c.54.1.74-.23.74-.52v-2c-3 .65-3.63-1.28-3.63-1.28-.49-1.24-1.2-1.57-1.2-1.57-.98-.67.08-.66.08-.66 1.08.08 1.65 1.1 1.65 1.1.96 1.65 2.52 1.17 3.14.9.1-.7.37-1.17.68-1.44-2.4-.27-4.93-1.2-4.93-5.32 0-1.18.42-2.14 1.1-2.9-.11-.27-.47-1.37.11-2.85 0 0 .9-.3 2.96 1.1A10.3 10.3 0 0 1 12 6.4c.91 0 1.82.12 2.68.36 2.06-1.4 2.96-1.1 2.96-1.1.58 1.48.22 2.58.1 2.85.7.76 1.1 1.72 1.1 2.9 0 4.13-2.53 5.04-4.95 5.31.39.34.73.99.73 2v2.96c0 .29.19.63.75.52A10.75 10.75 0 0 0 12 1.25Z"/></svg>
  </a>
@@ -43,6 +40,7 @@
    </div>
    <div class="dock"><span id="hint"></span><span id="scaleLabel"></span><button id="out" title="缩小" aria-label="缩小" data-i18n-title="workbench.zoomOut" data-i18n-aria-label="workbench.zoomOut">−</button><button id="fit" title="适应窗口" data-i18n-title="workbench.fitTitle" data-i18n="workbench.fit">适应</button><button id="in" title="放大" aria-label="放大" data-i18n-title="workbench.zoomIn" data-i18n-aria-label="workbench.zoomIn">＋</button></div>
   </div>
+  <div id="inspectorDivider" role="separator" tabindex="0" aria-controls="inspector" aria-orientation="vertical" aria-label="调整右侧会话设置"><span aria-hidden="true"></span></div>
   <aside id="inspector">
    <div class="section-label" data-i18n="workbench.settings">会话设置</div><label for="name" data-i18n="workbench.name">会话名称</label><input id="name" maxlength="100"><button id="deleteSession" data-i18n="workbench.deleteSession">删除本机会话</button>
    <div class="panel-title"><h2><span data-i18n="workbench.layers">照片图层</span> <small id="count"></small></h2><button id="add" data-i18n="workbench.add">＋ 添加照片</button></div>
