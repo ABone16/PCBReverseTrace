@@ -76,6 +76,18 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  assert.ok(await js('!s.layers[0].visible&&document.querySelector("'+layerToggle+'").getAttribute("aria-pressed")==="false"'));
  assert.notEqual(await js('document.querySelector("'+layerToggle+' svg").innerHTML'),eye);
  await click(layerToggle);assert.ok(await js('s.layers[0].visible'));
+ const centerPixel=()=>js('Array.from(ctx.getImageData(Math.floor(C.width/2),Math.floor(C.height/2),1,1).data).slice(0,3)');
+ assert.deepEqual(await centerPixel(),[34,136,85]);
+ await click('#layers .layer:nth-child(2) .layer-name');assert.deepEqual(await centerPixel(),[102,85,136]);
+ await value('#layerTools input[type=range]','0.5','input');
+ const blended=await centerPixel();assert.ok(blended.every((v,i)=>Math.abs(v-[68,111,111][i])<=1),blended);
+ await value('#layerTools input[type=range]','1','input');
+ await click('#layers .layer:nth-child(2) .layer-visibility');assert.deepEqual(await centerPixel(),[34,136,85]);
+ await click('#layers .layer:nth-child(2) .layer-visibility');
+ const peer=await js("(()=>{\n  const [a,b]=s.layers,prior=s.active;\n  const canvas=document.createElement('canvas');canvas.width=a.width;canvas.height=a.height;\n  const paint=canvas.getContext('2d');paint.fillStyle='#f44';paint.fillRect(0,0,a.width,a.height);\n  const third={...a,id:'temporary-render-check',nodes:[],closed:false};\n  images.set(third.id,canvas);\n  try{\n   s.active=b.id;b.opacity=0;s.layers=[a,third,b];draw();\n   const pixel=()=>Array.from(ctx.getImageData(Math.floor(C.width/2),Math.floor(C.height/2),1,1).data).slice(0,3);\n   const first=pixel();s.layers=[third,a,b];draw();return [first,pixel()];\n  }finally{s.layers=[a,b];s.active=prior;b.opacity=1;images.delete(third.id);draw()}\n })()");
+ assert.deepEqual(peer,[[34,136,85],[255,68,68]]);
+ await click('#layers .layer:first-child .layer-name');
+
  const mainBefore=await js('document.querySelector(".work").getBoundingClientRect().width');
  await click('#inspectorToggle');
  assert.ok(await js('document.querySelector("#inspector").hidden&&document.querySelector("#inspectorToggle").getAttribute("aria-checked")==="false"'));

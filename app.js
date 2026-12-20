@@ -124,7 +124,7 @@ function removeLayer(l){if(!confirm(T('layer.removeConfirm',{name:l.name})))retu
 function setPos(l,k,v){if(l.matrix[k]===v)return;record(l,'event.moveLayer',{name:l.name});l.matrix[k]=v;touched('event.moveLayer',{name:l.name});paintUI()}
 function drawLayers(){
  const box=$('layers'),old=new Map([...box.children].map(e=>[e.dataset.layer,e.getBoundingClientRect().top]));box.replaceChildren(...s.layers.map((l,i)=>{
-  const show=button('',()=>{l.visible=!l.visible;touched();paintUI();document.getElementById('visibility-'+l.id)?.focus({preventScroll:true})},{id:'visibility-'+l.id,title:l.visible?T('layer.hide'):T('layer.show'),pressed:l.visible});
+  const show=button('',()=>{l.visible=!l.visible;if(!l.visible&&transform?.id===l.id)transform=null;touched();paintUI();document.getElementById('visibility-'+l.id)?.focus({preventScroll:true})},{id:'visibility-'+l.id,title:l.visible?T('layer.hide'):T('layer.show'),pressed:l.visible});
   show.className='layer-visibility';show.setAttribute('aria-label',show.title);show.append(svgIcon(l.visible?'eye':'eyeOff'));
   const name=button(l.name,()=>active(l.id),{pressed:l.id===s.active,title:l.name});name.className='layer-name';
   const b=row(show,name,l.id===s.reference?el('small',T('layer.refShort')):el('small',l.registered?'✓':'·'));b.className='layer';b.dataset.layer=l.id;
@@ -292,7 +292,7 @@ function drawTransform(l,v){
  dot(rot,'#8ab9f5',4);ctx.restore();
 }
 function startTransform(){
- const l=current();if(!l||!images.has(l.id)||gesture||transform)return;
+ const l=current();if(!l||!l.visible||!images.has(l.id)||gesture||transform)return;
  try{Geo.inverse(l.matrix)}catch{return fail(localizedError('reference.badTransform'))}
  if(s.mode!=='edit')mode('edit');
  transform={id:l.id,matrix:l.matrix.slice()};paintUI();
@@ -372,13 +372,22 @@ function draw(){
  const l=current(),R=ref(),m=s.mode;if(!l||!R){$('hint').textContent=T('hint.import');return}
  C.style.cursor=transform&&m==='edit'?transformCursor(cursor,l):m==='edit'&&(editTool!=='pen'||!mask)||m==='align'||viaMode?'crosshair':m==='stack'?'grab':s.tool==='move'?'move':'default';
  if(m==='edit'){
-  const v=editView(l);photo(l,v,mask);
-  if(transform)drawTransform(l,v);
-  else {
-   if(editTool==='pen')pathDraw(l,v);
-   const points=gesture?.type==='select'?gesture.shape:selection(l);if(points?.length)drawSelection(points,v);
+  const base=viewport(R),v=editView(l);
+  // The layer list is top-first. Paint visible peers back-to-front,
+  // then promote the current layer only in the crop preview.
+  for(let i=s.layers.length-1;i>=0;i--){
+   const layer=s.layers[i];
+   if(layer!==l&&layer.visible)photo(layer,trans(base,layer.matrix),true,layer.opacity);
   }
-  $('hint').textContent=T(transform?'hint.transform':editTool==='lasso'?'hint.lasso':editTool==='marquee'?'hint.marquee':mask?'hint.mask':'hint.pen');
+  if(l.visible){
+   photo(l,v,mask,l.opacity);
+   if(transform)drawTransform(l,v);
+   else {
+    if(editTool==='pen')pathDraw(l,v);
+    const points=gesture?.type==='select'?gesture.shape:selection(l);if(points?.length)drawSelection(points,v);
+   }
+  }
+  $('hint').textContent=T(!l.visible?'hint.cropHidden':transform?'hint.transform':editTool==='lasso'?'hint.lasso':editTool==='marquee'?'hint.marquee':mask?'hint.mask':'hint.pen');
  }else if(m==='align'){
   const a=viewport(l,0,0,W/2,H),b=viewport(R,W/2,0,W/2,H);
   ctx.save();rect(0,0,W/2,H);photo(l,a,false);ctx.restore();ctx.save();rect(W/2,0,W/2,H);photo(R,b,false);ctx.restore();
@@ -415,6 +424,7 @@ function clipped(p,l){return {x:clamp(p.x,0,l.width),y:clamp(p.y,0,l.height)}}
 C.addEventListener('pointerdown',e=>{
  if((e.button!==0&&e.button!==1)||!current()||gesture)return;const l=current(),R=ref(),p=point(e),m=s.mode;
  if((e.shiftKey&&!transform)||e.button===1){gesture={type:'pan',p,data:[...s.pan]}}
+ else if(m==='edit'&&!l.visible)return;
  else if(m==='edit'&&transform){
   const v=editView(l),hit=transformHit(p,l,v);if(!hit)return;
   gesture={type:'transform',p,l,hit,base:viewport(ref()),initial:transform.matrix.slice()};
