@@ -40,8 +40,8 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await c('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
  await c('Page.navigate',{url});await until("typeof Store!=='undefined'&&typeof I18n!=='undefined'&&document.readyState!=='loading'&&document.querySelector('#welcome')&&!document.querySelector('#welcome').hidden");
  await until('Array.from(document.images).filter(img=>img.getAttribute("src")==="product-icon.svg"&&img.complete&&img.naturalWidth===1024).length===2');
- assert.equal(await js('document.querySelector("link[rel=icon]").getAttribute("href")'),'product-icon.svg');
- const icon=await fetch(url+'product-icon.svg');
+ assert.equal(await js('document.querySelector("link[rel=icon]").getAttribute("href")'),'product-icon.svg?v=3');
+ const icon=await fetch(url+'product-icon.svg?v=3');
  assert.equal(icon.status,200);
  assert.match(icon.headers.get('content-type'),/^image\/svg\+xml/);
  assert.deepEqual(Buffer.from(await icon.arrayBuffer()),await readFile('product-icon.svg'));
