@@ -32,9 +32,17 @@ button[aria-pressed=true]{background:#214f83;border-color:#6d9ee0;color:#fff}
 #stage{background:#242424}
 #toolRail{position:absolute;left:8px;top:9px;display:grid;gap:3px;padding:4px;border:1px solid #545454;background:#2e2e2e;box-shadow:0 4px 12px #0008;border-radius:3px;z-index:2}
 #toolRail .tool-icon{padding:5px;min-width:34px;height:33px;display:grid;place-items:center;background:transparent;border-color:transparent}
-.via-list{display:grid;gap:4px;max-height:18rem;overflow:auto;overscroll-behavior:contain;padding-right:2px}
-.via-row>button:first-child{flex:1;text-align:left;font-variant-numeric:tabular-nums}
-.via-row .edit-control{padding:4px;min-width:28px}
+#vias{gap:5px}
+#vias h2{margin:0;font-size:14px}
+#vias>.row{gap:4px}
+#vias>.row>button{min-height:26px;padding:3px 6px;font-size:12px}
+.via-list{display:grid;gap:2px;max-height:18rem;overflow:auto;overscroll-behavior:contain;padding:1px 2px 1px 1px}
+#vias .via-row{display:grid;grid-template-columns:minmax(0,1fr) 24px 24px;gap:3px;align-items:stretch}
+#vias .via-row>button{min-height:24px;padding:2px 5px;font-size:12px;line-height:1}
+#vias .via-row>button:first-child{text-align:left;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vias .via-row .edit-control{min-width:0;justify-content:center;padding:0}
+#vias .via-row button:focus-visible{outline-offset:-2px}
+@media(pointer:coarse){#vias .via-row{grid-template-columns:minmax(0,1fr) 32px 32px}#vias .via-row>button,#vias>.row>button{min-height:32px}}
 .via-row .edit-control span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #toolRail .tool-icon:hover:not(:disabled){background:#4a4a4a}
 #toolRail .tool-icon[aria-pressed=true]{background:#525252;border-color:#89b3ec}

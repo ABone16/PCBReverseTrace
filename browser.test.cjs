@@ -164,6 +164,8 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  assert.deepEqual(await js('s.vias.map(v=>v.label)'),['V001','V002']);
  await at(80,65);assert.ok(await js('s.vias.length===2&&picked.size===1'),'Clicking an existing marker changes selection, not count');
  await click('#via-select-all');assert.equal(await js('picked.size'),2);
+ const compact=await js('(()=>{const rows=[...document.querySelectorAll("#vias .via-row")].map(x=>x.getBoundingClientRect());return [rows[0].height,rows[1].top-rows[0].bottom]})()');
+ assert.ok(compact[0]>=24&&compact[0]<=26&&compact[1]>=0&&compact[1]<=2,'Desktop via rows must be compact without overlap');
  const viaId=await js('s.vias[0].id');
  await click('#via-visible-'+viaId);
  assert.ok(await js('s.vias[0].visible===false&&s.vias[1].visible'));
