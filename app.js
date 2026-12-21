@@ -69,22 +69,37 @@ function restoreEdit(l,shot,points){
  Object.assign(l,structuredClone(shot));if(points)selections.set(l.id,structuredClone(points));else selections.delete(l.id);
  if(l===current()){mask=!!l.previewMask;if(s.mode==='align')loadPairs()}
 }
-function record(l,key='event.anchorAdded',vars={}){
- timeline.splice(head);
- timeline.push({id:l.id,key,vars,before:snapshot(l),beforeSelection:structuredClone(selection(l)||null)});
+function appendHistory(step){
+ timeline.splice(head);timeline.push(step);
  if(timeline.length>80)timeline.shift();head=timeline.length;
+}
+function record(l,key='event.anchorAdded',vars={}){
+ appendHistory({id:l.id,key,vars,before:snapshot(l),beforeSelection:structuredClone(selection(l)||null)});
+}
+function snapshotVias(){return {items:structuredClone(s.vias),picked:[...picked]}}
+function restoreVias(state){
+ s.vias=structuredClone(state.items);
+ picked.clear();for(const id of state.picked)picked.add(id);
+}
+function editVias(key,vars,apply){
+ appendHistory({kind:'vias',key,vars,before:snapshotVias()});
+ apply();touched(key,vars);paintUI();
 }
 function stepHistory(target,key='event.historyJump'){
  if(!s||target<0||target>timeline.length||target===head)return;
  if(gesture)end(null,true);
  transform=null;
  while(head>target){
-  const step=timeline[--head], l=s.layers.find(x=>x.id===step.id);if(!l)continue;
+  const step=timeline[--head];
+  if(step.kind==='vias'){step.after=snapshotVias();restoreVias(step.before);continue}
+  const l=s.layers.find(x=>x.id===step.id);if(!l)continue;
   step.after=snapshot(l);step.afterSelection=structuredClone(selection(l)||null);
   restoreEdit(l,step.before,step.beforeSelection);
  }
  while(head<target){
-  const step=timeline[head++],l=s.layers.find(x=>x.id===step.id);
+  const step=timeline[head++];
+  if(step.kind==='vias'){if(step.after)restoreVias(step.after);continue}
+  const l=s.layers.find(x=>x.id===step.id);
   if(l&&step.after)restoreEdit(l,step.after,step.afterSelection);
  }
  touched(key);paintUI()
@@ -186,7 +201,7 @@ function historyIcon(key){
   'event.mirrorHorizontal':'mirrorHorizontal','event.mirrorVertical':'mirrorVertical',
   'event.freeTransform':'transform','event.moveLayer':'move','event.align':'align','event.reference':'align',
   'event.penClosed':'pen','event.anchorAdded':'pen','event.anchorMoved':'pen','event.anchorRemoved':'pen',
-  'event.cleared':'delete','event.layerRemoved':'delete','event.viaDeleted':'delete','event.viaAdded':'via',
+  'event.cleared':'delete','event.layerRemoved':'delete','event.viaDeleted':'delete','event.viaAdded':'via','event.viaShown':'eye','event.viaHidden':'eyeOff',
   'event.layerOrder':'layer','event.editUndo':'undo','event.penUndo':'undo','event.editRedo':'redo','event.penRedo':'redo',
   'event.historyJump':'note','event.suggestion':'mask','event.agentReview':'mask','event.agentReviewSingle':'mask'
  }[key]||'note';
@@ -274,13 +289,20 @@ function setViaTool(enabled=true){
 }
 function compareLayers(){return [s.layers.find(l=>l.id===s.compare[0])||ref(),s.layers.find(l=>l.id===s.compare[1])||s.layers.find(l=>l!==ref())||ref()]}
 function toggleVia(v){if(picked.has(v.id))picked.delete(v.id);else picked.add(v.id);drawVias();draw()}
-function setViaVisibility(list,visible){for(const v of list)v.visible=visible;touched();drawVias();draw()}
+function viaLabels(list){return list.slice(0,3).map(v=>v.label).join(', ')+(list.length>3?' (+'+(list.length-3)+')':'')}
+function setViaVisibility(list,visible){
+ const changed=list.filter(v=>(v.visible!==false)!==visible);if(!changed.length)return;
+ editVias(visible?'event.viaShown':'event.viaHidden',{label:viaLabels(changed)},()=>{for(const v of changed)v.visible=visible});
+}
 function deleteVias(list){
+ if(!list.length)return;
  const ids=new Set(list.map(v=>v.id));
- s.vias=s.vias.filter(v=>!ids.has(v.id));
- for(const id of ids)picked.delete(id);
- const label=list.map(v=>v.label).join(', ');
- touched('event.viaDeleted',{label:list.length<=3?label:label.split(', ',3).join(', ')+' (+'+(list.length-3)+')'});
+ editVias('event.viaDeleted',{label:viaLabels(list)},()=>{
+  s.vias=s.vias.filter(v=>!ids.has(v.id));for(const id of ids)picked.delete(id);
+ });
+}
+function selectVias(all){
+ picked.clear();if(all)for(const v of s.vias)picked.add(v.id);
  drawVias();draw()
 }
 function drawVias(){
@@ -298,11 +320,15 @@ function drawVias(){
   );line.classList.add('via-row');list.append(line);
  }
  box.append(row(
-  button(T(selected.length===all.length?'via.deselectAll':'via.selectAll'),()=>{if(selected.length===all.length)picked.clear();else for(const v of all)picked.add(v.id);drawVias();draw()},{id:'via-select-all'}),
+  button(T(selected.length===all.length?'via.deselectAll':'via.selectAll'),()=>selectVias(selected.length!==all.length),{id:'via-select-all'}),
   button(T('via.show'),()=>setViaVisibility(selected,true),{id:'via-show-selected',title:T('via.showSelected'),disabled:!selected.some(v=>v.visible===false)}),
   button(T('via.hide'),()=>setViaVisibility(selected,false),{id:'via-hide-selected',title:T('via.hideSelected'),disabled:!selected.some(v=>v.visible!==false)}),
   button(T('via.delete'),()=>deleteVias(selected),{id:'via-delete-selected',title:T('via.deleteSelected'),disabled:!selected.length})
- ),list);
+ ),list,el('small',T('via.shortcuts')));
+ $('via-select-all').setAttribute('aria-keyshortcuts','Control+A Control+D');
+ $('via-delete-selected').setAttribute('aria-keyshortcuts','Delete');
+ $('via-show-selected').setAttribute('aria-keyshortcuts','H');
+ $('via-hide-selected').setAttribute('aria-keyshortcuts','H');
  list.scrollTop=scroll;
  if(focused?.startsWith('via-')){const target=$(focused);(target&&!target.disabled?target:$('via-select-all'))?.focus({preventScroll:true})}
 }
@@ -534,7 +560,7 @@ function flatViaClick(p,l,R){
  if(![q.x,q.y].every(x=>Number.isFinite(x)&&Math.abs(x)<=1e8))return;
  s.lastVia=(s.lastVia||0)+1;
  const k={id:uid(),label:'V'+String(s.lastVia).padStart(3,'0'),...q,visible:true};
- s.vias.push(k);picked.add(k.id);touched('event.viaAdded',{label:k.label});drawVias();draw()
+ editVias('event.viaAdded',{label:k.label},()=>{s.vias.push(k);picked.add(k.id)});
 }
 function stackBase(R,N,i){
  return Geo.stackProjection({width:R.width,height:R.height,count:N,index:i,yaw:s.orbit[0],pitch:s.orbit[1],
@@ -746,7 +772,18 @@ document.addEventListener('keydown',e=>{
  if(e.target.closest?.('input,select,textarea,[contenteditable=true]'))return;
  if(mod&&(key==='z'||key==='y')){e.preventDefault();undo(key==='y'||e.shiftKey);return}
  if(!mod&&!e.altKey&&key==='t'&&current()){e.preventDefault();startTransform();return}
- if(key==='escape'&&viaMode&&!gesture){setViaTool(false);return}
+ const viaScope=viaMode||!!e.target.closest?.('#vias');
+ if(viaScope&&!transform&&!gesture&&!e.altKey){
+  if(mod&&(key==='a'||key==='d')){e.preventDefault();selectVias(key==='a');return}
+  if(!mod&&(key==='delete'||key==='h')){
+   e.preventDefault();if(e.repeat)return;
+   const selected=s.vias.filter(v=>picked.has(v.id));
+   if(key==='delete')deleteVias(selected);
+   else setViaVisibility(selected,!selected.some(v=>v.visible!==false));
+   return
+  }
+ }
+ if(key==='escape'&&viaMode&&!gesture){e.preventDefault();setViaTool(false);return}
  if(!mod&&!e.altKey&&key===TOOL_KEYS.via.toLowerCase()&&current()&&s.mode!=='stack'){e.preventDefault();setViaTool();return}
  if(!mod&&!e.altKey&&key===TOOL_KEYS.move.toLowerCase()&&current()&&['overlay','wipe'].includes(s.mode)){
   e.preventDefault();viaMode=false;if(current()!==ref()){s.tool='move';touched()}controls();draw();return
