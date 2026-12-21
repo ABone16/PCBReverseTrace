@@ -461,7 +461,11 @@
       for(const item of doc.querySelectorAll('[data-i18n-'+attr+']'))item.setAttribute(target,text(item.getAttribute('data-i18n-'+attr)));
     }
     for(const item of doc.querySelectorAll('[data-i18n-value]'))item.value=text(item.dataset.i18nValue);
-    for(const control of doc.querySelectorAll('[data-i18n-locale]'))control.value=language;
+    for(const button of doc.querySelectorAll('button[data-i18n-toggle]')){
+      const next=language==='en'?'zh-CN':'en';
+      button.value=next;button.lang=next;
+      button.textContent=next==='en'?'English':'中文';
+    }
   }
   const listeners=new Set();
   function setLocale(value,persist=true){
@@ -478,7 +482,9 @@
   else root.I18n=api;
   if(root.document){
     apply();
-    root.document.addEventListener('change',e=>{if(e.target.matches?.('[data-i18n-locale]'))setLocale(e.target.value)});
+    root.document.addEventListener('click',e=>{
+      const button=e.target.closest?.('button[data-i18n-toggle]');if(button)setLocale(button.value);
+    });
     root.addEventListener('storage',e=>{if(e.key===KEY||e.key===null)setLocale(get(),false)});
   }
 })(globalThis);

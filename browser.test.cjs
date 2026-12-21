@@ -57,12 +57,12 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await click('#sidebarToggle');assert.ok(await js('!document.querySelector("#sidebar").hidden'));
 
  const changeLocale=async locale=>{
-  await value('#language',locale);
-  await until('document.documentElement.lang==='+JSON.stringify(locale)+'&&document.querySelector("#language").value==='+JSON.stringify(locale));
+  if(await js('document.documentElement.lang')!==locale)await click('#language');
+  await until('document.documentElement.lang==='+JSON.stringify(locale)+'&&document.querySelector("#language").textContent==='+JSON.stringify(locale==='en'?'中文':'English'));
  };
  const copy=sel=>js('document.querySelector('+JSON.stringify(sel)+').textContent.trim()');
  assert.equal(await js('document.documentElement.lang'),'zh-CN');
- assert.equal(await js('document.querySelector("#language").value'),'zh-CN');
+ assert.deepEqual(await js('(()=>{const b=document.querySelector("#language");return [b.tagName,b.textContent,b.value,b.lang,!!document.querySelector(".language-picker")]})()'),['BUTTON','English','en','en',false]);
  assert.match(await copy('#start'),/\p{Script=Han}/u);
  async function fixture(name,w,h,color){
   const b64=await js('(()=>{const c=document.createElement("canvas");c.width='+w+';c.height='+h+';const x=c.getContext("2d");x.fillStyle="#aaa";x.fillRect(0,0,c.width,c.height);x.fillStyle='+JSON.stringify(color)+';x.fillRect(20,18,c.width-40,c.height-36);x.fillStyle="#fa0";for(const [x0,y0] of [[30,30],[80,50],[100,70]]){x.beginPath();x.arc(x0,y0,4,0,Math.PI*2);x.fill()}return c.toDataURL().split(",")[1]})()');
@@ -411,7 +411,7 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  console.log('PNG alpha checked'); await c('Page.reload');await until('typeof s!=="undefined"&&s?.id==='+JSON.stringify(first)+'&&images.size===2');
  assert.ok(await js('current().closed && current().nodes[1].dx>10'));
  assert.equal(await js('document.documentElement.lang'),'en');
- assert.equal(await js('document.querySelector("#language").value'),'en');
+ assert.deepEqual(await js('(()=>{const b=document.querySelector("#language");return [b.textContent,b.value,b.lang]})()'),['中文','zh-CN','zh-CN']);
  assert.ok(await js('document.querySelector("#inspector").hidden'));await dividerKey('ArrowLeft');
  assert.equal(await copy('#status'),'');
  await changeLocale('zh-CN');
