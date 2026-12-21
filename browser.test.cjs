@@ -470,7 +470,7 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  const cropLabelsFit=()=>js(`(()=>{
   const box=document.getElementById('tools'),bounds=box.getBoundingClientRect();
   const required=['undo','redo','selectionMask','deselect','mask','clearCrop','mirrorHorizontal','mirrorVertical','cropWipeToggle','crop'];
-  if (!box.querySelector('.transform-actions.inactive')) required.push('applyTransform','cancelTransform');
+  if (!box.querySelector('.transform-actions').hidden) required.push('applyTransform','cancelTransform');
   return box.scrollWidth<=box.clientWidth&&required.every(id=>{
    const button=document.getElementById(id),label=button?.querySelector('span');
    if (!label?.textContent.trim()) return false;
@@ -481,6 +481,29 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
   });
  })()`);
  assert.ok(await cropLabelsFit(),'Desktop English Crop labels fit, including disabled actions');
+ const cropRows=()=>js(`(()=>{
+  const y=id=>document.getElementById(id).getBoundingClientRect().top;
+  return [y('undo'),y('cropWipeToggle'),y('crop'),document.querySelector('.edit-context-actions').hidden];
+ })()`);
+ const panelLayout=await js('[sidebarPane.hidden,sidebarWidth,inspector.hidden,inspectorWidth]');
+ await js('setSidebar(true);setInspector(true)');
+ await c('Emulation.setDeviceMetricsOverride',{width:1220,height:1000,deviceScaleFactor:1,mobile:false});
+ await until('document.getElementById("tools").clientWidth>1180&&document.documentElement.clientWidth===1220');
+ const [firstRow,wipeRow,exportRow,contextHidden]=await cropRows();
+ assert.equal(exportRow,firstRow,'Export fits on the same row at a wide workbench without invisible controls');
+ assert.equal(exportRow,wipeRow);assert.equal(contextHidden,true);
+ await changeLocale('zh-CN');assert.deepEqual(await cropRows(),[firstRow,wipeRow,exportRow,true]);
+ await changeLocale('en');
+ await click('#cropWipeToggle');assert.ok(await cropLabelsFit());
+ assert.deepEqual(await cropRows(),[firstRow,wipeRow,exportRow,false]);
+ await click('#cropWipeToggle');
+ await c('Emulation.setDeviceMetricsOverride',{width:790,height:1000,deviceScaleFactor:1,mobile:false});
+ await until('document.documentElement.clientWidth===790');
+ const narrowRows=await cropRows();assert.equal(narrowRows[1],narrowRows[2],'Wipe and Export wrap together, not a lone Export');
+ assert.ok(await cropLabelsFit());
+ await c('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+ await until('document.documentElement.clientWidth===1440');
+ await js('setSidebar('+panelLayout.slice(0,2).join(',')+');setInspector('+panelLayout.slice(2).join(',')+')');
  const enCropPos=await pos('#crop');
  await click('#cropWipeToggle');assert.ok(await cropLabelsFit());
  await click('#cropWipeToggle');assert.deepEqual(await pos('#crop'),enCropPos);
@@ -665,7 +688,11 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  const mobileZh=await mobilePositions();
  await changeLocale('en');assert.deepEqual(await mobilePositions(),mobileZh,'Narrow layouts do not shift controls on locale change');
  assert.ok(await cropLabelsFit(),'Narrow English Crop toolbar wraps labels without horizontal overflow');
- await click('#cropWipeToggle');assert.ok(await cropLabelsFit(),'Narrow Crop wipe keeps its label and does not overflow');
+ await click('#cropWipeToggle');
+ assert.ok(await cropLabelsFit(),'Narrow Crop wipe keeps its label and does not overflow: '+JSON.stringify(await js(`(()=>{
+  const b=document.getElementById('tools'),rect=e=>{const r=e.getBoundingClientRect();return [r.left,r.right,r.top,r.bottom]};
+  return [b.clientWidth,b.scrollWidth,rect(b),[...b.querySelectorAll('button,select,label')].filter(e=>e.offsetWidth).map(e=>[e.id||e.textContent,rect(e),e.querySelector('span')?rect(e.querySelector('span')):null])];
+ })()`)));
  await click('#cropWipeToggle');await changeLocale('zh-CN');
  assert.ok(await cropLabelsFit(),'Narrow Chinese Crop toolbar keeps the visible labels');
  await changeLocale('zh-CN');await click('[data-mode=stack]');

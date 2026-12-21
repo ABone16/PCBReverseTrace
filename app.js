@@ -416,8 +416,8 @@ function cropWipeControls(l){
  for(const x of peers){const opt=el('option',x.name);opt.value=x.id;select.append(opt)}
  if(peer)select.value=peer.id;
  select.onchange=()=>{cropWipe.peer=select.value;draw()};
- if(!peer)select.classList.add('inactive');
- return editGroup('crop-wipe-controls',toggle,select)
+ select.hidden=!peer;
+ return {toggle,select,peer}
 }
 function controls(){
  const box=$('tools'),rail=$('toolRail'),l=current(),m=s.mode;box.replaceChildren();box.classList.toggle('edit-options',m==='edit');rail.replaceChildren();rail.hidden=!l||m==='stack';rail.setAttribute('aria-label',T('edit.tools'));if(!l)return;
@@ -426,8 +426,9 @@ function controls(){
   const transformActions=editGroup('transform-actions',
    localizedEditButton('close','edit.cancel',()=>finishTransform(false),{id:'cancelTransform'}),
    localizedEditButton('check','edit.apply',()=>finishTransform(true),{id:'applyTransform',emphasis:'primary'}));
-  if(!transform){transformActions.classList.add('inactive');transformActions.inert=true}
-  box.append(
+  transformActions.hidden=!transform;
+  const wipe=cropWipeControls(l);
+  const actions=editGroup('edit-main-actions',
    editGroup('edit-history-actions',
     localizedEditButton('undo','pen.undo',()=>undo(),{id:'undo',disabled:!!transform||head===0}),
     localizedEditButton('redo','pen.redo',()=>undo(true),{id:'redo',disabled:!!transform||head===timeline.length})),
@@ -439,9 +440,14 @@ function controls(){
    editGroup('edit-mirror-actions',
     localizedEditButton('mirrorHorizontal','edit.mirrorHorizontal',()=>mirrorLayer('horizontal'),{id:'mirrorHorizontal',disabled:!!transform||!l.visible}),
     localizedEditButton('mirrorVertical','edit.mirrorVertical',()=>mirrorLayer('vertical'),{id:'mirrorVertical',disabled:!!transform||!l.visible})),
-   cropWipeControls(l),
-   editGroup('edit-trailing',transformActions,localizedEditButton('export','pen.export',crop,{id:'crop',disabled:!!transform||!l.closed,emphasis:'primary'}))
+   editGroup('edit-trailing',wipe.toggle,localizedEditButton('export','pen.export',crop,{id:'crop',disabled:!!transform||!l.closed,emphasis:'primary'}))
   );
+  const wipeOptions=editGroup('crop-wipe-options',reserveLabel(el('label',T('cropWipe.peer')),'cropWipe.peer'),wipe.select);
+  wipeOptions.querySelector('label').htmlFor=wipe.select.id;
+  wipeOptions.hidden=!wipe.peer;
+  const options=editGroup('edit-context-actions',wipeOptions,transformActions);
+  options.hidden=!wipe.peer&&!transform;
+  box.append(actions,options);
  }else if(m==='align'){
   const peer=ref(),isRef=l===peer;
   rail.append(toolIcon('move',()=>activateMove(),alignPan&&!viaMode&&!transform,{labelKey:'align.panTool'}),

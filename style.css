@@ -69,10 +69,13 @@ button[aria-pressed=true]{background:#214f83;border-color:#6d9ee0;color:#fff}
 /* Keep editor actions together without crowding the mode tabs. */
 #tabs{gap:3px;padding:5px 10px}
 #tabs button{padding:4px 9px;min-height:30px}
-#tools.edit-options{gap:6px 0;padding:6px 8px;min-height:44px}
+#tools.edit-options{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;justify-content:flex-start;gap:4px;padding:6px 8px;min-height:50px;scrollbar-width:thin;scrollbar-gutter:stable}
 .edit-group{display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding:0 6px;min-width:0}
 .edit-group+.edit-group:not(.edit-trailing){border-left:1px solid var(--line)}
-.edit-trailing{margin-left:auto;justify-content:flex-end}
+#tools .edit-main-actions,#tools .edit-context-actions{flex:none;padding:0;gap:5px}
+#tools .edit-main-actions .edit-group{padding:0 5px}
+#tools .edit-main-actions .edit-trailing{margin-left:auto;justify-content:flex-end}
+#tools .edit-context-actions{border-top:1px solid var(--line);padding-top:4px}
 .edit-control{display:inline-flex;align-items:center;gap:5px;padding:4px 7px;min-height:30px;font-size:12px;white-space:nowrap}
 .edit-control svg{width:15px;height:15px;flex:none;pointer-events:none}
 .edit-options kbd{font:10px ui-monospace,monospace;color:var(--muted);background:#232323;border:1px solid #515151;border-radius:3px;padding:2px 4px;white-space:nowrap}
@@ -83,7 +86,7 @@ button[aria-pressed=true]{background:#214f83;border-color:#6d9ee0;color:#fff}
 #historyPanel .history-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #historyPanel li svg{width:14px;height:14px;flex:none;opacity:.9}
 #historyBody #events{padding-left:0;list-style:none}
-@media(max-width:760px){.edit-trailing{margin-left:0;justify-content:flex-start}#tools.edit-options{gap:4px 0}.edit-options kbd{display:none}}
+@media(max-width:760px){.edit-options kbd{display:none}}
 
 /* Header controls stay available even when the session sidebar is hidden. */
 body.sidebar-collapsed{grid-template-columns:minmax(0,1fr)}
@@ -143,18 +146,11 @@ body.sidebar-collapsed>main{grid-column:1}
 #tabs button{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;white-space:nowrap;padding:5px 4px}
 #tabs button svg{width:17px;height:17px;flex:none}
 #tools.edit-options .transform-actions{padding:0;border:0}
-#tools.edit-options .transform-actions.inactive{visibility:hidden}
-#tools.edit-options{min-height:50px}
 .work{container:workbench / inline-size}
-#tools.edit-options #mask{min-inline-size:132px}
 /* Crop labels stay visible; wrap button groups before truncating names. */
 #tools.edit-options .edit-control{flex:none}
-@container workbench (max-width:1270px){
- #tools.edit-options>.edit-group{padding-inline:4px}
-}
 @container workbench (max-width:650px){
- #tools.edit-options{justify-content:flex-start;gap:4px 0}
- #tools.edit-options .edit-trailing{margin-left:0;justify-content:flex-start}
+ #tools .edit-main-actions .edit-trailing{margin-left:0;justify-content:flex-start}
  #tools.edit-options #cropWipePeer{width:100px}
 }
 @media(max-width:600px){
@@ -173,10 +169,8 @@ body.sidebar-collapsed>main{grid-column:1}
 @media(max-width:600px){.workbench-header .header-actions .file-actions button{padding-inline:5px;gap:4px}}
 .workbench-header #status{position:absolute;right:12px;top:100%;z-index:5;max-width:min(420px,90vw);padding:5px 9px;background:#202020;border:1px solid #50606a;border-radius:0 0 4px 4px;pointer-events:none;line-height:1.4}
 .workbench-header #status:empty{display:none}
-#tools .crop-wipe-controls{flex-wrap:nowrap}
 #tools>span:only-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #cropWipePeer{width:126px;min-height:30px;padding:3px 5px;text-overflow:ellipsis}
-#cropWipePeer.inactive{visibility:hidden}
 @media(max-width:600px){.workbench-header .header-actions{gap:6px}.file-actions{gap:3px;padding-left:6px}}
 
 /* Match the visible browser area; scroll panels instead of the whole page. */
