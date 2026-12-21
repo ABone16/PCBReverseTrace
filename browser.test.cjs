@@ -282,9 +282,10 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  const emptyScrollbar=await js('(()=>{const e=document.getElementById("sessions");return e.scrollHeight<=e.clientHeight})()');
  assert.ok(emptyScrollbar,'A short session list does not overflow');
  const savedEntries=await js('entries');
- await js('entries=Array.from({length:16},(_,i)=>({id:"synthetic-"+i,name:"Test session "+i,layers:2,updated:Date.now()}));sidebar();document.getElementById("sessions").scrollTop=24;sidebar()');
+ await js('entries=Array.from({length:32},(_,i)=>({id:"synthetic-"+i,name:"Test session "+i,layers:2,updated:Date.now()}));sidebar();document.getElementById("sessions").scrollTop=24;sidebar()');
  try{
   assert.ok(await js('(()=>{const list=document.getElementById("sessions");return list.scrollHeight>list.clientHeight&&list.scrollTop===24&&getComputedStyle(list,"::-webkit-scrollbar").width==="11px"})()'),'Long session list scrolls independently and keeps its position');
+  assert.ok(await js('(()=>{const a=document.getElementById("sidebar"),n=document.getElementById("sessions");return Math.abs(a.getBoundingClientRect().bottom-n.getBoundingClientRect().bottom-parseFloat(getComputedStyle(a).paddingBottom))<1})()'),'Scroll track fills the sidebar down to its normal bottom padding');
   const [x,y,w,h]=await pos('#sessions'),bx=x+w-5;
   for(const [direction,by] of [['down',y+h-5],['up',y+5]]){
    const previous=await js('document.getElementById("sessions").scrollTop');
