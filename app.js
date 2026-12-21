@@ -173,9 +173,10 @@ function svgIcon(kind){
  for(const [tag,attrs] of ICONS[kind]){const shape=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(typeof attrs==='string'?{d:attrs}:attrs))shape.setAttribute(k,v);svg.append(shape)}
  return svg
 }
+const TOOL_KEYS={move:'M',pen:'P',lasso:'L',marquee:'R',transform:'T',via:'V'};
 function toolIcon(name,fn,pressed){
  const label=T({move:'edit.move',pen:'edit.pen',lasso:'edit.lasso',marquee:'edit.marquee',transform:'edit.transform',via:'via.add'}[name]),b=button('',fn,{id:'tool-'+name,title:label,pressed});
- b.className='tool-icon';b.setAttribute('aria-label',label);if(name==='transform')b.setAttribute('aria-keyshortcuts','T');
+ b.className='tool-icon';b.setAttribute('aria-label',label);b.setAttribute('aria-keyshortcuts',TOOL_KEYS[name]);
  b.append(svgIcon(name));return b
 }
 function historyIcon(key){
@@ -264,11 +265,12 @@ function controls(){
   box.append(slider(T('stack.spacing'),.15,1.1,.01,s.spacing,v=>{s.spacing=v;touched();draw()}),button(T('stack.reset'),()=>{s.orbit=[-.16,.33];resetView() }));
  }
  if(m==='overlay'||m==='wipe')box.append(button(T('layer.move'),()=>{s.tool=s.tool==='move'?'':'move';viaMode=false;touched();controls();draw()},{pressed:s.tool==='move'&&!viaMode,disabled:l===ref()}));
- if(m!=='stack')rail.append(toolIcon('via',()=>{
-  if(gesture)return;
-  if(transform)finishTransform(true,false);
-  viaMode=!viaMode;paintUI();$('tool-via')?.focus({preventScroll:true})
- },viaMode));
+ if(m!=='stack')rail.append(toolIcon('via',()=>{setViaTool(!viaMode);$('tool-via')?.focus({preventScroll:true})},viaMode));
+}
+function setViaTool(enabled=true){
+ if(!current()||s.mode==='stack'||gesture||viaMode===enabled)return;
+ if(transform)finishTransform(true,false);
+ viaMode=enabled;paintUI();
 }
 function compareLayers(){return [s.layers.find(l=>l.id===s.compare[0])||ref(),s.layers.find(l=>l.id===s.compare[1])||s.layers.find(l=>l!==ref())||ref()]}
 function toggleVia(v){if(picked.has(v.id))picked.delete(v.id);else picked.add(v.id);drawVias();draw()}
@@ -744,7 +746,11 @@ document.addEventListener('keydown',e=>{
  if(e.target.closest?.('input,select,textarea,[contenteditable=true]'))return;
  if(mod&&(key==='z'||key==='y')){e.preventDefault();undo(key==='y'||e.shiftKey);return}
  if(!mod&&!e.altKey&&key==='t'&&current()){e.preventDefault();startTransform();return}
- if(key==='escape'&&viaMode&&!gesture){viaMode=false;paintUI();return}
+ if(key==='escape'&&viaMode&&!gesture){setViaTool(false);return}
+ if(!mod&&!e.altKey&&key===TOOL_KEYS.via.toLowerCase()&&current()&&s.mode!=='stack'){e.preventDefault();setViaTool();return}
+ if(!mod&&!e.altKey&&key===TOOL_KEYS.move.toLowerCase()&&current()&&['overlay','wipe'].includes(s.mode)){
+  e.preventDefault();viaMode=false;if(current()!==ref()){s.tool='move';touched()}controls();draw();return
+ }
  if(s.mode!=='edit')return;
  if(transform&&!mod&&!e.altKey&&['arrowleft','arrowright','arrowup','arrowdown'].includes(key)){
   e.preventDefault();
@@ -759,7 +765,7 @@ document.addEventListener('keydown',e=>{
  if(key==='enter'&&e.target.closest?.('button')&&!transform)return;
  if(key==='enter'){e.preventDefault();if(transform)finishTransform(true);else if(selection())selectionMask();else closePath();return}
  if(mod&&key==='d'&&selection()){e.preventDefault();deselect();return}
- if(!mod&&!e.altKey&&['v','p','m','l'].includes(key)){e.preventDefault();setTool({v:'move',p:'pen',m:'marquee',l:'lasso'}[key])}
+ if(!mod&&!e.altKey){const tool=['move','pen','marquee','lasso'].find(name=>TOOL_KEYS[name].toLowerCase()===key);if(tool){e.preventDefault();setTool(tool)}}
 });
 const hp=$('historyPanel'), hb=$('historyBar'), bodyHistory=$('historyBody'), fold=$('collapseHistory');
 fold.onclick=()=>{bodyHistory.hidden=!bodyHistory.hidden;fold.setAttribute('aria-expanded',!bodyHistory.hidden);fold.textContent=bodyHistory.hidden?'+':'−'};

@@ -196,7 +196,10 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  assert.deepEqual(await markerPixel(210,130),[255,170,0]);
  await key('z','KeyZ',90,2);await key('z','KeyZ',90,2);
  assert.deepEqual(await js('current().matrix.slice()'),mat);
- await focus();await key('v','KeyV',86);assert.ok(await js('editTool==="move"'));
+ await focus();await key('v','KeyV',86);assert.ok(await js('viaMode&&document.querySelector("#tool-via").getAttribute("aria-pressed")==="true"'));
+ await key('v','KeyV',86);assert.ok(await js('viaMode'),'Pressing the tool shortcut twice keeps it selected');
+ await key('m','KeyM',77);assert.ok(await js('editTool==="move"&&!viaMode'));
+ assert.deepEqual(await js('["move","via","marquee"].map(tool=>document.getElementById("tool-"+tool).getAttribute("aria-keyshortcuts"))'),['M','V','R']);
  let movePoint=await srcPoint(120,80);await down(movePoint);movePoint={x:movePoint.x+27,y:movePoint.y+13};
  await move(movePoint);await up(movePoint);
  assert.ok(await js('current().matrix[4]>0&&current().matrix[5]>0&&!current().nodes.length'));
@@ -223,7 +226,7 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  assert.deepEqual(await js('current().matrix.slice()'),mat);
  await key('t','KeyT',84);await key('ArrowDown','ArrowDown',40);
  const keyDraft=await js('transform.matrix.slice()');
- await key('m','KeyM',77);
+ await key('r','KeyR',82);
  assert.ok(await js('!transform&&editTool==="marquee"'));
  assert.deepEqual(await js('current().matrix.slice()'),keyDraft);
  await key('z','KeyZ',90,2);assert.deepEqual(await js('current().matrix.slice()'),mat);
@@ -396,7 +399,8 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await click('#applyAlign');assert.ok(await js('current().registered && Math.abs(current().matrix[4]+8)<1 && Math.abs(current().matrix[5]+6)<1'));
  await click('[data-mode=wipe]'); const ids=await js('s.layers.map(l=>l.id)');
  await value('#tools label:first-child select',ids[1]);await value('#tools label:nth-child(2) select',ids[0]);assert.deepEqual(await js('compareLayers().map(l=>l.id)'),ids.reverse());
- await click('#tool-via');await at(55,55,'R');assert.equal(await js('s.vias.length'),1);
+ await focus();await key('v','KeyV',86);assert.ok(await js('viaMode'));
+ await at(55,55,'R');assert.equal(await js('s.vias.length'),1);
  await click('[data-mode=overlay]');await click('#tool-via');await at(92,49,'R');assert.equal(await js('s.vias.length'),2);
  await click('[data-mode=align]');await click('#tool-via');await at(85,68,'R');assert.equal(await js('s.vias.length'),3);
  await click('[data-mode=stack]');assert.equal(await js('s.mode'),'stack');
