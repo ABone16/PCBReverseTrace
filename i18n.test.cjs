@@ -24,6 +24,7 @@ test('all static, dynamic and accessible labels have complete parallel catalogs'
 });
 
 test('locale selection, counts and text-only parameters',()=>{
+  I.setLocale('zh-CN');
   const seen=[],off=I.onChange(l=>seen.push(l));
   I.setLocale('en');
   A.equal(I.count('photos',1),'1 photo');
@@ -34,7 +35,18 @@ test('locale selection, counts and text-only parameters',()=>{
   A.equal(I.count('photos',2),'2 张照片');
   A.deepEqual(seen,['en','zh-CN']);
   off();
-  A.equal(I.normalize('en-US'),'en');A.equal(I.normalize('xx'),'zh-CN');
+  A.equal(I.normalize('en-US'),'en');A.equal(I.normalize('xx'),'en');
+});
+
+test('initial language uses a saved choice or only the browser primary language',()=>{
+  const load=(navigator,saved,denied=false)=>{const context={navigator,localStorage:{getItem(){if(denied)throw new Error('blocked');return saved}}};vm.runInNewContext(read('i18n.js'),context);return context.I18n.locale};
+  for(const tag of ['zh-CN','zh-TW','zh-Hant-HK','cmn','yue'])A.equal(load({languages:[tag,'en-US']}),'zh-CN');
+  A.equal(load({languages:['ja-JP','zh-CN'],language:'zh-CN'}),'en');
+  A.equal(load({languages:[],language:'zh-SG'},null,true),'zh-CN');
+  A.equal(load(undefined),'en');
+  A.equal(load({language:'zh-CN'},'en'),'en');
+  A.equal(load({language:'en-US'},'zh-CN'),'zh-CN');
+  A.equal(load({language:'de-DE'},'invalid'),'en');
 });
 
 test('portable history has a Chinese fallback and translates known legacy records',()=>{

@@ -38,7 +38,14 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  console.log('Edge debugger connected'); await c('Page.enable');await c('Runtime.enable');await c('DOM.enable');await c('Network.enable');
  await c('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
  await c('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
- await c('Page.navigate',{url});await until("typeof Store!=='undefined'&&typeof I18n!=='undefined'&&document.readyState!=='loading'&&document.querySelector('#welcome')&&!document.querySelector('#welcome').hidden");
+ const setPrimaryLanguage=tag=>c('Page.addScriptToEvaluateOnNewDocument',{source:'Object.defineProperties(navigator,{language:{value:'+JSON.stringify(tag)+'},languages:{value:['+JSON.stringify(tag)+',"zh-CN"]}})'});
+ const initial=await setPrimaryLanguage('ja-JP');
+ await c('Page.navigate',{url});
+ await until('typeof I18n!=="undefined"&&I18n.locale==="en"&&document.querySelector("#language").value==="zh-CN"');
+ assert.equal(await js('localStorage.getItem("rt-locale")'),null,'Automatic detection must not store a manual override');
+ await c('Page.removeScriptToEvaluateOnNewDocument',{identifier:initial.identifier});
+ await setPrimaryLanguage('zh-TW');
+ await c('Page.reload');await until("typeof Store!=='undefined'&&typeof I18n!=='undefined'&&I18n.locale==='zh-CN'&&document.readyState!=='loading'&&document.querySelector('#welcome')&&!document.querySelector('#welcome').hidden");
  await until('Array.from(document.images).filter(img=>img.getAttribute("src")==="product-icon.svg"&&img.complete&&img.naturalWidth===1024).length===2');
  assert.equal(await js('document.querySelector("link[rel=icon]").getAttribute("href")'),'product-icon.svg?v=3');
  const icon=await fetch(url+'product-icon.svg?v=3');

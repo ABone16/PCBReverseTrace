@@ -3,7 +3,7 @@
   'use strict';
   const DEFAULT='zh-CN', KEY='rt-locale';
   const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
-  const normalize=value=>typeof value==='string'&&/^en(?:-|$)/i.test(value)?'en':DEFAULT;
+  const normalize=value=>typeof value==='string'&&/^(?:zh|cmn|yue)(?:-|$)/i.test(value.trim())?'zh-CN':'en';
   const local={
     "zh-CN":{
   "cropWipe.toggle": "卷帘对比",
@@ -410,8 +410,12 @@
   };
   const ext=root.RT_STATIC_MESSAGES||{};
   const catalog=Object.freeze(Object.fromEntries(Object.keys(local).map(lang=>[lang,Object.freeze({...ext[lang],...local[lang]})])));
-  const get=()=>{try{return root.localStorage?.getItem(KEY)}catch{return null}};
-  let language=normalize(get());
+  function preferredLocale(){
+    try{const saved=root.localStorage?.getItem(KEY);if(saved==='zh-CN'||saved==='en')return saved}catch{}
+    const browser=root.navigator;
+    return normalize(browser?.languages?.[0]||browser?.language);
+  }
+  let language=preferredLocale();
   const has=(key,lang=language)=>own(catalog[normalize(lang)],key);
   function text(key,vars={},lang=language){
     const primary=catalog[normalize(lang)],base=catalog[DEFAULT];
@@ -485,6 +489,6 @@
     root.document.addEventListener('click',e=>{
       const button=e.target.closest?.('button[data-i18n-toggle]');if(button)setLocale(button.value);
     });
-    root.addEventListener('storage',e=>{if(e.key===KEY||e.key===null)setLocale(get(),false)});
+    root.addEventListener('storage',e=>{if(e.key===KEY||e.key===null)setLocale(preferredLocale(),false)});
   }
 })(globalThis);
