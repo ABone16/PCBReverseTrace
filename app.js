@@ -265,7 +265,7 @@ function controls(){
     editButton('mask',T('edit.mask'),selectionMask,{id:'selectionMask',disabled:!!transform||!selection(l)}),
     editButton('marquee',T('edit.none'),deselect,{id:'deselect',disabled:!!transform||!selection(l)}),
     editButton('mask',mask?T('pen.showAnchors'):T('pen.previewMask'),()=>{mask=!mask;if(!mask)editTool='pen';l.previewMask=mask;touched();draw();controls()},{id:'mask',pressed:mask,disabled:!!transform||!l.closed}),
-    editButton('delete',T('pen.clear'),()=>{record(l,'event.cleared');l.nodes=[];l.closed=false;mask=false;l.previewMask=false;touched('event.cleared');paintUI()},{disabled:!!transform||!l.nodes.length})),
+    editButton('delete',T('pen.clear'),()=>{record(l,'event.cleared');l.nodes=[];l.closed=false;mask=false;l.previewMask=false;touched('event.cleared');paintUI()},{id:'clearCrop',disabled:!!transform||!l.nodes.length})),
    editGroup('edit-mirror-actions',
     editButton('mirrorHorizontal',T('edit.mirrorHorizontal'),()=>mirrorLayer('horizontal'),{id:'mirrorHorizontal',disabled:!!transform||!l.visible}),
     editButton('mirrorVertical',T('edit.mirrorVertical'),()=>mirrorLayer('vertical'),{id:'mirrorVertical',disabled:!!transform||!l.visible})),

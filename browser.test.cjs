@@ -412,6 +412,15 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await changeLocale('zh-CN');
  assert.match(await copy('#hint'),/\p{Script=Han}/u);
  await at(42,30);await until('current().closed&&mask&&editTool==="move"');
+ await changeLocale('en');
+ assert.equal(await copy('#mask'),'Show anchors');
+ assert.ok(await js('(()=>{const tools=document.getElementById("tools"),r=Array.from(tools.querySelectorAll(".edit-control:not(.transform-actions .edit-control)"),e=>e.getBoundingClientRect());const text=document.querySelector("#mask span");return r.every(b=>b.top===r[0].top)&&text.scrollWidth<=Math.ceil(text.clientWidth)})()'),'Desktop English Crop actions must share one row, with an uncut Show anchors label');
+ const enCropPos=await pos('#crop');
+ await click('#cropWipeToggle');assert.deepEqual(await pos('#crop'),enCropPos);
+ await click('#cropWipeToggle');
+ await click('#tool-transform');assert.deepEqual(await pos('#crop'),enCropPos);
+ await click('#cancelTransform');
+ await changeLocale('zh-CN');
  assert.match(await copy('#hint'),/拖动当前图层/);
  await click('#tool-marquee');assert.match(await copy('#hint'),/矩形选区/);
  await click('#tool-lasso');assert.match(await copy('#hint'),/闭合套索/);
@@ -541,6 +550,9 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await until('window.innerWidth===390');assert.equal(await js('document.documentElement.scrollWidth'),390);
  assert.ok(await fitsWindow(),'The mobile workspace stays within the viewport while side panels scroll');
+ await click('[data-mode=edit]');await changeLocale('en');
+ assert.ok(await js('(()=>{const tools=document.getElementById("tools"),crop=document.getElementById("crop");return tools.scrollWidth<=tools.clientWidth&&crop.getBoundingClientRect().width>=30&&crop.getAttribute("aria-label")==="Export cropped PNG"})()'),'Narrow Crop keeps a usable, named export control without horizontal scrolling');
+ await changeLocale('zh-CN');await click('[data-mode=stack]');
  assert.ok(await js('getComputedStyle(document.querySelector("#inspector")).overflowY==="auto"'));
  await dividerKey('ArrowDown');assert.ok(await js('document.querySelector("#inspector").hidden'));
  assert.equal(await js('document.documentElement.scrollWidth'),390);
