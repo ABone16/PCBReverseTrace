@@ -46,6 +46,8 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  assert.match(icon.headers.get('content-type'),/^image\/svg\+xml/);
  assert.deepEqual(Buffer.from(await icon.arrayBuffer()),await readFile('product-icon.svg'));
  assert.equal(await js('Store.list().then(x=>x.length)'),0);
+ assert.ok(await js('(()=>{const a=document.getElementById("restore"),b=document.getElementById("export");return a.nextElementSibling===b&&a.parentElement.matches(".project-actions")&&!a.disabled&&b.disabled&&a.querySelector("svg")&&b.querySelector("svg")})()'),'Import and export must be adjacent and import works in the empty workspace');
+ assert.ok(await js('["new","start","add","deleteSession","fit","in","out","collapseHistory"].every(id=>document.querySelector("#"+id+" svg"))'));
  const remote=await js('(()=>{const a=document.querySelector("#githubLink");return [a.href,a.target,a.rel,!!a.firstElementChild]})()');
  assert.deepEqual(remote,['https://github.com/ABone16/PCBReverseTrace','_blank','noopener noreferrer',true]);
  assert.ok(await js('(()=>{const h=document.querySelector(".workbench-header"),r=h.getBoundingClientRect(),t=document.querySelector("#sidebarToggle").getBoundingClientRect();return h.parentElement===document.body&&Math.abs(r.width-innerWidth)<1&&r.top===0&&t.left<12})()'));
@@ -497,6 +499,8 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
 
  await changeLocale('en');
  assert.equal(await js('document.documentElement.scrollWidth'),390);
+ assert.match(await copy('#restore'),/Import project/i);
+ assert.ok(await js('(()=>{const a=document.querySelector("#restore").getBoundingClientRect(),b=document.querySelector("#export").getBoundingClientRect();return a.top===b.top&&a.right<=b.left&&b.right<=innerWidth})()'),'Project actions stay together on narrow English layouts');
  assert.match(await copy('[data-mode=stack]'),/3D|stack/i);
  await changeLocale('zh-CN');
  if(process.env.RT_AGENT_ARCHIVE){

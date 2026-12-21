@@ -154,6 +154,10 @@ body.sidebar-collapsed>main{grid-column:1}
 .file-actions{display:flex;gap:4px;align-items:center;border-left:1px solid #494949;padding-left:9px}
 .file-actions button{display:inline-flex;gap:5px;align-items:center;white-space:nowrap}
 .file-actions svg{width:15px;height:15px;flex:none}
+.project-actions{display:inline-flex;gap:inherit;align-items:center}
+:is(#new,#start,#add,#deleteSession,#fit,#in,#out,#collapseHistory){display:inline-flex;align-items:center;justify-content:center;gap:5px}
+:is(#new,#start,#add,#deleteSession,#fit,#in,#out,#collapseHistory) svg{flex:none;width:15px;height:15px;pointer-events:none}
+@media(max-width:600px){.workbench-header .header-actions .file-actions button{padding-inline:5px;gap:4px}}
 .workbench-header #status{position:absolute;right:12px;top:100%;z-index:5;max-width:min(420px,90vw);padding:5px 9px;background:#202020;border:1px solid #50606a;border-radius:0 0 4px 4px;pointer-events:none;line-height:1.4}
 .workbench-header #status:empty{display:none}
 #tools .crop-wipe-controls{flex-wrap:nowrap}
