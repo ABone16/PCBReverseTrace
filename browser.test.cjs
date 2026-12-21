@@ -164,8 +164,7 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  assert.deepEqual(await js('s.vias.map(v=>v.label)'),['V001','V002']);
  await at(80,65);assert.ok(await js('s.vias.length===2&&picked.size===1'),'Clicking an existing marker changes selection, not count');
  await click('#via-select-all');assert.equal(await js('picked.size'),2);
- const compact=await js('(()=>{const rows=[...document.querySelectorAll("#vias .via-row")].map(x=>x.getBoundingClientRect());return [rows[0].height,rows[1].top-rows[0].bottom]})()');
- assert.ok(compact[0]>=24&&compact[0]<=26&&compact[1]>=0&&compact[1]<=2,'Desktop via rows must be compact without overlap');
+ assert.ok(await js('(()=>{const [a,b]=Array.from(document.querySelectorAll("#vias .via-row"),e=>e.getBoundingClientRect());return a.top===b.top&&a.right<=b.left})()'),'Via cards should share a row');
  const viaId=await js('s.vias[0].id');
  await click('#via-visible-'+viaId);
  assert.ok(await js('s.vias[0].visible===false&&s.vias[1].visible'));
@@ -425,6 +424,13 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await click('[data-mode=align]');await click('#tool-via');await at(85,68,'R');assert.equal(await js('s.vias.length'),3);
  await click('[data-mode=stack]');assert.equal(await js('s.mode'),'stack');
  assert.ok(await js('!viaMode&&!document.querySelector("#tool-via")&&document.querySelectorAll("#vias .via-row").length===3'));
+ const threeAcross=()=>js('(()=>{const list=document.querySelector(".via-list"),r=Array.from(list.children,e=>e.getBoundingClientRect());return r.length===3&&r.every((b,i)=>b.width>0&&b.top===r[0].top&&(!i||b.left>=r[i-1].right))&&list.scrollWidth<=list.clientWidth})()');
+ assert.ok(await threeAcross(),'Three vias fit on one row at desktop width');
+ const previousInspectorWidth=await js('inspectorWidth');
+ await js('setInspector(false,176)');
+ await until('document.querySelector("#inspector").getBoundingClientRect().width<=177');
+ assert.ok(await threeAcross(),'Three vias still fit with the inspector narrowed');
+ await js('setInspector(false,'+previousInspectorWidth+')');
  await click('#via-select-all');assert.equal(await js('picked.size'),0);
  await click('#via-select-all');assert.equal(await js('picked.size'),3);
  await click('#via-delete-selected');assert.equal(await js('s.vias.length'),0);

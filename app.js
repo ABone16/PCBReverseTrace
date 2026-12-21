@@ -314,7 +314,7 @@ function drawVias(){
  const list=el('div','');list.className='via-list';
  for(const v of all){
   const line=row(
-   button(v.label,()=>toggleVia(v),{id:'via-select-'+v.id,pressed:picked.has(v.id)}),
+   button(v.label,()=>toggleVia(v),{id:'via-select-'+v.id,title:v.label,pressed:picked.has(v.id)}),
    editButton(v.visible===false?'eyeOff':'eye',T(v.visible===false?'via.show':'via.hide'),()=>setViaVisibility([v],v.visible===false),{id:'via-visible-'+v.id,pressed:v.visible!==false}),
    editButton('delete',T('via.delete'),()=>deleteVias([v]),{id:'via-delete-'+v.id})
   );line.classList.add('via-row');list.append(line);

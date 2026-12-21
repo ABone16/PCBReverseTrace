@@ -36,13 +36,15 @@ button[aria-pressed=true]{background:#214f83;border-color:#6d9ee0;color:#fff}
 #vias h2{margin:0;font-size:14px}
 #vias>.row{gap:4px}
 #vias>.row>button{min-height:26px;padding:3px 6px;font-size:12px}
-.via-list{display:grid;gap:2px;max-height:18rem;overflow:auto;overscroll-behavior:contain;padding:1px 2px 1px 1px}
-#vias .via-row{display:grid;grid-template-columns:minmax(0,1fr) 24px 24px;gap:3px;align-items:stretch}
-#vias .via-row>button{min-height:24px;padding:2px 5px;font-size:12px;line-height:1}
-#vias .via-row>button:first-child{text-align:left;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#vias .via-row .edit-control{min-width:0;justify-content:center;padding:0}
+.via-list{container:via-grid / inline-size;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;max-height:18rem;overflow:auto;overscroll-behavior:contain;padding:1px 2px 1px 1px}
+#vias .via-row{display:grid;min-width:0;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;align-items:stretch}
+#vias .via-row>button{min-width:0;min-height:22px;padding:2px 3px;font-size:11px;line-height:1}
+#vias .via-row>button:first-child{grid-column:1/-1;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vias .via-row .edit-control{justify-content:center;padding:0}
+#vias .via-row .edit-control svg{width:13px;height:13px}
 #vias .via-row button:focus-visible{outline-offset:-2px}
-@media(pointer:coarse){#vias .via-row{grid-template-columns:minmax(0,1fr) 32px 32px}#vias .via-row>button,#vias>.row>button{min-height:32px}}
+@container via-grid (min-width:246px){#vias .via-row{grid-template-columns:minmax(0,1fr) 20px 20px}#vias .via-row>button:first-child{grid-column:auto}}
+@media(pointer:coarse){#vias .via-row>button,#vias>.row>button{min-height:30px}}
 .via-row .edit-control span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #toolRail .tool-icon:hover:not(:disabled){background:#4a4a4a}
 #toolRail .tool-icon[aria-pressed=true]{background:#525252;border-color:#89b3ec}
