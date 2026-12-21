@@ -274,7 +274,7 @@ body.sidebar-collapsed>main{grid-column:1}
 /* Scroll the session list itself and reserve a slim, unobtrusive gutter. */
 .workbench-shell #sidebar{overflow:hidden}
 .workbench-shell #sidebar>*:not(#sessions){flex-shrink:0}
-.workbench-shell #sessions{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;scrollbar-gutter:stable;overscroll-behavior:contain;--scroll-track:#202020;--scroll-thumb:#3e3e3e;--scroll-hover:#626262;--scroll-arrow:#545454}
+.workbench-shell #sessions{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;scrollbar-gutter:stable;overscroll-behavior:contain;--scroll-track:#191919;--scroll-thumb:#686868;--scroll-hover:#898989;--scroll-arrow:#747474}
 #sessions::-webkit-scrollbar{width:11px;height:10px}
 #sessions::-webkit-scrollbar-track{background:var(--scroll-track);border-radius:10px}
 #sessions::-webkit-scrollbar-thumb{background:var(--scroll-thumb);background-clip:padding-box;border:1px solid transparent;border-radius:10px;min-height:24px}
@@ -312,12 +312,12 @@ button.danger-button,#deleteSessionDialog .danger-button{background:#6d292d;bord
 #deleteSessionName{font-weight:600;overflow-wrap:anywhere}
 #deleteSessionDescription{line-height:1.55;color:var(--muted)}
 .dialog-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:18px}
-@media(prefers-reduced-motion:no-preference){
- .theme-motion :is(.workbench-shell,header,#sidebar,#inspector,#sidebarDivider,#inspectorDivider,#tabs,#tools,.dock,#stage,#toolRail,#historyPanel,#historyBar,button,select,input,#deleteSessionDialog){transition:background-color .22s ease,color .22s ease,border-color .22s ease,box-shadow .22s ease}
- .theme-motion #themeToggle svg{animation:theme-icon-in .24s ease both}
- @keyframes theme-icon-in{from{opacity:0;transform:rotate(-24deg) scale(.78)}to{opacity:1;transform:none}}
+/* Crossfade complete frames, not each text/background color separately. */
+::view-transition-group(root){animation-duration:160ms;animation-timing-function:ease-in-out}
+.workbench-shell.sidebar-slide-out>#sidebar[hidden]{display:flex!important;pointer-events:none}
+@media(min-width:761px){
+ .workbench-shell #sessions{max-block-size:31rem}
 }
-
 .workbench-shell{line-height:1.4}
 .workbench-shell :is(button,select,input){line-height:1.35}
 #inspector .section-label,#inspector>label{line-height:20px}

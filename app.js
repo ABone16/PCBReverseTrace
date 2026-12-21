@@ -951,6 +951,8 @@ document.addEventListener('pointermove',e=>{
 for(const t of ['pointerup','pointercancel'])document.addEventListener(t,e=>{if(historyDrag?.id===e.pointerId)historyDrag=null});
 window.addEventListener('blur',()=>{historyDrag=null});
 const themeStorage='rt-theme',themeToggle=$('themeToggle');
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+let themeTransition=null;
 function themeText(){
  const light=document.documentElement.dataset.theme==='light';
  themeToggle.replaceChildren(svgIcon(light?'moon':'sun'));
@@ -958,20 +960,28 @@ function themeText(){
  themeToggle.title=label;themeToggle.setAttribute('aria-label',label);
 }
 function setTheme(theme,remember=false){
- if(remember)document.documentElement.classList.add('theme-motion');
  document.documentElement.dataset.theme=theme==='light'?'light':'dark';
  if(remember){try{localStorage.setItem(themeStorage,document.documentElement.dataset.theme)}catch{}}
  themeText();draw();
 }
 let savedTheme;try{savedTheme=localStorage.getItem(themeStorage)}catch{}
 setTheme(savedTheme);
-themeToggle.onclick=()=>setTheme(document.documentElement.dataset.theme==='light'?'dark':'light',true);
+themeToggle.onclick=()=>{
+ const next=document.documentElement.dataset.theme==='light'?'dark':'light';
+ if(reduceMotion.matches||!document.startViewTransition){setTheme(next,true);return}
+ if(themeTransition){themeTransition.skipTransition();return}
+ // Swap matching colors in one paint, then dissolve the two complete views.
+ const transition=document.startViewTransition(()=>setTheme(next,true));
+ themeTransition=transition;
+ transition.ready.catch(()=>{});
+ transition.finished.catch(()=>{}).finally(()=>{if(themeTransition===transition)themeTransition=null});
+};
 
 const sidebarStorage='rt-sidebar-collapsed',sidebarSizeStorage='rt-sidebar-width';
 const sidebarPane=$('sidebar'),sidebarGrip=$('sidebarDivider'),sidebarToggle=$('sidebarToggle');
 const sidebarCompact=matchMedia('(max-width:760px)'),sidebarSmall=matchMedia('(max-width:1020px)');
 const minSidebar=160,maxSidebar=420;
-let sidebarWidth=0,sidebarDrag=null;
+let sidebarWidth=0,sidebarDrag=null,sidebarMotion=null;
 const defaultSidebar=()=>sidebarSmall.matches?170:245;
 const sidebarLimit=()=>Math.max(minSidebar,Math.min(maxSidebar,Math.floor(document.body.clientWidth*.42)));
 function sidebarText(){
@@ -986,13 +996,35 @@ function sidebarText(){
  sidebarGrip.setAttribute('aria-valuemax',String(compact?100:sidebarLimit()));
  sidebarGrip.setAttribute('aria-valuenow',String(collapsed?0:compact?100:Math.round(sidebarPane.getBoundingClientRect().width)));
 }
+function stopSidebarMotion(){
+ if(!sidebarMotion)return;
+ const motion=sidebarMotion;sidebarMotion=null;
+ motion.grid.cancel();motion.pane.cancel();document.body.classList.remove('sidebar-slide-out');
+}
 function setSidebar(collapsed,width=sidebarWidth,remember=false){
+ const body=document.body,compact=sidebarCompact.matches;
+ const animate=remember&&collapsed!==sidebarPane.hidden&&!reduceMotion.matches;
+ const dimension=compact?'gridTemplateRows':'gridTemplateColumns';
+ const from=animate?getComputedStyle(body)[dimension]:null;
+ const opacity=animate?Number(getComputedStyle(sidebarPane).opacity):0;
+ const wasHidden=sidebarPane.hidden;
+ stopSidebarMotion();
  sidebarWidth=Number.isFinite(width)&&width>0?clamp(width,minSidebar,maxSidebar):0;
- sidebarPane.hidden=collapsed;
- document.body.classList.toggle('sidebar-collapsed',collapsed);
- if(sidebarWidth)document.body.style.setProperty('--sidebar-px',sidebarWidth+'px');
- else document.body.style.removeProperty('--sidebar-px');
+ sidebarPane.hidden=collapsed;sidebarPane.inert=collapsed;
+ body.classList.toggle('sidebar-collapsed',collapsed);
+ if(sidebarWidth)body.style.setProperty('--sidebar-px',sidebarWidth+'px');
+ else body.style.removeProperty('--sidebar-px');
  sidebarText();
+ if(animate){
+  const to=getComputedStyle(body)[dimension],timing={duration:190,easing:'cubic-bezier(.22,.72,.26,1)'};
+  if(from!==to){
+   if(collapsed)body.classList.add('sidebar-slide-out');
+   const grid=body.animate([{[dimension]:from},{[dimension]:to}],timing);
+   const pane=sidebarPane.animate([{opacity:wasHidden?0:opacity},{opacity:collapsed?0:1}],timing);
+   const motion={grid,pane};sidebarMotion=motion;
+   grid.onfinish=()=>{if(sidebarMotion===motion){stopSidebarMotion();sidebarText()}};
+  }
+ }
  if(remember){try{localStorage.setItem(sidebarStorage,collapsed?'1':'0');localStorage.setItem(sidebarSizeStorage,String(sidebarWidth))}catch{}}
 }
 let sidebarCollapsed=false;
@@ -1001,6 +1033,7 @@ setSidebar(sidebarCollapsed);
 sidebarToggle.onclick=()=>setSidebar(!sidebarPane.hidden,sidebarWidth,true);
 sidebarGrip.addEventListener('pointerdown',e=>{
  if(e.button!==0||sidebarDrag)return;
+ stopSidebarMotion();
  sidebarDrag={id:e.pointerId,x:e.clientX,y:e.clientY,compact:sidebarCompact.matches,
   start:sidebarPane.hidden?0:sidebarPane.getBoundingClientRect().width,hidden:sidebarPane.hidden,width:sidebarWidth,moved:false};
  sidebarGrip.focus({preventScroll:true});document.body.classList.add('resizing-sidebar');e.preventDefault();
@@ -1037,7 +1070,7 @@ sidebarGrip.addEventListener('keydown',e=>{
  else if(e.key===open)setSidebar(false,hidden||compact?sidebarWidth:Math.min(sidebarLimit(),width+24),true);
  else if(!hidden)setSidebar(width<=minSidebar+1,width<=minSidebar+1?sidebarWidth:Math.max(minSidebar,width-24),true);
 });
-window.addEventListener('resize',sidebarText);
+window.addEventListener('resize',()=>{stopSidebarMotion();sidebarText()});
 
 const inspectorStorage='rt-inspector-collapsed', inspectorSizeStorage='rt-inspector-width';
 const inspector=$('inspector'),divider=$('inspectorDivider'),workspace=$('workspace');

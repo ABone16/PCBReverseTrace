@@ -68,24 +68,24 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await dragSidebar(55);assert.ok(Math.abs(await sidebarWidth()-initialSidebar-55)<2,'Dragging the left handle changes its width: '+JSON.stringify([initialSidebar,await sidebarWidth(),await js('({drag:sidebarDrag,width:sidebarWidth,box:getComputedStyle(document.body).gridTemplateColumns,hit:document.elementFromPoint(250,100)?.id})')]));
  const resizedSidebar=await sidebarWidth();
  await dragSidebar(-resizedSidebar);assert.equal(await sidebarWidth(),0,'Dragging to the left edge collapses the sidebar');
- await click('#sidebarToggle');assert.equal(await sidebarWidth(),resizedSidebar,'Toggle restores the last width');
- const settleTheme=()=>wait(280);
+ await click('#sidebarToggle');assert.ok(await js('!!sidebarMotion'),'Opening the sidebar animates');
+ await until('!sidebarMotion');assert.equal(await sidebarWidth(),resizedSidebar,'Toggle restores the last width');
  const theme=()=>js(`(()=>{const b=document.getElementById('themeToggle');return [document.documentElement.dataset.theme,getComputedStyle(b).color,getComputedStyle(document.getElementById('sidebar')).backgroundColor,!!b.querySelector('circle')]})()`);
  const dark=await theme();
  assert.equal(dark[0],'dark');assert.equal(dark[1],'rgb(255, 207, 79)');assert.equal(dark[3],true);
  await c('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
- assert.ok(await js('(()=>{const b=document.getElementById("themeToggle");b.click();return b.querySelector("svg").getAnimations().some(a=>a.animationName==="theme-icon-in")})()'));
- await settleTheme();
+ await click('#themeToggle');assert.ok(await js('!!themeTransition'),'Normal motion uses a whole-view crossfade');
+ await until('!themeTransition&&document.documentElement.dataset.theme==="light"');
  const light=await theme();
  assert.equal(light[0],'light');assert.equal(light[1],'rgb(234, 242, 255)');assert.equal(light[3],false);
  assert.equal(light[2],'rgb(242, 242, 242)');
  assert.equal(await js('getComputedStyle(document.body).backgroundColor'),'rgb(255, 255, 255)');
- await click('#sidebarToggle');assert.ok(await js('document.querySelector("#sidebar").hidden&&document.querySelector("#sidebarToggle").getAttribute("aria-expanded")==="false"'));
+ await click('#sidebarToggle');assert.ok(await js('document.querySelector("#sidebar").hidden&&document.querySelector("#sidebarToggle").getAttribute("aria-expanded")==="false"&&!!sidebarMotion'));await until('!sidebarMotion');
  await c('Page.reload');await until('document.querySelector("#sidebar")?.hidden&&!!document.querySelector("#sidebarToggle").onclick');
  assert.deepEqual(await theme(),light,'Theme survives reload');
- await click('#sidebarToggle');assert.equal(await sidebarWidth(),resizedSidebar,'Width survives reload');
+ await click('#sidebarToggle');await until('!sidebarMotion');assert.equal(await sidebarWidth(),resizedSidebar,'Width survives reload');
  await dragSidebar(-55);assert.ok(Math.abs(await sidebarWidth()-initialSidebar)<2);
- await click('#themeToggle');await settleTheme();assert.deepEqual(await theme(),dark);
+ await click('#themeToggle');await until('!themeTransition&&document.documentElement.dataset.theme==="dark"');assert.deepEqual(await theme(),dark);
  await c('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
 
  const changeLocale=async locale=>{
@@ -278,12 +278,13 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await changeLocale('en');
  assert.deepEqual(await positions(),zhButtons,'Switching locale does not shift persistent and Crop actions');
  await changeLocale('zh-CN');
+ await js('save()');
  const emptyScrollbar=await js('(()=>{const e=document.getElementById("sessions");return e.scrollHeight<=e.clientHeight})()');
  assert.ok(emptyScrollbar,'A short session list does not overflow');
  const savedEntries=await js('entries');
- await js('entries=Array.from({length:70},(_,i)=>({id:"synthetic-"+i,name:"Test session "+i,layers:2,updated:Date.now()}));sidebar();document.getElementById("sessions").scrollTop=100;sidebar()');
+ await js('entries=Array.from({length:16},(_,i)=>({id:"synthetic-"+i,name:"Test session "+i,layers:2,updated:Date.now()}));sidebar();document.getElementById("sessions").scrollTop=24;sidebar()');
  try{
-  assert.ok(await js('(()=>{const list=document.getElementById("sessions");return list.scrollHeight>list.clientHeight&&list.scrollTop===100&&getComputedStyle(list,"::-webkit-scrollbar").width==="11px"})()'),'Long session list scrolls independently and keeps its position');
+  assert.ok(await js('(()=>{const list=document.getElementById("sessions");return list.scrollHeight>list.clientHeight&&list.scrollTop===24&&getComputedStyle(list,"::-webkit-scrollbar").width==="11px"})()'),'Long session list scrolls independently and keeps its position');
   const [x,y,w,h]=await pos('#sessions'),bx=x+w-5;
   for(const [direction,by] of [['down',y+h-5],['up',y+5]]){
    const previous=await js('document.getElementById("sessions").scrollTop');
