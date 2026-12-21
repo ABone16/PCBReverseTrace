@@ -528,8 +528,12 @@ function grid(){
  for(let x=.5;x<W;x+=24){ctx.moveTo(x,0);ctx.lineTo(x,H)}
  for(let y=.5;y<H;y+=24){ctx.moveTo(0,y);ctx.lineTo(W,y)}ctx.stroke();
 }
-function viaMark(v,p,normal='#69dfd0'){
- const yes=picked.has(v.id);ctx.strokeStyle=yes?'#ffd175':normal;ctx.lineWidth=yes?2:1.2;ctx.beginPath();ctx.arc(p.x,p.y,yes?5:3,0,2*Math.PI);ctx.stroke();if(yes)annotate(v.label,p);
+function viaMark(v,p,anchor=false){
+ const yes=picked.has(v.id);
+ ctx.strokeStyle=anchor?(v.visible===false?'#aeb9c8':'#a4f3e4'):yes?'#ffd175':'#69dfd0';
+ if(anchor&&yes&&v.visible!==false)ctx.strokeStyle='#ffd175';
+ ctx.lineWidth=anchor||yes?1.8:1.2;ctx.beginPath();ctx.arc(p.x,p.y,anchor?4.5:yes?5:3,0,2*Math.PI);ctx.stroke();
+ if(anchor&&v.visible===false)dot(p,'#aeb9c8',1.4);
 }
 function viaProjections(l,R){
  if(s.mode==='align'){
@@ -537,6 +541,36 @@ function viaProjections(l,R){
   catch{return [null,viewport(R,W/2,0,W/2,H)]}
  }
  return [viewport(R)]
+}
+function stackFrames(R){
+ // The first frame is the uppermost visible board in the current projection.
+ return s.layers.map((l,i)=>({l,base:stackBase(R,s.layers.length,i)})).filter(a=>a.l.visible).sort((a,b)=>a.base[5]-b.base[5]);
+}
+function viaCanvasHit(p,l,R,frames=null){
+ if(!p||!l||!R||!s.vias.length)return null;
+ let best=null;
+ const offer=(via,q,anchor,radius)=>{
+  const d=Math.hypot(p.x-q.x,p.y-q.y);
+  if(d<=radius&&(!best||d<best.d))best={via,p:q,anchor,d};
+ };
+ if(s.mode==='stack'){
+  frames??=stackFrames(R);
+  if(!frames.length)return null;
+  const upper=frames[0].base,bottom=frames.at(-1).base;
+  for(const v of s.vias)offer(v,Geo.map(upper,v),true,8);
+  if(best)return best;
+  for(const v of s.vias)if(v.visible!==false){
+   const a=Geo.map(upper,v),b=Geo.map(bottom,v);
+   offer(v,{x:a.x,y:clamp(p.y,a.y,b.y)},false,6);
+  }
+ }else{
+  const i=s.mode==='align'&&p.x>=W/2?1:0, view=viaProjections(l,R)[i];
+  if(view)for(const v of s.vias)if(v.visible!==false){
+   const q=Geo.map(view,v);
+   if(s.mode!=='align'||(q.x>=i*W/2&&q.x<(i+1)*W/2&&q.y>=28))offer(v,q,false,8);
+  }
+ }
+ return best;
 }
 function drawFlatVias(v){if(v)for(const k of s.vias)if(k.visible!==false)viaMark(k,Geo.map(v,k))}
 function flatViaClick(p,l,R){
@@ -584,7 +618,9 @@ function draw(){
  const l=current(),R=ref(),m=s.mode;paintPivotBubble(m);if(!l||!R){$('hint').textContent=T('hint.import');return}
  const cropPeer=m==='edit'?cropWipeLayer(l):null, cropSplit=W*cropWipe.split;
  const overCropDivider=cropPeer&&(gesture?gesture.type==='cropWipe':hitsCropDivider(cursor,l));
- C.style.cursor=overCropDivider?'ew-resize':transform&&m==='edit'?transformCursor(cursor,l):viaMode?'crosshair':m==='edit'&&l.visible&&editTool==='move'?'move':m==='edit'&&l.visible&&(editTool!=='pen'||!mask)||m==='align'?'crosshair':m==='stack'?'grab':s.tool==='move'?'move':'default';
+ const frames=m==='stack'?stackFrames(R):null;
+ const hover=!gesture&&!overCropDivider?viaCanvasHit(cursor,l,R,frames):null;
+ C.style.cursor=overCropDivider?'ew-resize':m==='stack'&&hover?'pointer':transform&&m==='edit'?transformCursor(cursor,l):viaMode?'crosshair':m==='edit'&&l.visible&&editTool==='move'?'move':m==='edit'&&l.visible&&(editTool!=='pen'||!mask)||m==='align'?'crosshair':m==='stack'?'grab':s.tool==='move'?'move':'default';
  if(m==='edit'){
   const base=viewport(R),v=editView(l);
   if(cropPeer){
@@ -626,13 +662,19 @@ function draw(){
   for(let i=0;i<2;i++){ctx.save();rect(i*W/2,28,W/2,H-28);drawFlatVias(projections[i]);ctx.restore()}
   $('hint').textContent=viaMode?T('hint.vias'):l===R?T('hint.alignChoose'):half?T('hint.alignMatch'):T('hint.alignPoints');
  }else if(m==='stack'){
-  const v=s.layers.map((l,i)=>({l,base:stackBase(R,s.layers.length,i)})).filter(a=>a.l.visible);
-  for(const a of Geo.stackOrder(v,s.orbit[1]))photo(a.l,trans(a.base,a.l.matrix),true,a.l.opacity*.85);
-  for(const k of s.vias.filter(v=>v.visible!==false)){
-   const points=v.map(a=>Geo.map(a.base,k)), yes=picked.has(k.id);
-   ctx.strokeStyle=yes?'#ffd175':'#7dcfc695';ctx.lineWidth=yes?2:1;ctx.setLineDash([4,5]);
-   if(points.length>1)line(points[0],points.at(-1));ctx.setLineDash([]);
-   points.forEach(p=>viaMark(k,p));
+  // Preserve the established back-to-front layer paint order.
+  const paintOrder=frames.slice().sort((a,b)=>s.layers.indexOf(a.l)-s.layers.indexOf(b.l));
+  for(const a of Geo.stackOrder(paintOrder,s.orbit[1]))photo(a.l,trans(a.base,a.l.matrix),true,a.l.opacity*.85);
+  if(frames.length){
+   for(const k of s.vias)if(k.visible!==false){
+    const points=frames.map(a=>Geo.map(a.base,k)),yes=picked.has(k.id);
+    if(points.length>1){
+     ctx.strokeStyle=yes?'#ffd175':'#7dcfc695';ctx.lineWidth=yes?2:1;ctx.setLineDash([4,5]);
+     line(points[0],points.at(-1));ctx.setLineDash([]);
+     points.slice(1).forEach(p=>viaMark(k,p));
+    }
+   }
+   for(const k of s.vias)viaMark(k,Geo.map(frames[0].base,k),true);
   }
   $('hint').textContent=T('hint.stack');
  }else{
@@ -645,6 +687,7 @@ function draw(){
   drawFlatVias(v);
   $('hint').textContent=viaMode?T('hint.vias'):s.tool==='move'&&l!==R?T('hint.move'):m==='wipe'?T('hint.wipe'):T('hint.overlay');
  }
+ if(hover)annotate(hover.via.label,hover.p);
 }
 function point(e){const r=C.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
 const near=(a,b,d=10)=>Math.hypot(a.x-b.x,a.y-b.y)<=d;
@@ -686,7 +729,13 @@ C.addEventListener('pointerdown',e=>{
   else if(half&&p.x>=W/2&&pairs.length<64){const q=onPhoto(viewport(R,W/2,0,W/2,H),p,R);if(q){pairs.push({a:half,b:q});half=null;l.control=structuredClone(pairs);touched()}}
   paintUI();return;
  }else if(m==='stack'){
-  for(const k of s.vias){if(k.visible===false)continue;const points=s.layers.map((l,i)=>({l,p:Geo.map(stackBase(R,s.layers.length,i),k)})).filter(o=>o.l.visible);if(!points.length)continue;const a=points[0].p,b=points.at(-1).p,yy=clamp(p.y,Math.min(a.y,b.y),Math.max(a.y,b.y));if(near(p,{x:a.x,y:yy},6)){picked.has(k.id)?picked.delete(k.id):picked.add(k.id);drawVias();draw();return}}
+  const hit=viaCanvasHit(p,l,R);
+  if(hit){
+   e.preventDefault();C.focus({preventScroll:true});
+   if(hit.anchor)setViaVisibility([hit.via],hit.via.visible===false);
+   else toggleVia(hit.via);
+   return
+  }
   gesture={type:'orbit',p,data:[...s.orbit]};
  }else if(m==='overlay'||m==='wipe'){
   const v=viewport(R);
@@ -697,7 +746,13 @@ C.addEventListener('pointerdown',e=>{
 });
 document.addEventListener('pointermove',e=>{
  if(!gesture&&e.target!==C)return;
- const p=point(e);cursor=p;const g=gesture;if(!g){if(s?.mode==='edit'&&(!mask||transform||cropWipe.enabled))draw();return}if(g.pointer!==e.pointerId)return;
+ const p=point(e),previous=cursor;cursor=p;const g=gesture;
+ if(!g){
+  if(s&&(s.mode==='edit'&&(!mask||transform||cropWipe.enabled)||s.vias.length&&
+    (viaCanvasHit(p,current(),ref())||viaCanvasHit(previous,current(),ref()))))draw();
+  return
+ }
+ if(g.pointer!==e.pointerId)return;
  const dx=p.x-g.p.x,dy=p.y-g.p.y;
  if(g.type==='transform'){updateTransform(g,p)}
  else if(g.type==='select'){
