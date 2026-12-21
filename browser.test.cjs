@@ -523,9 +523,13 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  assert.deepEqual(await js('landmarks(current())'),pendingPair);
  await focus();await key('a','KeyA',65);
  assert.ok(await js('!alignPan&&document.querySelector("#tool-align").getAttribute("aria-pressed")==="true"'));
- await value('#alignSlot','0');await at(68,55,'R');await at(118,84,'L');await value('#alignSlot','1');await at(110,78,'R');
- assert.ok(await js('document.getElementById("applyAlign").disabled'),'Two point pairs cannot align a layer');
- await at(72,105,'L');await value('#alignSlot','2');await at(64,99,'R');
+ await at(118,84,'L');await at(72,105,'L');
+ assert.deepEqual(await js('[slotFor(current()),slotFor(ref()),landmarks(current()).filter(Boolean).length]'),[3,0,3]);
+ await at(68,55,'R');assert.deepEqual(await js('[slotFor(current()),slotFor(ref()),landmarks(ref()).filter(Boolean).length]'),[3,1,1]);
+ await at(110,78,'R');
+ assert.ok(await js('document.getElementById("applyAlign").disabled'),'Two shared points still cannot align a layer');
+ await at(64,99,'R');
+ assert.deepEqual(await js('[slotFor(current()),slotFor(ref()),landmarks(ref()).filter(Boolean).length]'),[3,3,3]);
  await click('#applyAlign');assert.ok(await js('current().registered && Math.abs(current().matrix[4]+8)<1 && Math.abs(current().matrix[5]+6)<1'));
  const solvedPlacement=await js('current().matrix.slice()');
  await click('#tool-transform');assert.ok(await js('s.mode==="align"&&!!transform'));

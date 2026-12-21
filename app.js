@@ -4,7 +4,8 @@ const $=id=>document.getElementById(id), C=$('canvas'), ctx=C.getContext('2d'), 
 const images=new Map(), selections=new Map(), transformDrafts=new Map(), persisted=new Map(), clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 let dragId=null, editTool='pen', transform=null, timeline=[], head=0;
 const LANDMARK_LIMIT=64;
-let alignSlot=0,alignCrop=false;
+const alignSlots=new Map();
+let alignSlot=0,alignSlotLayerId=null,alignCrop=false;
 let cropWipe={enabled:false,peer:null,split:.5};
 let s=null, entries=[], mask=false, viaMode=false, alignPan=false, gesture=null, pending=null, cursor=null, busy=false, pairs=[], picked=new Set(), q=Promise.resolve(), pendingSave, epoch=0;
 function el(tag,txt,action){const e=document.createElement(tag);e.textContent=txt;if(action)e.onclick=action;return e}
@@ -33,7 +34,7 @@ function save(){clearTimeout(pendingSave);pendingSave=null;if(!s)return q;if(per
 }
 function sidebar(){const list=$('sessions'),top=list.scrollTop,left=list.scrollLeft;list.replaceChildren(...entries.map(x=>{const b=button('',()=>act(()=>open(x.id)),{pressed:s?.id===x.id});b.className='session';b.title=displayName(x);b.append(el('strong',displayName(x)),el('small',I18n.count('photos',x.layers)+' · '+I18n.date(x.updated,{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})));return b}));list.scrollTop=top;list.scrollLeft=left}
 async function act(fn){if(busy)return;busy=true;try{await fn()}catch(e){fail(e)}finally{busy=false}}
-async function mount(data){parkTransform();s=data;epoch++;cropWipe={enabled:false,peer:null,split:.5};notice=null;paintStatus();transform=null;timeline=[];head=0;selections.clear();images.clear();pending=null;cursor=null;gesture=null;pairs=[];alignSlot=0;alignCrop=false;picked.clear();mask=false;viaMode=false;alignPan=false;editTool='pen';
+async function mount(data){parkTransform();s=data;epoch++;cropWipe={enabled:false,peer:null,split:.5};notice=null;paintStatus();transform=null;timeline=[];head=0;selections.clear();images.clear();pending=null;cursor=null;gesture=null;pairs=[];alignSlots.clear();alignSlot=0;alignSlotLayerId=null;alignCrop=false;picked.clear();mask=false;viaMode=false;alignPan=false;editTool='pen';
  if(s){s.zoom=clamp(s.zoom||1,.25,12);s.pan=Array.isArray(s.pan)&&s.pan.length===2&&s.pan.every(Number.isFinite)?s.pan.map(x=>clamp(x,-1e6,1e6)):[0,0];s.mode=MODES.includes(s.mode)?s.mode:'edit';s.wipe=Number.isFinite(s.wipe)?s.wipe:.5;s.spacing=Number.isFinite(s.spacing)?s.spacing:.55;s.orbit=Array.isArray(s.orbit)&&s.orbit.length===2&&s.orbit.every(Number.isFinite)?s.orbit.map(Geo.wrapAngle):[-.16,.33];
  s.vias=Array.isArray(s.vias)?s.vias.filter(v=>v&&typeof v.id==='string'&&typeof v.label==='string'&&Number.isFinite(v.x)&&Number.isFinite(v.y)).slice(0,500):[];
  s.lastVia=Math.max(Number.isInteger(s.lastVia)&&s.lastVia>=0?s.lastVia:0,...s.vias.map(v=>/^V\d{1,8}$/.test(v.label)?+v.label.slice(1):0));
@@ -64,12 +65,18 @@ function landmarks(l){return l?.alignPoints||[]}
 function sharedPairs(l=current(),r=ref()){
  return !l||l===r?[]:landmarks(l).flatMap((p,i)=>p&&landmarks(r)[i]?[{a:p,b:landmarks(r)[i]}]:[]);
 }
+function slotFor(l){
+ if(!l)return 0;
+ const last=alignSlots.get(l.id);
+ return last??Array.from({length:LANDMARK_LIMIT},(_,i)=>i).find(i=>!landmarks(l)[i])??0;
+}
+function slotLayer(){
+ return [current(),ref()].find(l=>l?.id===alignSlotLayerId)||current();
+}
 function loadPairs(resetSlot=true){
  pairs=sharedPairs();
- if(resetSlot){
-  const list=landmarks(current()),i=Array.from({length:LANDMARK_LIMIT},(_,n)=>n).find(n=>!list[n]);
-  alignSlot=i??0;
- }
+ const l=resetSlot?current():slotLayer();
+ alignSlotLayerId=l?.id??null;alignSlot=slotFor(l);
 }
 function seedLegacyPoints(){
  if(!s?.layers.length||s.layers.some(l=>Array.isArray(l.alignPoints)))return;
@@ -90,7 +97,11 @@ function seedLegacyPoints(){
  }
  if(r.length)root.alignPoints=r;
 }
-function selectedSlot(index){alignSlot=clamp(index,0,LANDMARK_LIMIT-1);controls();draw()}
+function selectedSlot(index){
+ const l=slotLayer();if(!l)return;
+ alignSlot=clamp(index,0,LANDMARK_LIMIT-1);alignSlotLayerId=l.id;alignSlots.set(l.id,alignSlot);
+ controls();draw();
+}
 function assignPoint(list,i,p){
  while(list.length<=i)list.push(null);list[i]=p;
  while(list.length&&list.at(-1)===null)list.pop();
@@ -103,14 +114,14 @@ function markLandmark(p){
  if(!p||!current()||s.mode!=='align'||transform||alignCrop||viaMode||alignPan)return false;
  const main=current(),root=ref(),left=main===root||p.x<W/2,l=left?main:root;
  const q=onPhoto(alignFrame(l,left),p,l);if(!q)return false;
- const vars={n:alignSlot+1};record(l,'event.alignPoint',vars);
- l.alignPoints=landmarks(l).slice();assignPoint(l.alignPoints,alignSlot,q);
- const i=Array.from({length:LANDMARK_LIMIT},(_,n)=>(alignSlot+1+n)%LANDMARK_LIMIT).find(n=>!landmarks(l)[n]);
- if(i!==undefined)alignSlot=i;
+ const n=slotFor(l),vars={n:n+1};record(l,'event.alignPoint',vars);
+ l.alignPoints=landmarks(l).slice();assignPoint(l.alignPoints,n,q);
+ const i=Array.from({length:LANDMARK_LIMIT},(_,k)=>(n+1+k)%LANDMARK_LIMIT).find(k=>!landmarks(l)[k]);
+ alignSlots.set(l.id,i??n);alignSlotLayerId=l.id;
  loadPairs(false);touched('event.alignPoint',vars);paintUI();return true;
 }
 function removeLandmark(){
- const l=current();if(!landmarks(l)[alignSlot])return;
+ const l=slotLayer();if(!landmarks(l)[alignSlot])return;
  const vars={n:alignSlot+1};
  record(l,'event.alignPointRemoved',vars);l.alignPoints=landmarks(l).slice();assignPoint(l.alignPoints,alignSlot,null);
  loadPairs(false);touched('event.alignPointRemoved',vars);paintUI();
@@ -247,7 +258,7 @@ function autoAlign(){
 function moveLayer(l,d){const i=s.layers.indexOf(l),n=i+d;if(n<0||n>=s.layers.length)return;s.layers.splice(i,1);s.layers.splice(n,0,l);touched('event.layerOrder');paintUI()}
 function removeLayer(l){if(!confirm(T('layer.removeConfirm',{name:l.name})))return;
  const i=s.layers.indexOf(l);if(l===ref()&&s.layers.length>1)changeRef(s.layers.find(x=>x!==l).id);
- s.layers.splice(i,1);
+ s.layers.splice(i,1);alignSlots.delete(l.id);
  if(s.alignLinks)s.alignLinks=s.alignLinks.filter(e=>e.a!==l.id&&e.b!==l.id);
  images.delete(l.id);selections.delete(l.id);timeline=[];head=0;transform=null;if(s.active===l.id)s.active=s.layers[Math.min(i,s.layers.length-1)]?.id||null;if(!s.layers.length){s.reference=null;s.vias=[]}s.compare=s.compare.map(id=>id===l.id?null:id);loadPairs();touched('event.layerRemoved',{name:l.name});paintUI()
 }
@@ -424,7 +435,7 @@ function controls(){
    for(let i=0;i<LANDMARK_LIMIT;i++){const opt=el('option',String(i+1));opt.value=String(i);number.append(opt)}
    number.value=String(alignSlot);number.onchange=()=>{selectedSlot(+number.value);C.focus({preventScroll:true})};
    label.append(reserveLabel(el('span',T('align.pointNumber')),'align.pointNumber'),number);
-   box.append(label,localizedEditButton('delete','align.removePoint',removeLandmark,{id:'removeAlignPoint',disabled:!landmarks(l)[alignSlot]}));
+   box.append(label,localizedEditButton('delete','align.removePoint',removeLandmark,{id:'removeAlignPoint',disabled:!landmarks(slotLayer())[alignSlot]}));
    if(!isRef)box.append(localizedEditButton('reference','align.auto',autoAlign,{id:'autoAlign',disabled:!images.has(l.id)||!images.has(peer.id)}),
     localizedEditButton('check','align.apply',alignApply,{id:'applyAlign',disabled:pairs.length<3,emphasis:'primary'}));
   }
@@ -857,7 +868,7 @@ function draw(){
   if(!alignCrop&&!transform){
    const paintPoints=(layer,v,x,w)=>{
     ctx.save();rect(x,28,w,H-28);
-    landmarks(layer).forEach((p,i)=>{if(!p)return;const q=Geo.map(v,p);dot(q,i===alignSlot?'#ffe19b':'#67ffcb',i===alignSlot?5:3);annotate(String(i+1),q)});
+    landmarks(layer).forEach((p,i)=>{if(!p)return;const q=Geo.map(v,p),selected=layer.id===alignSlotLayerId&&i===alignSlot;dot(q,selected?'#ffe19b':'#67ffcb',selected?5:3);annotate(String(i+1),q)});
     ctx.restore();
    };
    paintPoints(l,a,0,left);if(!single)paintPoints(root,b,W/2,W/2);
