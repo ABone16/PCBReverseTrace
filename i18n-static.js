@@ -65,7 +65,7 @@ const RT_STATIC_MESSAGES = {
     "workbench.activity": "Session activity",
     "common.language": "Language",
     "workbench.title": "PCB ReverseTrace Next",
-    "workbench.brand": "PCB reverse-engineering workbench",
+    "workbench.brand": "PCB reverse-engineering",
     "workbench.new": "New session",
     "workbench.history": "Session history",
     "workbench.restore": "Import project",
