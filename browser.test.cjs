@@ -59,9 +59,29 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  assert.deepEqual(remote,['https://github.com/ABone16/PCBReverseTrace','_blank','noopener noreferrer',true]);
  assert.ok(await js('(()=>{const h=document.querySelector(".workbench-header"),r=h.getBoundingClientRect(),t=document.querySelector("#sidebarToggle").getBoundingClientRect();return h.parentElement===document.body&&Math.abs(r.width-innerWidth)<1&&r.top===0&&t.left<12})()'));
 
+ const sidebarWidth=()=>js('document.getElementById("sidebar").getBoundingClientRect().width');
+ const dragSidebar=async dx=>{
+  const pt=await js('(()=>{const r=document.getElementById("sidebarDivider").getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()');
+  const end={x:Math.max(2,pt.x+dx),y:pt.y};await down(pt);await move(end);await up(end);
+ };
+ const initialSidebar=await sidebarWidth();
+ await dragSidebar(55);assert.ok(Math.abs(await sidebarWidth()-initialSidebar-55)<2,'Dragging the left handle changes its width: '+JSON.stringify([initialSidebar,await sidebarWidth(),await js('({drag:sidebarDrag,width:sidebarWidth,box:getComputedStyle(document.body).gridTemplateColumns,hit:document.elementFromPoint(250,100)?.id})')]));
+ const resizedSidebar=await sidebarWidth();
+ await dragSidebar(-resizedSidebar);assert.equal(await sidebarWidth(),0,'Dragging to the left edge collapses the sidebar');
+ await click('#sidebarToggle');assert.equal(await sidebarWidth(),resizedSidebar,'Toggle restores the last width');
+ const theme=()=>js(`(()=>{const b=document.getElementById('themeToggle');return [document.documentElement.dataset.theme,getComputedStyle(b).color,getComputedStyle(document.getElementById('sidebar')).backgroundColor,!!b.querySelector('circle')]})()`);
+ const dark=await theme();
+ assert.equal(dark[0],'dark');assert.equal(dark[1],'rgb(255, 207, 79)');assert.equal(dark[3],true);
+ await click('#themeToggle');
+ const light=await theme();
+ assert.equal(light[0],'light');assert.equal(light[1],'rgb(234, 242, 255)');assert.equal(light[3],false);
+ assert.notEqual(light[2],dark[2]);
  await click('#sidebarToggle');assert.ok(await js('document.querySelector("#sidebar").hidden&&document.querySelector("#sidebarToggle").getAttribute("aria-expanded")==="false"'));
  await c('Page.reload');await until('document.querySelector("#sidebar")?.hidden&&!!document.querySelector("#sidebarToggle").onclick');
- await click('#sidebarToggle');assert.ok(await js('!document.querySelector("#sidebar").hidden'));
+ assert.deepEqual(await theme(),light,'Theme survives reload');
+ await click('#sidebarToggle');assert.equal(await sidebarWidth(),resizedSidebar,'Width survives reload');
+ await dragSidebar(-55);assert.ok(Math.abs(await sidebarWidth()-initialSidebar)<2);
+ await click('#themeToggle');assert.deepEqual(await theme(),dark);
 
  const changeLocale=async locale=>{
   if(await js('document.documentElement.lang')!==locale)await click('#language');
@@ -96,6 +116,12 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await click(layerToggle);assert.ok(await js('s.layers[0].visible'));
  const centerPixel=()=>js('Array.from(ctx.getImageData(Math.floor(C.width/2),Math.floor(C.height/2),1,1).data).slice(0,3)');
  assert.deepEqual(await centerPixel(),[34,136,85]);
+ await click('#themeToggle');
+ assert.equal(await js('getComputedStyle(document.getElementById("stage")).backgroundColor'),'rgb(237, 241, 246)');
+ assert.deepEqual(await centerPixel(),[34,136,85],'Theme must not tint the loaded source photo');
+ assert.ok(await js('["pen","lasso","transform"].every(tool=>document.querySelector("#tool-"+tool+" svg path"))'));
+ await click('#themeToggle');
+
  await click('#layers .layer:nth-child(2) .layer-name');assert.deepEqual(await centerPixel(),[102,85,136]);
  await value('#layerTools input[type=range]','0.5','input');
  const blended=await centerPixel();assert.ok(blended.every((v,i)=>Math.abs(v-[68,111,111][i])<=1),blended);
@@ -579,6 +605,9 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await until('window.innerWidth===390');assert.equal(await js('document.documentElement.scrollWidth'),390);
  assert.ok(await fitsWindow(),'The mobile workspace stays within the viewport while side panels scroll');
+ assert.ok(await js('document.getElementById("sidebarDivider").getAttribute("aria-orientation")==="horizontal"'));
+ await click('#themeToggle');assert.ok(await fitsWindow(),'Light theme fits the mobile viewport');
+ await click('#themeToggle');
  await click('[data-mode=edit]');await changeLocale('en');
  assert.ok(await cropLabelsFit(),'Narrow English Crop toolbar wraps labels without horizontal overflow');
  await click('#cropWipeToggle');assert.ok(await cropLabelsFit(),'Narrow Crop wipe keeps its label and does not overflow');

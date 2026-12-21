@@ -204,3 +204,61 @@ body.sidebar-collapsed>main{grid-column:1}
  .workbench-shell #inspector{flex:0 1 auto;max-height:min(34%,16rem)}
  .workbench-shell #inspectorDivider{flex:none}
 }
+
+/* The left gutter remains reachable when the session list is collapsed. */
+.workbench-shell{--sidebar-default:245px;grid-template-columns:min(var(--sidebar-px,var(--sidebar-default)),42vw) 12px minmax(0,1fr)}
+.workbench-shell.sidebar-collapsed{grid-template-columns:0 12px minmax(0,1fr)}
+.workbench-shell>main,.workbench-shell.sidebar-collapsed>main{grid-column:3}
+.workbench-shell>#sidebar{border-right:0}
+#sidebarDivider{grid-row:2;grid-column:2;display:grid;place-items:center;min-width:0;background:#252525;cursor:col-resize;touch-action:none;outline-offset:-2px;z-index:3}
+#sidebarDivider span{width:3px;height:26px;border-radius:4px;background:#777;pointer-events:none}
+#sidebarDivider:hover,#sidebarDivider:focus-visible,.resizing-sidebar #sidebarDivider{background:#355579}
+#sidebarDivider:focus-visible{outline:2px solid #99c9ff}
+.resizing-sidebar{user-select:none;cursor:col-resize}
+#themeToggle{color:#ffcf4f}
+:root[data-theme=light] #themeToggle{color:#eaf2ff;background:#385675;border-color:#385675}
+:root[data-theme=light] #themeToggle:hover{background:#294765;border-color:#284663}
+@media(max-width:1020px){.workbench-shell{--sidebar-default:170px}}
+@media(max-width:760px){
+ .workbench-shell,.workbench-shell.sidebar-collapsed{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 12px minmax(0,1fr)}
+ #sidebarDivider{grid-row:3;grid-column:1;cursor:row-resize}
+ #sidebarDivider span{width:30px;height:3px}
+ .workbench-shell>main,.workbench-shell.sidebar-collapsed>main{grid-row:4;grid-column:1}
+ .resizing-sidebar{cursor:row-resize}
+}
+
+/* Light workspace chrome; source photos and exported colors remain unchanged. */
+:root[data-theme=light]{
+ color-scheme:light;--bg:#f5f7fb;--panel:#eef2f8;--surface:#fff;--line:#c8d2df;
+ --text:#19283b;--muted:#4b5d73;--accent:#1a5da3;--light-chrome:#e6edf6;
+}
+[data-theme=light] button,[data-theme=light] select,[data-theme=light] input:not([type=range]):not([type=checkbox]){background:var(--surface)}
+[data-theme=light] button:hover:not(:disabled){background:#edf4ff;border-color:#608bb8}
+[data-theme=light] button:focus-visible,[data-theme=light] input:focus-visible,[data-theme=light] select:focus-visible,[data-theme=light] summary:focus-visible{outline-color:var(--accent)}
+[data-theme=light] :is(#sidebar,#inspector,header,#historyBar){background:var(--light-chrome);border-color:var(--line)}
+[data-theme=light] .workbench-header .header-icon{background:transparent}
+[data-theme=light] .workbench-header .header-icon:hover{background:#d8e5f4;border-color:#a3b8cf}
+[data-theme=light] .file-actions{border-color:var(--line)}
+[data-theme=light] :is(#new,#start){background:#edf2f9;border-color:#b5c4d6;color:var(--text)}
+[data-theme=light] button[data-i18n-toggle]{background:#205990;border-color:#205990;color:white}
+[data-theme=light] button[data-i18n-toggle]:hover{background:#174875;color:white}
+[data-theme=light] :is(button[aria-pressed=true],#toolRail .tool-icon[aria-pressed=true],#editStates button[aria-current=step]){background:#d8e8ff;color:#163e68;border-color:#90b3de}
+[data-theme=light] #tools .primary{background:#235f9d;color:#fff;border-color:#174b82}
+[data-theme=light] #tools .primary:hover:not(:disabled){background:#174b82}
+[data-theme=light] #stage{background:#edf1f6}
+[data-theme=light] #drop{color:var(--text)}
+[data-theme=light] #toolRail,[data-theme=light] #historyPanel{background:#f8faff;color:var(--text);border-color:#aebfd1;box-shadow:0 5px 14px #1e365b25}
+[data-theme=light] #toolRail .tool-icon:hover:not(:disabled){background:#e4edf8}
+[data-theme=light] #editStates button{border-color:#dce4ee}
+[data-theme=light] #editStates button.future{color:#617389}
+[data-theme=light] #collapseHistory{background:transparent}
+[data-theme=light] :is(ol,summary){color:var(--muted)}
+[data-theme=light] #layers .layer-visibility{background:#f8faff;color:#223752}
+[data-theme=light] #layers .layer-visibility[aria-pressed=false]{color:#63748c}
+[data-theme=light] :is(#sidebarDivider,#inspectorDivider){background:#dfe7f1}
+[data-theme=light] :is(#sidebarDivider,#inspectorDivider) span{background:#71859d}
+[data-theme=light] :is(#sidebarDivider,#inspectorDivider):is(:hover,:focus-visible){background:#c7def9}
+[data-theme=light] .workbench-header #status{background:#f8faff;border-color:#a7bdd3;color:#235b4a}
+[data-theme=light] .workbench-header #status[data-error=true]{color:#9d3f24}
+[data-theme=light] #pivotBubble{background:#fff1d1;color:#644716;border-color:#d3ae62}
+[data-theme=light] #pivotBubble[data-set=true]{background:#dff2e9;color:#215943;border-color:#86b49f}

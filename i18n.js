@@ -10,6 +10,11 @@
   "cropWipe.peer": "右侧对比图层",
   "cropWipe.hint": "当前层在左，「{name}」在右；拖动中线调节。",
 
+  "workbench.sidebarDivider": "调整左侧栏",
+  "workbench.sidebarDrag": "拖动调整左栏宽度，按回车收起或展开",
+  "workbench.sidebarDragVertical": "上下拖动展开或收起会话侧栏",
+  "workbench.themeLight": "切换到亮色主题",
+  "workbench.themeDark": "切换到暗色主题",
   "workbench.inspectorDivider": "调整右侧会话设置",
   "workbench.inspectorDrag": "向左拖展开或加宽，向右拖到边缘收起",
   "workbench.inspectorDragVertical": "向上拖展开，向下拖收起",
@@ -217,6 +222,11 @@
   "cropWipe.peer": "Right comparison layer",
   "cropWipe.hint": "Current layer on the left; {name} on the right. Drag the divider.",
 
+  "workbench.sidebarDivider": "Resize left sidebar",
+  "workbench.sidebarDrag": "Drag to resize the sidebar or press Enter to toggle it",
+  "workbench.sidebarDragVertical": "Drag up or down to toggle the sessions sidebar",
+  "workbench.themeLight": "Switch to light theme",
+  "workbench.themeDark": "Switch to dark theme",
   "workbench.inspectorDivider": "Resize session settings",
   "workbench.inspectorDrag": "Drag left to widen or open; drag right to collapse",
   "workbench.inspectorDragVertical": "Drag up to expand; drag down to collapse",
