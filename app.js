@@ -151,7 +151,8 @@ function drawLayers(){
  const reordered=old.size===s.layers.length&&s.layers.every(l=>old.has(l.id))&&[...old.keys()].some((id,i)=>id!==s.layers[i].id);
  if(reordered&&!matchMedia('(prefers-reduced-motion: reduce)').matches)for(const e of box.children){const d=(old.get(e.dataset.layer)??e.getBoundingClientRect().top)-e.getBoundingClientRect().top;if(Math.abs(d)>1)e.animate([{transform:'translateY('+d+'px)'},{transform:'none'}],{duration:200,easing:'cubic-bezier(.2,.7,.3,1)'})}
  const l=current(),t=$('layerTools');t.replaceChildren();if(!l)return;
- const review=l.agentReview;if(review&&(review.crop==='review'||review.alignment==='review'))t.append(el('small',[review.crop==='review'?T('layer.agentCropReview'):'',review.alignment==='review'?T('layer.agentAlignReview'):''].filter(Boolean).join(' · ')));t.append(el('small',I18n.number(l.width)+' × '+I18n.number(l.height)+' px · '+(l.closed?T('layer.withMask'):T('layer.original'))+' · '+(l===ref()?T('layer.reference'):l.registered?T('layer.aligned'):T('layer.unaligned'))),
+ const review=l.agentReview;if(review&&(review.crop==='review'||review.alignment==='review'))t.append(el('small',[review.crop==='review'?T('layer.agentCropReview'):'',review.alignment==='review'?T('layer.agentAlignReview'):''].filter(Boolean).join(' · ')));
+ t.append(
   row(editButton('reference',T('layer.setReference'),()=>changeRef(l.id),{disabled:l===ref()}),editButton('delete',T('layer.remove'),()=>removeLayer(l))),
   slider(T('layer.opacity'),0,1,.01,l.opacity,v=>{l.opacity=v;touched();draw()}));
  if(l!==ref()&&['overlay','wipe'].includes(s.mode))for(const [k,label] of [[4,T('layer.offsetX')],[5,T('layer.offsetY')]]){
@@ -341,12 +342,14 @@ function drawVias(){
    editButton('delete',T('via.delete'),()=>deleteVias([v]),{id:'via-delete-'+v.id})
   );line.classList.add('via-row');list.append(line);
  }
- box.append(row(
+ const actions=row(
   editButton(selected.length===all.length?'close':'check',T(selected.length===all.length?'via.deselectAll':'via.selectAll'),()=>selectVias(selected.length!==all.length),{id:'via-select-all'}),
   editButton('eye',T('via.show'),()=>setViaVisibility(selected,true),{id:'via-show-selected',title:T('via.showSelected'),disabled:!selected.some(v=>v.visible===false)}),
   editButton('eyeOff',T('via.hide'),()=>setViaVisibility(selected,false),{id:'via-hide-selected',title:T('via.hideSelected'),disabled:!selected.some(v=>v.visible!==false)}),
   editButton('delete',T('via.delete'),()=>deleteVias(selected),{id:'via-delete-selected',title:T('via.deleteSelected'),disabled:!selected.length})
- ),list,el('small',T('via.shortcuts')));
+ );
+ actions.className='via-bulk-actions';
+ box.append(actions,list,el('small',T('via.shortcuts')));
  $('via-select-all').setAttribute('aria-keyshortcuts','Control+A Control+D');
  $('via-delete-selected').setAttribute('aria-keyshortcuts','Delete');
  $('via-show-selected').setAttribute('aria-keyshortcuts','H');

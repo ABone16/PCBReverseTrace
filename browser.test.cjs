@@ -491,11 +491,26 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await click('[data-mode=stack]');assert.equal(await js('s.mode'),'stack');
  assert.ok(await js('!viaMode&&!document.querySelector("#tool-via")&&document.querySelectorAll("#vias .via-row").length===3'));
  const threeAcross=()=>js('(()=>{const list=document.querySelector(".via-list"),r=Array.from(list.children,e=>e.getBoundingClientRect());return r.length===3&&r.every((b,i)=>b.width>0&&b.top===r[0].top&&(!i||b.left>=r[i-1].right))&&list.scrollWidth<=list.clientWidth})()');
+ const bulkLayout=()=>js(`(()=>{
+  const group=document.querySelector('.via-bulk-actions'),outer=group.getBoundingClientRect();
+  const buttons=[...group.children];
+  const fits=buttons.length===4&&buttons.every(button=>{
+   const r=button.getBoundingClientRect(),label=button.querySelector('span').getBoundingClientRect();
+   return r.left>=outer.left-1&&r.right<=outer.right+1&&label.width>1&&label.right<=r.right+1;
+  });
+  return {fits,rows:new Set(buttons.map(button=>button.offsetTop)).size};
+ })()`);
+ assert.deepEqual(await bulkLayout(),{fits:true,rows:1},'Four labeled batch actions fit on one row at default width');
+ assert.equal(await js('document.querySelectorAll("#layerTools > small").length'),0,'Do not show the redundant dimension and mask summary');
  assert.ok(await threeAcross(),'Three vias fit on one row at desktop width');
  const previousInspectorWidth=await js('inspectorWidth');
  await js('setInspector(false,176)');
  await until('document.querySelector("#inspector").getBoundingClientRect().width<=177');
  assert.ok(await threeAcross(),'Three vias still fit with the inspector narrowed');
+ assert.deepEqual(await bulkLayout(),{fits:true,rows:2},'Narrow inspector uses a two-by-two batch layout');
+ await changeLocale('en');
+ assert.deepEqual(await bulkLayout(),{fits:true,rows:2},'English batch labels fit the narrow inspector');
+ await changeLocale('zh-CN');
  await js('setInspector(false,'+previousInspectorWidth+')');
  await click('#via-hide-selected');assert.ok(await js('s.vias.every(v=>!v.visible)'));
  const viaTop=await cvPoint('Geo.map(stackFrames(ref())[0].base,s.vias[0])');
