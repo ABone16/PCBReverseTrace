@@ -47,7 +47,7 @@
   </div>
   <div id="inspectorDivider" role="separator" tabindex="0" aria-controls="inspector" aria-orientation="vertical" aria-label="调整右侧会话设置"><span aria-hidden="true"></span></div>
   <aside id="inspector">
-   <div class="section-label" data-i18n="workbench.settings">会话设置</div><label for="name" data-i18n="workbench.name">会话名称</label><input id="name" maxlength="100"><button id="deleteSession"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16m-13 0 1 13h8l1-13M9 7V4h6v3m-4 3v7m2-7v7"/></svg><span data-i18n="workbench.deleteSession">删除本机会话</span></button>
+   <div class="section-label" data-i18n="workbench.settings">会话设置</div><label for="name" data-i18n="workbench.name">会话名称</label><input id="name" maxlength="100"><button id="deleteSession" class="danger-button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16m-13 0 1 13h8l1-13M9 7V4h6v3m-4 3v7m2-7v7"/></svg><span data-i18n="workbench.deleteSession">删除本机会话</span></button>
    <div class="panel-title"><h2><span data-i18n="workbench.layers">照片图层</span> <small id="count"></small></h2><button id="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 5h18v14H3zM6 15l3-3 3 3m4-6v6m-3-3h6"/></svg><span data-i18n="workbench.add">添加照片</span></button></div>
    <input id="photos" type="file" accept="image/png,image/jpeg,image/webp,image/bmp,image/gif,image/avif" multiple hidden>
    <div id="layers"></div><div id="layerTools"></div>
@@ -55,4 +55,15 @@
   </aside>
  </div>
 </main>
+<dialog id="deleteSessionDialog" aria-labelledby="deleteSessionTitle" aria-describedby="deleteSessionDescription">
+ <form method="dialog">
+  <h2 id="deleteSessionTitle" data-i18n="session.removeTitle">删除会话</h2>
+  <p id="deleteSessionName"></p>
+  <p id="deleteSessionDescription" data-i18n="session.removeConfirm">删除后只能从已导出的工程恢复。磁盘上的原图不会被删除。</p>
+  <div class="dialog-actions">
+   <button id="cancelDeleteSession" value="cancel" autofocus><span data-i18n="edit.cancel">取消</span></button>
+   <button id="confirmDeleteSession" class="danger-button" value="delete"><span data-i18n="session.removeAction">删除会话</span></button>
+  </div>
+ </form>
+</dialog>
 </body></html>

@@ -69,10 +69,13 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  const resizedSidebar=await sidebarWidth();
  await dragSidebar(-resizedSidebar);assert.equal(await sidebarWidth(),0,'Dragging to the left edge collapses the sidebar');
  await click('#sidebarToggle');assert.equal(await sidebarWidth(),resizedSidebar,'Toggle restores the last width');
+ const settleTheme=()=>wait(280);
  const theme=()=>js(`(()=>{const b=document.getElementById('themeToggle');return [document.documentElement.dataset.theme,getComputedStyle(b).color,getComputedStyle(document.getElementById('sidebar')).backgroundColor,!!b.querySelector('circle')]})()`);
  const dark=await theme();
  assert.equal(dark[0],'dark');assert.equal(dark[1],'rgb(255, 207, 79)');assert.equal(dark[3],true);
- await click('#themeToggle');
+ await c('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+ assert.ok(await js('(()=>{const b=document.getElementById("themeToggle");b.click();return b.querySelector("svg").getAnimations().some(a=>a.animationName==="theme-icon-in")})()'));
+ await settleTheme();
  const light=await theme();
  assert.equal(light[0],'light');assert.equal(light[1],'rgb(234, 242, 255)');assert.equal(light[3],false);
  assert.notEqual(light[2],dark[2]);
@@ -81,13 +84,14 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  assert.deepEqual(await theme(),light,'Theme survives reload');
  await click('#sidebarToggle');assert.equal(await sidebarWidth(),resizedSidebar,'Width survives reload');
  await dragSidebar(-55);assert.ok(Math.abs(await sidebarWidth()-initialSidebar)<2);
- await click('#themeToggle');assert.deepEqual(await theme(),dark);
+ await click('#themeToggle');await settleTheme();assert.deepEqual(await theme(),dark);
+ await c('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
 
  const changeLocale=async locale=>{
   if(await js('document.documentElement.lang')!==locale)await click('#language');
   await until('document.documentElement.lang==='+JSON.stringify(locale)+'&&document.querySelector("#language").textContent==='+JSON.stringify(locale==='en'?'简体中文':'English'));
  };
- const copy=sel=>js('document.querySelector('+JSON.stringify(sel)+').textContent.trim()');
+ const copy=sel=>js('document.querySelector('+JSON.stringify(sel)+').innerText.trim()');
  assert.equal(await js('document.documentElement.lang'),'zh-CN');
  assert.deepEqual(await js('(()=>{const b=document.querySelector("#language");return [b.tagName,b.textContent,b.value,b.lang,!!document.querySelector(".language-picker")]})()'),['BUTTON','English','en','en',false]);
  assert.match(await copy('#start'),/\p{Script=Han}/u);
@@ -117,7 +121,7 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  const centerPixel=()=>js('Array.from(ctx.getImageData(Math.floor(C.width/2),Math.floor(C.height/2),1,1).data).slice(0,3)');
  assert.deepEqual(await centerPixel(),[34,136,85]);
  await click('#themeToggle');
- assert.equal(await js('getComputedStyle(document.getElementById("stage")).backgroundColor'),'rgb(237, 241, 246)');
+ assert.equal(await js('getComputedStyle(document.getElementById("stage")).backgroundColor'),'rgb(247, 239, 217)');
  assert.deepEqual(await centerPixel(),[34,136,85],'Theme must not tint the loaded source photo');
  assert.ok(await js('["pen","lasso","transform"].every(tool=>document.querySelector("#tool-"+tool+" svg path"))'));
  await click('#themeToggle');
@@ -267,6 +271,13 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  assert.equal(await copy('[data-mode=edit]'),'裁图');
  assert.ok(await js('[...document.querySelectorAll("#tabs button")].length===5&&[...document.querySelectorAll("#tabs button")].every(b=>b.querySelector("svg"))&&!document.querySelector("#startTransform")'));
  const pos=sel=>js('(()=>{const b=document.querySelector('+JSON.stringify(sel)+').getBoundingClientRect();return [b.x,b.y,b.width,b.height]})()');
+ const stableSelectors=['#sidebarToggle','#new','#themeToggle','#language','#save','#restore','#export','#githubLink','#deleteSession','#add','#undo','#redo','#selectionMask','#deselect','#mask','#clearCrop','#mirrorHorizontal','#mirrorVertical','#cropWipeToggle','#crop','#out','#fit','#in'];
+ const positions=()=>Promise.all(stableSelectors.map(pos));
+ const zhButtons=await positions();
+ await changeLocale('en');
+ assert.deepEqual(await positions(),zhButtons,'Switching locale does not shift persistent and Crop actions');
+ await changeLocale('zh-CN');
+ assert.ok(await js('(()=>{const list=document.getElementById("sessions"),old=entries;try{entries=Array.from({length:70},(_,i)=>({id:"synthetic-"+i,name:"Test session "+i,layers:2,updated:Date.now()}));sidebar();list.scrollTop=100;sidebar();return list.scrollHeight>list.clientHeight&&list.scrollTop===100&&getComputedStyle(list,"::-webkit-scrollbar").width==="10px"}finally{entries=old;sidebar();list.scrollTop=0}})()'),'Long session list scrolls independently and keeps its position');
  const cropButton=await pos('#crop'),saveButton=await pos('#save');
  await js('state(null,{message:"A long temporary status message must not move any controls"})');
  assert.deepEqual(await pos('#save'),saveButton);
@@ -608,7 +619,11 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  assert.ok(await js('document.getElementById("sidebarDivider").getAttribute("aria-orientation")==="horizontal"'));
  await click('#themeToggle');assert.ok(await fitsWindow(),'Light theme fits the mobile viewport');
  await click('#themeToggle');
- await click('[data-mode=edit]');await changeLocale('en');
+ await click('[data-mode=edit]');await changeLocale('zh-CN');
+ const mobileSelectors=['#themeToggle','#language','#save','#restore','#export','#githubLink','#cropWipeToggle','#crop'];
+ const mobilePositions=()=>Promise.all(mobileSelectors.map(pos));
+ const mobileZh=await mobilePositions();
+ await changeLocale('en');assert.deepEqual(await mobilePositions(),mobileZh,'Narrow layouts do not shift controls on locale change');
  assert.ok(await cropLabelsFit(),'Narrow English Crop toolbar wraps labels without horizontal overflow');
  await click('#cropWipeToggle');assert.ok(await cropLabelsFit(),'Narrow Crop wipe keeps its label and does not overflow');
  await click('#cropWipeToggle');await changeLocale('zh-CN');
@@ -635,6 +650,20 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
   assert.ok((await (await fetch(url+'agent-guide.html')).text()).includes('pcb_demo_inputs'));
   console.log('Fresh test profile loaded the CLI review archive, preserved original hashes and visible review state.');
  }
+ await c('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
+ await js('setInspector(false,284)');
+ await click('#new');await until('!busy && s?.layers.length===0');
+ const temporary=await js('s.id');
+ assert.equal(await copy('#status'),'','Successful saves stay silent');
+ await click('#save');await until('!busy');assert.equal(await copy('#status'),'');
+ await click('#deleteSession');await until('document.getElementById("deleteSessionDialog").open');
+ assert.equal(await js('document.activeElement.id'),'cancelDeleteSession');
+ await click('#cancelDeleteSession');await until('!document.getElementById("deleteSessionDialog").open');
+ assert.equal(await js('s.id'),temporary);
+ await click('#deleteSession');await until('document.getElementById("deleteSessionDialog").open');
+ await click('#confirmDeleteSession');
+ await until('!busy&&s?.id!=='+JSON.stringify(temporary)+'&&Store.load('+JSON.stringify(temporary)+').then(x=>!x)');
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  assert.equal(await js('document.querySelector(".guide-link")'),null);
  assert.ok(await js('!document.querySelector("#agentCrop,#agentCropDialog")'));
  await changeLocale('en');
