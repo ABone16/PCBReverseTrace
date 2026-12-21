@@ -274,12 +274,30 @@ body.sidebar-collapsed>main{grid-column:1}
 /* Scroll the session list itself and reserve a slim, unobtrusive gutter. */
 .workbench-shell #sidebar{overflow:hidden}
 .workbench-shell #sidebar>*:not(#sessions){flex-shrink:0}
-.workbench-shell #sessions{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;scrollbar-gutter:stable;overscroll-behavior:contain;--scroll-track:#222;--scroll-thumb:#454545;--scroll-hover:#666}
-#sessions::-webkit-scrollbar{width:10px;height:10px}
+.workbench-shell #sessions{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;scrollbar-gutter:stable;overscroll-behavior:contain;--scroll-track:#202020;--scroll-thumb:#3e3e3e;--scroll-hover:#626262;--scroll-arrow:#545454}
+#sessions::-webkit-scrollbar{width:11px;height:10px}
 #sessions::-webkit-scrollbar-track{background:var(--scroll-track);border-radius:10px}
-#sessions::-webkit-scrollbar-thumb{background:var(--scroll-thumb);background-clip:padding-box;border:2px solid transparent;border-radius:10px}
+#sessions::-webkit-scrollbar-thumb{background:var(--scroll-thumb);background-clip:padding-box;border:1px solid transparent;border-radius:10px;min-height:24px}
 #sessions::-webkit-scrollbar-thumb:hover{background-color:var(--scroll-hover)}
-[data-theme=light] .workbench-shell #sessions{--scroll-track:#eeeeef;--scroll-thumb:#b1b5bc;--scroll-hover:#888f99}
+#sessions::-webkit-scrollbar-button{display:none}
+#sessions::-webkit-scrollbar-button:vertical:single-button{
+ display:block;height:11px;background-repeat:no-repeat;background-position:center;background-size:8px 6px;
+}
+#sessions::-webkit-scrollbar-button:vertical:single-button:decrement{
+ background-image:conic-gradient(from 140deg at 50% 8%,var(--scroll-arrow) 0deg 80deg,transparent 80deg);
+}
+#sessions::-webkit-scrollbar-button:vertical:single-button:increment{
+ background-image:conic-gradient(from 320deg at 50% 92%,var(--scroll-arrow) 0deg 80deg,transparent 80deg);
+}
+#sessions::-webkit-scrollbar-button:hover{--scroll-arrow:var(--scroll-hover)}
+[data-theme=light] .workbench-shell #sessions{--scroll-track:#ebedef;--scroll-thumb:#aeb3ba;--scroll-hover:#747d88;--scroll-arrow:#848c98}
+@supports not selector(::-webkit-scrollbar){
+ .workbench-shell #sessions{scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) var(--scroll-track)}
+}
+@media(forced-colors:active){
+ #sessions::-webkit-scrollbar-thumb{background-color:ButtonText}
+ #sessions::-webkit-scrollbar-button{--scroll-arrow:ButtonText}
+}
 @media(max-width:760px){
  .workbench-shell #sessions{overflow-x:auto;overflow-y:hidden;scrollbar-gutter:auto;min-height:min-content}
  .workbench-shell #sidebar{overflow:auto}

@@ -278,7 +278,19 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await changeLocale('en');
  assert.deepEqual(await positions(),zhButtons,'Switching locale does not shift persistent and Crop actions');
  await changeLocale('zh-CN');
- assert.ok(await js('(()=>{const list=document.getElementById("sessions"),old=entries;try{entries=Array.from({length:70},(_,i)=>({id:"synthetic-"+i,name:"Test session "+i,layers:2,updated:Date.now()}));sidebar();list.scrollTop=100;sidebar();return list.scrollHeight>list.clientHeight&&list.scrollTop===100&&getComputedStyle(list,"::-webkit-scrollbar").width==="10px"}finally{entries=old;sidebar();list.scrollTop=0}})()'),'Long session list scrolls independently and keeps its position');
+ const emptyScrollbar=await js('(()=>{const e=document.getElementById("sessions");return e.scrollHeight<=e.clientHeight})()');
+ assert.ok(emptyScrollbar,'A short session list does not overflow');
+ const savedEntries=await js('entries');
+ await js('entries=Array.from({length:70},(_,i)=>({id:"synthetic-"+i,name:"Test session "+i,layers:2,updated:Date.now()}));sidebar();document.getElementById("sessions").scrollTop=100;sidebar()');
+ try{
+  assert.ok(await js('(()=>{const list=document.getElementById("sessions");return list.scrollHeight>list.clientHeight&&list.scrollTop===100&&getComputedStyle(list,"::-webkit-scrollbar").width==="11px"})()'),'Long session list scrolls independently and keeps its position');
+  const [x,y,w,h]=await pos('#sessions'),bx=x+w-5;
+  for(const [direction,by] of [['down',y+h-5],['up',y+5]]){
+   const previous=await js('document.getElementById("sessions").scrollTop');
+   await down({x:bx,y:by});await up({x:bx,y:by});
+   await until('document.getElementById("sessions").scrollTop'+(direction==='down'?'>':'<')+previous);
+  }
+ }finally{await js('entries='+JSON.stringify(savedEntries)+';sidebar();document.getElementById("sessions").scrollTop=0')}
  const cropButton=await pos('#crop'),saveButton=await pos('#save');
  await js('state(null,{message:"A long temporary status message must not move any controls"})');
  assert.deepEqual(await pos('#save'),saveButton);
