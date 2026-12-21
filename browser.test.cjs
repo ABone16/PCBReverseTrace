@@ -26,7 +26,7 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  const click=sel=>js('document.querySelector('+JSON.stringify(sel)+').click()');
  const value=(sel,val,evt='change')=>js('(()=>{const x=document.querySelector('+JSON.stringify(sel)+');x.value='+JSON.stringify(val)+';x.dispatchEvent(new Event('+JSON.stringify(evt)+',{bubbles:true}))})()');
  const files=async(sel,paths)=>{const {root}=await c('DOM.getDocument');const {nodeId}=await c('DOM.querySelector',{nodeId:root.nodeId,selector:sel});await c('DOM.setFileInputFiles',{nodeId,files:paths});};
- const srcPoint=(x,y,pane)=>js('(()=>{const rect=C.getBoundingClientRect(),p=Geo.map('+(['L','R'].includes(pane)?pane==='L'?'viewport(current(),0,0,W/2,H)':'viewport((s.mode==="align"?alignPeer():null)||ref(),W/2,0,W/2,H)':'editView(current())')+',{x:'+x+',y:'+y+'});return {x:p.x+rect.left,y:p.y+rect.top}})()');
+ const srcPoint=(x,y,pane)=>js('(()=>{const rect=C.getBoundingClientRect(),p=Geo.map('+(['L','R'].includes(pane)?pane==='L'?'(s.mode==="align"?alignFrame(current(),true):viewport(current(),0,0,W/2,H))':'viewport((s.mode==="align"?alignPeer():null)||ref(),W/2,0,W/2,H)':'editView(current())')+',{x:'+x+',y:'+y+'});return {x:p.x+rect.left,y:p.y+rect.top}})()');
  const down=({x,y})=>c('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',buttons:1,clickCount:1});
  const move=({x,y})=>c('Input.dispatchMouseEvent',{type:'mouseMoved',x,y,buttons:1});
  const up=async({x,y})=>{
@@ -285,6 +285,7 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await js('entries=Array.from({length:32},(_,i)=>({id:"synthetic-"+i,name:"Test session "+i,layers:2,updated:Date.now()}));sidebar();document.getElementById("sessions").scrollTop=24;sidebar()');
  try{
   assert.ok(await js('(()=>{const list=document.getElementById("sessions");return list.scrollHeight>list.clientHeight&&list.scrollTop===24&&getComputedStyle(list,"::-webkit-scrollbar").width==="11px"})()'),'Long session list scrolls independently and keeps its position');
+  assert.ok(await js('(()=>{const c=document.querySelector("#sessions .session"),name=c.querySelector("strong").getBoundingClientRect(),meta=c.querySelector("small").getBoundingClientRect(),card=c.getBoundingClientRect();return name.height>=17&&name.bottom<=meta.top&&meta.bottom<card.bottom})()'),'Long history cards display both the session title and photo/date metadata');
   assert.ok(await js('(()=>{const a=document.getElementById("sidebar"),n=document.getElementById("sessions");return Math.abs(a.getBoundingClientRect().bottom-n.getBoundingClientRect().bottom-parseFloat(getComputedStyle(a).paddingBottom))<1})()'),'Scroll track fills the sidebar down to its normal bottom padding');
   const [x,y,w,h]=await pos('#sessions'),bx=x+w-5;
   for(const [direction,by] of [['down',y+h-5],['up',y+5]]){
@@ -512,19 +513,19 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  assert.deepEqual(await alignPixel('R',110,78),[34,136,85],'The reference interior stays visible at its original coordinates');
  assert.deepEqual(await js('(()=>{const l=current(),saved={nodes:l.nodes,closed:l.closed};try{l.nodes=[[25,25],[135,25],[135,125],[25,125]].map(([x,y])=>({x,y,dx:0,dy:0}));l.closed=true;draw();const sample=(x,y)=>{const p=Geo.map(viewport(l,0,0,W/2,H),{x,y});return Array.from(ctx.getImageData(Math.round(D*p.x),Math.round(D*p.y),1,1).data).slice(0,3)};return [sample(12,12).every(v=>v<60),sample(110,78)]}finally{Object.assign(l,saved);draw()}})()'),[true,[102,85,136]],'Current pane also applies its crop even when crop editor is showing anchors');
  await at(76,61,'L');
- const pendingPair=await js('structuredClone(half)'), startingMatrices=await js('s.layers.map(l=>l.matrix.slice())');
+ const pendingPair=await js('structuredClone(landmarks(current()))'), startingMatrices=await js('s.layers.map(l=>l.matrix.slice())');
  await click('#tool-move');
  assert.ok(await js('alignPan&&document.querySelector("#tool-move").getAttribute("aria-pressed")==="true"&&document.querySelector("#tools #applyAlign")'));
  const panStart=await srcPoint(95,72,'L');
  await screenDrag(panStart,{x:panStart.x+24,y:panStart.y+17});
  assert.deepEqual(await js('s.pan.map(Math.round)'),[24,17]);
  assert.deepEqual(await js('s.layers.map(l=>l.matrix.slice())'),startingMatrices);
- assert.deepEqual(await js('half'),pendingPair);
+ assert.deepEqual(await js('landmarks(current())'),pendingPair);
  await focus();await key('a','KeyA',65);
  assert.ok(await js('!alignPan&&document.querySelector("#tool-align").getAttribute("aria-pressed")==="true"'));
- await at(68,55,'R');await at(118,84,'L');await at(110,78,'R');
+ await value('#alignSlot','0');await at(68,55,'R');await at(118,84,'L');await value('#alignSlot','1');await at(110,78,'R');
  assert.ok(await js('document.getElementById("applyAlign").disabled'),'Two point pairs cannot align a layer');
- await at(72,105,'L');await at(64,99,'R');
+ await at(72,105,'L');await value('#alignSlot','2');await at(64,99,'R');
  await click('#applyAlign');assert.ok(await js('current().registered && Math.abs(current().matrix[4]+8)<1 && Math.abs(current().matrix[5]+6)<1'));
  const solvedPlacement=await js('current().matrix.slice()');
  await click('#tool-transform');assert.ok(await js('s.mode==="align"&&!!transform'));
@@ -694,20 +695,29 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await files('#photos',[a,b,d]);await until('!busy&&s.layers.length===3&&images.size===3');
  const roots=await js('s.layers.map(l=>l.id)');
  await click('[data-mode=align]');await click('#layers .layer:nth-child(2) .layer-name');
- await value('#tools label:nth-child(2) select',roots[2]);
- const simplePairs=async(dx,dy)=>{for(const [x,y] of [[72,41],[133,53],[81,92]]){await at(x,y,'L');await at(x+dx,y+dy,'R')}};
- await simplePairs(5,-4);await click('#applyAlign');
- assert.ok(await js('s.alignLinks.length===1&&!current().registered'));
- await click('#layers .layer:nth-child(3) .layer-name');await value('#tools label:nth-child(2) select',roots[0]);
- await simplePairs(7,9);await click('#applyAlign');
- assert.ok(await js('s.alignLinks.length===2&&s.layers.slice(1).every(l=>l.registered)&&Math.abs(s.layers[1].matrix[4]-12)<1&&Math.abs(s.layers[1].matrix[5]-5)<1'));
- await focus();await key('z','KeyZ',90,2);assert.ok(await js('s.alignLinks.length===1&&!s.layers[1].registered'));
- await focus();await key('y','KeyY',89,2);assert.ok(await js('s.alignLinks.length===2&&s.layers[1].registered'));
- await click('#layers .layer:nth-child(2) .layer-name');await value('#tools label:nth-child(2) select',roots[0]);
- await simplePairs(30,18);await click('#applyAlign');
- assert.ok(await js('s.alignLinks.length===2&&document.getElementById("status").dataset.error==="true"'),'Conflicting loop must not replace the common alignment');
+ assert.ok(await js('document.querySelectorAll("#tools label.tool-choice").length===1&&!document.querySelector("#tools button[aria-label*=saved]")'));
+ const features=[[72,41],[133,53],[81,92]];
+ const marks=async(dx,dy)=>{for(let i=0;i<features.length;i++){
+  const [x,y]=features[i];assert.equal(await js('alignSlot'),i);
+  await at(x+dx,y+dy,'L');
+ }};
+ await marks(-5,4);assert.ok(await js('landmarks(current()).filter(Boolean).length===3&&!pairs.length&&document.getElementById("applyAlign").disabled'));
+ await click('#layers .layer:nth-child(3) .layer-name');await marks(-7,-9);
+ assert.ok(await js('landmarks(current()).filter(Boolean).length===3&&!pairs.length'));
+ await click('#layers .layer:first-child .layer-name');
+ await focus();await key('1','Digit1',49);
+ const posN=await srcPoint(...features[0],'L');await c('Input.dispatchMouseEvent',{type:'mouseMoved',x:posN.x,y:posN.y});
+ await key('n','KeyN',78);assert.ok(await js('landmarks(ref())[0]&&alignSlot===1'));
+ await key('1','Digit1',49);await key('Delete','Delete',46);assert.ok(await js('!landmarks(ref())[0]'));
+ await key('z','KeyZ',90,2);assert.ok(await js('landmarks(ref())[0]'));
+ for(let i=1;i<features.length;i++){await value('#alignSlot',String(i));await at(...features[i],'L')}
+ assert.equal(await js('landmarks(ref()).filter(Boolean).length'),3);
+ await click('#layers .layer:nth-child(2) .layer-name');await click('#applyAlign');
+ assert.ok(await js('current().registered&&Math.abs(current().matrix[4]-5)<1&&Math.abs(current().matrix[5]+4)<1'));
+ await click('#layers .layer:nth-child(3) .layer-name');await click('#applyAlign');
+ assert.ok(await js('s.layers.slice(1).every(l=>l.registered)&&Math.abs(current().matrix[4]-7)<1&&Math.abs(current().matrix[5]-9)<1'));
  await js('save()');
- assert.ok(await js('Store.load(s.id).then(async archived=>{const restored=await Store.unpack(await Store.pack(archived));return restored.alignLinks.length===2&&restored.layers[1].registered})'));
+ assert.ok(await js('Store.load(s.id).then(async archived=>{const restored=await Store.unpack(await Store.pack(archived));return restored.layers.every(l=>l.alignPoints.filter(Boolean).length===3)&&restored.layers[1].registered})'));
  await click('#deleteSession');await until('document.getElementById("deleteSessionDialog").open');
  assert.equal(await js('document.activeElement.id'),'cancelDeleteSession');
  await click('#cancelDeleteSession');await until('!document.getElementById("deleteSessionDialog").open');

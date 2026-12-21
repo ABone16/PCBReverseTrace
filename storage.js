@@ -46,6 +46,7 @@
         typeof l.closed === 'boolean' && (!l.closed || l.nodes.length >= 3),'钢笔轮廓无效');
       ensure(Array.isArray(l.matrix) && l.matrix.length === 6 && l.matrix.every(v=>bounded(v,1e8)),'图层定位无效');
       ensure(typeof l.visible === 'boolean' && finite(l.opacity) && l.opacity >= 0 && l.opacity <= 1,'图层显示设置无效');
+      if(l.alignPoints!==undefined)ensure(Array.isArray(l.alignPoints)&&l.alignPoints.length<=64&&l.alignPoints.every(q=>q===null||plain(q)&&bounded(q.x,1e6)&&bounded(q.y,1e6)),'基准点数据无效');
       ensure(l.flip === undefined || typeof l.flip === 'boolean','图层镜像设置无效');
     }
     if(project.alignLinks!=null){

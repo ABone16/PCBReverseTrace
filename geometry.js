@@ -143,21 +143,7 @@
       viewHeight/2+pan[1]-(y*width+v*height)/2-offset*z*cp];
   }
   function stackOrder(layers,pitch){return Math.sin(pitch)<0?layers.slice():layers.slice().reverse()}
-  const compose=(a,b)=>[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]];
   const mirrored=m=>m[0]*m[3]-m[1]*m[2]<0;
-  // Each edge maps original pixels from a to b. Walk both directions from an anchor.
-  function alignmentGraph(links,anchor,base=[1,0,0,1,0,0]){
-    const neighbors=new Map(),out=new Map([[anchor,base.slice()]]),queue=[anchor];
-    function add(from,to,m){if(!neighbors.has(from))neighbors.set(from,[]);neighbors.get(from).push([to,m])}
-    for(const {a,b,m} of links){add(b,a,m);add(a,b,inverse(m))}
-    for(let i=0;i<queue.length;i++) for(const [id,m] of neighbors.get(queue[i])||[]){
-      if(out.has(id))continue;
-      const v=compose(out.get(queue[i]),m);inverse(v);
-      if(v.some(n=>!Number.isFinite(n)||Math.abs(n)>1e8))throw new Error('Invalid composed alignment');
-      out.set(id,v);queue.push(id);
-    }
-    return out;
-  }
   function fitAlignment(pairs){
     if(!Array.isArray(pairs)||pairs.length<3)return null;
     try{
@@ -266,7 +252,7 @@
       return consensus.map(i=>({a:{x:src[i].x+.5,y:src[i].y+.5},b:{x:dst[i].x+.5,y:dst[i].y+.5}}));
     }catch{return null}
   }
-  const Geo=Object.freeze({trace,segment,fitAffine,map,inverse,wrapAngle,stackProjection,stackOrder,compose,mirrored,alignmentGraph,fitAlignment,detectAlignment});
+  const Geo=Object.freeze({trace,segment,fitAffine,map,inverse,wrapAngle,stackProjection,stackOrder,mirrored,fitAlignment,detectAlignment});
   root.Geo=Geo;
   if (typeof module==="object" && module.exports) module.exports=Geo;
 })(globalThis);

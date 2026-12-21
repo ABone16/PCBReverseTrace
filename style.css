@@ -351,3 +351,11 @@ button.danger-button,#deleteSessionDialog .danger-button{background:#6d292d;bord
 }
 
 #tools .align-shared{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-inline-size:100%;min-inline-size:0}
+
+/* Keep each history card at its content height when the list gets long. */
+.workbench-shell #sessions{grid-auto-rows:max-content}
+.workbench-shell #sessions .session{min-block-size:50px;grid-template-rows:max-content max-content;align-content:center;justify-items:stretch;flex-shrink:0}
+.workbench-shell #sessions .session strong{display:block;line-height:18px}
+.workbench-shell #sessions .session small{display:block;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tools .align-slot{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+#tools .align-slot select{min-inline-size:46px}

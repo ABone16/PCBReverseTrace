@@ -72,18 +72,14 @@ test("3D rotation keeps camera magnification fixed; explicit zoom still works",(
  assert.ok(Math.abs(scale(1,-2,1.8)-1.8*initial)<1e-10);
 });
 
-test('three non-collinear pairs are required, and mirrored pairings compose into one root',()=>{
+test('three non-collinear shared landmarks are required, and affine registration detects mirroring',()=>{
  const samples=[{x:14,y:22},{x:109,y:37},{x:40,y:111}];
- const ab=[-1,0,0,1,230,-8],bc=[1.2,0,0,1.2,9,13];
+ const ab=[-1,0,0,1,230,-8];
  const pairs=samples.map(p=>({a:p,b:Geo.map(ab,p)}));
  assert.equal(Geo.fitAlignment(pairs.slice(0,2)),null);
  assert.equal(Geo.fitAlignment(pairs).mirrored,true);
  assert.equal(Geo.fitAlignment([0,1,2].map(x=>({a:{x,y:x},b:{x,y:x}}))),null);
- const routes=Geo.alignmentGraph([{a:'a',b:'b',m:ab},{a:'b',b:'c',m:bc}],'c');
- for(const p of samples)assert.deepEqual(Geo.map(routes.get('a'),p),Geo.map(Geo.compose(bc,ab),p));
- assert.equal(routes.has('unlinked'),false);
- const reversed=Geo.alignmentGraph([{a:'a',b:'b',m:ab},{a:'b',b:'c',m:bc}],'a');
- for(const p of samples){const q=Geo.map(reversed.get('c'),Geo.map(routes.get('a'),p));assert.ok(Math.hypot(q.x-p.x,q.y-p.y)<1e-8)}
+ for(const p of pairs)near(Geo.map(Geo.fitAlignment(pairs).m,p.a),p.b);
 });
 test('automatic correspondences recover a mirrored translated textured synthetic PCB and reject a blank image',()=>{
  const width=230,height=172;
