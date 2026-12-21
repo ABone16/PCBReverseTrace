@@ -36,7 +36,6 @@ button[aria-pressed=true]{background:#214f83;border-color:#6d9ee0;color:#fff}
 #toolRail{position:absolute;left:8px;top:9px;display:grid;gap:3px;padding:4px;border:1px solid #545454;background:#2e2e2e;box-shadow:0 4px 12px #0008;border-radius:3px;z-index:2}
 #toolRail .tool-icon{padding:5px;min-width:34px;height:33px;display:grid;place-items:center;background:transparent;border-color:transparent}
 #vias{gap:5px;container:via-panel / inline-size}
-#vias h2{margin:0;font-size:14px}
 .via-bulk-actions{display:grid;grid-template-columns:minmax(max-content,1.35fr) minmax(max-content,1fr);gap:3px}
 .via-bulk-actions>button{justify-content:center;min-width:0;min-height:26px;padding:3px;gap:3px;font-size:11px}
 .via-bulk-actions>button svg{width:12px;height:12px}
@@ -358,4 +357,23 @@ button.danger-button,#deleteSessionDialog .danger-button{background:#6d292d;bord
 .workbench-shell #sessions .session strong{display:block;line-height:18px}
 .workbench-shell #sessions .session small{display:block;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #tools .align-slot{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
-#tools .align-slot select{min-inline-size:46px}
+#tools .align-slot input{inline-size:3.4em;text-align:center;appearance:textfield;font-variant-numeric:tabular-nums}
+#tools .align-slot input::-webkit-inner-spin-button,#tools .align-slot input::-webkit-outer-spin-button{appearance:none}
+#tools .align-slot button{display:grid;place-items:center;padding-inline:5px;min-inline-size:27px}
+#tools .align-slot svg{width:14px;height:14px}
+#managerTabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+#managerTabs .edit-control{justify-content:center;min-width:0;padding-inline:3px;white-space:normal;font-size:12px;text-align:center}
+#managerTabs .stable-copy{min-width:0}
+#managerTabs .edit-control svg{flex:none;width:14px;height:14px}
+#landmarkManager{display:flex;flex:1 1 auto;flex-direction:column;min-block-size:108px;gap:5px}
+#landmarkManager .tool-choice{display:flex;align-items:center;gap:6px;min-width:0}
+#landmarkManager select{min-width:0;flex:1}
+.landmark-list{display:grid;align-content:start;gap:3px;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;flex:1 1 0;min-block-size:44px}
+.landmark-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px}
+.landmark-row>button:first-child{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+.landmark-row .edit-control{padding-inline:5px}
+.landmark-row .edit-control .stable-copy{display:none}
+@media(max-width:760px){.landmark-list{flex-basis:auto;max-block-size:142px}}
+#alignmentFeedback{position:absolute;z-index:2;inset:auto auto 14px 50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;max-width:calc(100% - 96px);padding:8px 13px;pointer-events:none;border:1px solid #66bb8c;border-radius:8px;background:#153a2a;color:#e1ffec;box-shadow:0 3px 12px #0005;font-size:14px;font-weight:700}
+#alignmentFeedback svg{flex:none;width:18px;height:18px}
+[data-theme=light] #alignmentFeedback{background:#e4f8e9;color:#164c33;border-color:#55a278}

@@ -36,6 +36,7 @@
    </div>
    <div id="tools" aria-label="当前工具" data-i18n-aria-label="workbench.currentTools"></div><div id="stage">
      <canvas id="canvas" tabindex="0" aria-label="PCB 工作画布" data-i18n-aria-label="workbench.canvas"></canvas>
+     <div id="alignmentFeedback" role="status" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span id="alignmentFeedbackText"></span></div>
      <div id="toolRail" role="group" aria-label="编辑工具"></div>
      <section id="historyPanel" aria-labelledby="historyTitle">
       <div id="historyBar"><h2 id="historyTitle" data-i18n="workbench.eventLog">操作记录</h2><button id="collapseHistory" type="button" aria-controls="historyBody" aria-expanded="true" aria-label="收起或展开操作记录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 14 6-6 6 6"/></svg></button></div>
@@ -51,7 +52,9 @@
    <div class="panel-title"><h2><span data-i18n="workbench.layers">照片图层</span> <small id="count"></small></h2><button id="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 5h18v14H3zM6 15l3-3 3 3m4-6v6m-3-3h6"/></svg><span data-i18n="workbench.add">添加照片</span></button></div>
    <input id="photos" type="file" accept="image/png,image/jpeg,image/webp,image/bmp,image/gif,image/avif" multiple hidden>
    <div id="layers" role="region" tabindex="0" data-i18n-aria-label="workbench.layers"></div><div id="layerTools"></div>
+   <div id="managerTabs" role="group" data-i18n-aria-label="align.managers"></div>
    <div id="vias"></div>
+   <div id="landmarkManager" hidden></div>
   </aside>
  </div>
 </main>
