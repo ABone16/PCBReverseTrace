@@ -15,7 +15,7 @@ main{min-width:0;display:flex;flex-direction:column}header{display:flex;justify-
 #pivotBubble svg{width:15px;height:15px;flex:none}
 #pivotBubble[data-set=true]{border-color:#4c8271;background:#20362e;color:#bcebd8}#stage{position:relative;flex:1;min-height:400px;background:#0b141d;overflow:hidden}canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;outline-offset:-3px}#drop{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none;color:#d2ebe6}#drop strong{font-size:20px}#stage.dropping{outline:2px dashed var(--accent);outline-offset:-5px}
 #inspector{border-left:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:10px;background:#111b25;overflow:auto;max-height:calc(100vh - 76px)}#name{width:100%}.panel-title{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
-#layers{display:grid;gap:5px}.layer{display:flex;gap:5px;align-items:center;min-width:0}.layer-name{text-align:left;flex:1}.layer small{min-width:12px}.layer button{padding:5px 8px}#layerTools,#vias{display:grid;gap:8px;padding-top:5px}#layerTools:empty,#vias:empty{display:none}.row{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.row input[type=range]{flex:1;min-width:75px}input[type=range],input[type=checkbox]{accent-color:var(--accent)}
+#layers{display:grid;gap:5px}.layer{display:flex;gap:5px;align-items:center;min-width:0}.layer-name{text-align:left;flex:1}.layer button{padding:5px 8px}#layerTools,#vias{display:grid;gap:8px;padding-top:5px}#layerTools:empty,#vias:empty{display:none}.row{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.row input[type=range]{flex:1;min-width:75px}input[type=range],input[type=checkbox]{accent-color:var(--accent)}
 details{border-top:1px solid var(--line);padding-top:10px;margin-top:3px}summary{cursor:pointer;color:#c9dce4}ol{padding-left:20px;color:#adc2cb;font-size:12px;line-height:1.6}li+li{margin-top:4px}
 @media(max-width:1020px){body{grid-template-columns:170px minmax(0,1fr)}#workspace{grid-template-columns:minmax(0,1fr) 225px}}
 @media(max-width:760px){body{display:block}#sidebar{border-right:0;border-bottom:1px solid var(--line);padding:8px;gap:7px}.brand,#sidebar>.section-label{display:none}#sessions{display:flex;max-height:none;overflow:auto}.session{min-width:130px}header{padding:9px}#workspace{display:flex;flex-direction:column}#stage{height:55vh;min-height:280px;flex:none}#inspector{border-left:0;max-height:none}.header-actions{justify-content:end}h1{font-size:18px}}
@@ -168,3 +168,27 @@ body.sidebar-collapsed>main{grid-column:1}
 #cropWipePeer{width:126px;min-height:30px;padding:3px 5px;text-overflow:ellipsis}
 #cropWipePeer.inactive{visibility:hidden}
 @media(max-width:600px){.workbench-header .header-actions{gap:6px}.file-actions{gap:3px;padding-left:6px}}
+
+/* Match the visible browser area; scroll panels instead of the whole page. */
+.workbench-shell{height:100vh;height:100dvh;min-height:0;overflow:hidden}
+.workbench-shell>main,.workbench-shell #workspace,.workbench-shell .work{min-height:0;min-width:0}
+.workbench-shell>main,.workbench-shell #workspace{overflow:hidden}
+.workbench-shell #stage{flex:1 1 0;min-height:0;height:auto}
+.workbench-shell #sidebar,.workbench-shell #inspector{min-height:0;max-height:none;overflow:auto;overscroll-behavior:contain}
+.workbench-shell #sessions{min-height:0;max-height:none}
+.workbench-shell #inspector>*{flex-shrink:0}
+.workbench-shell .work>:is(#tabs,#tools,.dock){flex:0 0 auto}
+.workbench-shell #tools{max-height:34%;overflow:auto;overscroll-behavior:contain}
+.workbench-shell #toolRail{max-height:calc(100% - 18px);overflow:auto;overscroll-behavior:contain}
+.workbench-shell #historyPanel{display:flex;flex-direction:column;max-height:calc(100% - 18px)}
+.workbench-shell #historyBar{flex:0 0 auto}
+.workbench-shell #historyBody{min-height:0}
+.workbench-shell #welcome{max-height:100%;max-width:100%;overflow:auto}
+@media(max-width:760px){
+ .workbench-shell,.workbench-shell.sidebar-collapsed{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}
+ .workbench-shell>#sidebar{grid-row:2;grid-column:1;max-height:22dvh}
+ .workbench-shell>main,.workbench-shell.sidebar-collapsed>main{grid-row:3;grid-column:1}
+ .workbench-shell #workspace>.work{flex:1 1 0}
+ .workbench-shell #inspector{flex:0 1 auto;max-height:min(34%,16rem)}
+ .workbench-shell #inspectorDivider{flex:none}
+}

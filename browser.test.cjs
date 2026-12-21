@@ -187,7 +187,7 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await click('#tool-transform');assert.ok(await js('!viaMode&&!!transform'));
  await click('#cancelTransform');
  await click('#tool-pen');assert.ok(await js('!viaMode&&editTool==="pen"'));
- assert.ok(await js('[...document.querySelectorAll("#layers .layer")].every(row=>row.querySelectorAll("button").length===3&&row.querySelector("[draggable=true]"))'));
+ assert.ok(await js('[...document.querySelectorAll("#layers .layer")].every(row=>row.querySelectorAll("button").length===3&&row.querySelector("[draggable=true]")&&!row.querySelector("small"))'));
  const key=async(key,code,windowsVirtualKeyCode,modifiers=0)=>{
   await c('Input.dispatchKeyEvent',{type:'keyDown',key,code,windowsVirtualKeyCode,modifiers});
   await c('Input.dispatchKeyEvent',{type:'keyUp',key,code,windowsVirtualKeyCode,modifiers});
@@ -532,8 +532,16 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  const saved=await js('Store.load('+JSON.stringify(first)+').then(x=>[x.name,x.layers.length,x.layers[0].closed,x.layers[0].nodes[1].dx])');
  assert.deepEqual(saved.slice(0,3),['QA alpha',2,true]);assert.ok(saved[3]>10);
  assert.deepEqual(await js('Store.list().then(x=>x.map(y=>y.name).sort())'),['QA alpha','QA alpha','QA beta']);
+ const fitsWindow=()=>js('(()=>{const root=document.documentElement,s=document.getElementById("stage").getBoundingClientRect(),d=document.querySelector(".dock").getBoundingClientRect();return root.scrollHeight<=root.clientHeight+1&&s.height>100&&d.bottom<=root.clientHeight+1&&d.top>=s.bottom-1})()');
+ await c('Emulation.setDeviceMetricsOverride',{width:1440,height:560,deviceScaleFactor:1,mobile:false});
+ await until('innerHeight===560');
+ assert.ok(await fitsWindow(),'The editor stays in the window at short desktop heights');
+ await click('[data-mode=edit]');assert.ok(await fitsWindow(),'The crop tools must fit without page scrolling');
+ await click('[data-mode=stack]');
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await until('window.innerWidth===390');assert.equal(await js('document.documentElement.scrollWidth'),390);
+ assert.ok(await fitsWindow(),'The mobile workspace stays within the viewport while side panels scroll');
+ assert.ok(await js('getComputedStyle(document.querySelector("#inspector")).overflowY==="auto"'));
  await dividerKey('ArrowDown');assert.ok(await js('document.querySelector("#inspector").hidden'));
  assert.equal(await js('document.documentElement.scrollWidth'),390);
  await dividerKey('ArrowUp');

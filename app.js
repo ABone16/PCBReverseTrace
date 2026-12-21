@@ -143,7 +143,7 @@ function drawLayers(){
   const show=button('',()=>{l.visible=!l.visible;if(l===current()){if(!l.visible&&transform)parkTransform();else if(l.visible)resumeTransform()}touched();paintUI();document.getElementById('visibility-'+l.id)?.focus({preventScroll:true})},{id:'visibility-'+l.id,title:l.visible?T('layer.hide'):T('layer.show'),pressed:l.visible});
   show.className='layer-visibility';show.setAttribute('aria-label',show.title);show.append(svgIcon(l.visible?'eye':'eyeOff'));
   const name=button(l.name,()=>active(l.id),{pressed:l.id===s.active,title:l.name});name.className='layer-name';
-  const b=row(show,name,l.id===s.reference?el('small',T('layer.refShort')):el('small',l.registered?'✓':'·'));b.className='layer';b.dataset.layer=l.id;
+  const b=row(show,name);b.className='layer';b.dataset.layer=l.id;
   const handle=button('⠿',null,{title:T('layer.reorder')});handle.draggable=true;handle.ondragstart=e=>{dragId=l.id;e.dataTransfer.setData('text/plain',l.id);e.dataTransfer.effectAllowed='move'};handle.ondragend=()=>{dragId=null;box.querySelectorAll('.drag-target').forEach(e=>e.classList.remove('drag-target'))};b.prepend(handle);
   b.ondragover=e=>{if(dragId&&dragId!==l.id){e.preventDefault();e.dataTransfer.dropEffect='move';b.classList.add('drag-target')}};b.ondragleave=e=>{if(!b.contains(e.relatedTarget))b.classList.remove('drag-target')};b.ondrop=e=>{if(!dragId||dragId===l.id)return;e.preventDefault();const from=s.layers.findIndex(x=>x.id===dragId);dragId=null;if(from>=0)moveLayer(s.layers[from],i-from)};
   return b;
