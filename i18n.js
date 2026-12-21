@@ -137,7 +137,9 @@
   "via.hide": "隐藏",
   "via.delete": "删除",
   "hint.import": "导入照片后开始。",
-  "hint.mask": "已预览透明裁图。原图不会被覆盖。",
+  "hint.penMask": "点「显示锚点」继续编辑轮廓，或导出裁图 PNG。",
+  "hint.penClosed": "拖动锚点或手柄调整轮廓；Alt＋单击删除锚点。",
+  "hint.penClose": "点第一个锚点或按 Enter 闭合轮廓。",
   "hint.pen": "单击落锚点；拖动拉手柄；首点闭合。闭合后仍可拖动锚点和手柄；Alt 单击删除锚点。",
   "hint.alignChoose": "请在图层列表选择另一张照片。",
   "hint.alignMatch": "在右侧点击同一个孔位或焊盘。",
@@ -338,7 +340,9 @@
   "via.hide": "Hide",
   "via.delete": "Delete",
   "hint.import": "Import photos to get started.",
-  "hint.mask": "Previewing the transparent crop. The original is unchanged.",
+  "hint.penMask": "Show anchors to edit the outline, or export the cropped PNG.",
+  "hint.penClosed": "Drag anchors or handles to adjust the outline. Alt-click to remove an anchor.",
+  "hint.penClose": "Click the first anchor or press Enter to close the outline.",
   "hint.pen": "Click to add an anchor. Drag to pull Bézier handles. Click the first anchor to close the path. Drag anchors or handles to edit; Alt-click an anchor to remove it.",
   "hint.alignChoose": "Select another photo from the layer list.",
   "hint.alignMatch": "Click the matching hole or pad on the right.",
@@ -468,7 +472,7 @@
     for(const button of doc.querySelectorAll('button[data-i18n-toggle]')){
       const next=language==='en'?'zh-CN':'en';
       button.value=next;button.lang=next;
-      button.textContent=next==='en'?'English':'中文';
+      button.textContent=next==='en'?'English':'简体中文';
     }
   }
   const listeners=new Set();

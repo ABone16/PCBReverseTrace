@@ -8,7 +8,7 @@ A local workbench for reconstructing and comparing PCB photos. Each board has it
 
 Run **Launch.cmd** with Python 3 installed, then open http://127.0.0.1:8770/. The server listens only on your machine and serves the application files. It has no upload endpoint. Node is only needed for tests. Don't open index.html as a file: browser data is scoped by address and profile, so keep using the same port and browser profile.
 
-On first visit, the interface uses Chinese only if it is your browser’s primary language; otherwise it uses English. Click **English** or **中文** at the top to switch. Your manual choice is remembered. Changing the UI language doesn't rename your sessions or photos or move them to another storage area.
+On first visit, the interface uses Chinese only if it is your browser’s primary language; otherwise it uses English. Click **English** or **简体中文** at the top to switch. Your manual choice is remembered. Changing the UI language doesn't rename your sessions or photos or move them to another storage area.
 
 Use the top-left button to collapse the session sidebar and drag the divider at the right of the canvas to resize settings and layers; drag it all the way right to close or left to reopen. Your browser remembers both preferences. Use the eye button to toggle a layer’s visibility. The GitHub icon at the top right opens the source repository in a new tab.
 

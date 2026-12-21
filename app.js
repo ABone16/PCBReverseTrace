@@ -652,7 +652,10 @@ function draw(){
   drawFlatVias(base);
   // Clip only the photo and crop tools, never the transform overlay.
   if(l.visible&&transform)drawTransform(l,v);
-  const editHint=T(viaMode?'hint.vias':!l.visible?'hint.cropHidden':editTool==='move'?(selection(l)?'hint.selectionDone':'hint.cropMove'):editTool==='lasso'?'hint.lasso':editTool==='marquee'?'hint.marquee':mask?'hint.mask':'hint.pen');
+  const editHint=T(viaMode?'hint.vias':!l.visible?'hint.cropHidden':
+   editTool==='move'?(selection(l)?'hint.selectionDone':'hint.cropMove'):
+   editTool==='lasso'?'hint.lasso':editTool==='marquee'?'hint.marquee':
+   l.closed?(mask?'hint.penMask':'hint.penClosed'):l.nodes.length>=3?'hint.penClose':'hint.pen');
   $('hint').textContent=cropPeer?T('cropWipe.hint',{name:cropPeer.name})+' '+editHint:editHint;
  }else if(m==='align'){
   const a=viewport(l,0,0,W/2,H),b=viewport(R,W/2,0,W/2,H);

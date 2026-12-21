@@ -65,12 +65,15 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
 
  const changeLocale=async locale=>{
   if(await js('document.documentElement.lang')!==locale)await click('#language');
-  await until('document.documentElement.lang==='+JSON.stringify(locale)+'&&document.querySelector("#language").textContent==='+JSON.stringify(locale==='en'?'中文':'English'));
+  await until('document.documentElement.lang==='+JSON.stringify(locale)+'&&document.querySelector("#language").textContent==='+JSON.stringify(locale==='en'?'简体中文':'English'));
  };
  const copy=sel=>js('document.querySelector('+JSON.stringify(sel)+').textContent.trim()');
  assert.equal(await js('document.documentElement.lang'),'zh-CN');
  assert.deepEqual(await js('(()=>{const b=document.querySelector("#language");return [b.tagName,b.textContent,b.value,b.lang,!!document.querySelector(".language-picker")]})()'),['BUTTON','English','en','en',false]);
  assert.match(await copy('#start'),/\p{Script=Han}/u);
+ assert.equal(await copy('.brand small'),'PCB 逆向工作台');
+ assert.ok(await js('!document.querySelector(".sidebar-foot")&&!document.querySelector("#new.primary,#start.primary")'));
+ assert.notEqual(await js('getComputedStyle(document.getElementById("language")).backgroundColor'),await js('getComputedStyle(document.getElementById("new")).backgroundColor'));
  async function fixture(name,w,h,color){
   const b64=await js('(()=>{const c=document.createElement("canvas");c.width='+w+';c.height='+h+';const x=c.getContext("2d");x.fillStyle="#aaa";x.fillRect(0,0,c.width,c.height);x.fillStyle='+JSON.stringify(color)+';x.fillRect(20,18,c.width-40,c.height-36);x.fillStyle="#fa0";for(const [x0,y0] of [[30,30],[80,50],[100,70]]){x.beginPath();x.arc(x0,y0,4,0,Math.PI*2);x.fill()}return c.toDataURL().split(",")[1]})()');
   const path=join(tmp,name+'.png');await writeFile(path,Buffer.from(b64,'base64'));return path;
@@ -409,6 +412,11 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await changeLocale('zh-CN');
  assert.match(await copy('#hint'),/\p{Script=Han}/u);
  await at(42,30);await until('current().closed&&mask&&editTool==="move"');
+ assert.match(await copy('#hint'),/拖动当前图层/);
+ await click('#tool-marquee');assert.match(await copy('#hint'),/矩形选区/);
+ await click('#tool-lasso');assert.match(await copy('#hint'),/闭合套索/);
+ await click('#tool-via');assert.match(await copy('#hint'),/添加过孔/);
+ await click('#tool-move');assert.match(await copy('#hint'),/拖动当前图层/);
  console.log('Pen path closed'); await click('#crop');
  const png=await poll(async()=>await readFile(join(downloads,'a-裁图.png')),'masked PNG');
  assert.deepEqual(await js('(async()=>{const data=atob('+JSON.stringify(png.toString('base64'))+');const b=await createImageBitmap(new Blob([Uint8Array.from(data,c=>c.charCodeAt(0))],{type:"image/png"}));const c=document.createElement("canvas");c.width=b.width;c.height=b.height;const x=c.getContext("2d");x.drawImage(b,0,0);return [b.width,b.height,x.getImageData(0,0,1,1).data[3],x.getImageData(100,75,1,1).data[3]]})()'),[240,160,0,255]);
@@ -418,7 +426,7 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  console.log('PNG alpha checked'); await c('Page.reload');await until('typeof s!=="undefined"&&s?.id==='+JSON.stringify(first)+'&&images.size===2');
  assert.ok(await js('current().closed && current().nodes[1].dx>10'));
  assert.equal(await js('document.documentElement.lang'),'en');
- assert.deepEqual(await js('(()=>{const b=document.querySelector("#language");return [b.textContent,b.value,b.lang]})()'),['中文','zh-CN','zh-CN']);
+ assert.deepEqual(await js('(()=>{const b=document.querySelector("#language");return [b.textContent,b.value,b.lang]})()'),['简体中文','zh-CN','zh-CN']);
  assert.ok(await js('document.querySelector("#inspector").hidden'));await dividerKey('ArrowLeft');
  assert.equal(await copy('#status'),'');
  await changeLocale('zh-CN');
