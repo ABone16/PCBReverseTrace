@@ -74,7 +74,6 @@ button[aria-pressed=true]{background:#214f83;border-color:#6d9ee0;color:#fff}
 .edit-trailing{margin-left:auto;justify-content:flex-end}
 .edit-control{display:inline-flex;align-items:center;gap:5px;padding:4px 7px;min-height:30px;font-size:12px;white-space:nowrap}
 .edit-control svg{width:15px;height:15px;flex:none;pointer-events:none}
-.edit-history-actions .edit-control span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .edit-options kbd{font:10px ui-monospace,monospace;color:var(--muted);background:#232323;border:1px solid #515151;border-radius:3px;padding:2px 4px;white-space:nowrap}
 .edit-options .primary{background:#245184;color:#f2f7ff;border-color:#6c96c3}
 .edit-options .primary:hover:not(:disabled){background:#316398}
@@ -148,23 +147,15 @@ body.sidebar-collapsed>main{grid-column:1}
 .work{container:workbench / inline-size}
 #tools.edit-options #mask{min-inline-size:104px}
 #tools.edit-options #mask:lang(en){min-inline-size:132px}
-#tools.edit-options .transform-actions .edit-control{inline-size:30px;padding-inline:0;justify-content:center}
-#tools.edit-options .transform-actions .edit-control span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* Crop labels stay visible; wrap button groups before truncating names. */
+#tools.edit-options .edit-control{flex:none}
 @container workbench (max-width:1270px){
  #tools.edit-options>.edit-group{padding-inline:4px}
- #tools.edit-options :is(#selectionMask,#deselect,#clearCrop,#mirrorHorizontal,#mirrorVertical){inline-size:30px;padding-inline:0;justify-content:center}
- #tools.edit-options :is(#selectionMask,#deselect,#clearCrop,#mirrorHorizontal,#mirrorVertical) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 }
 @container workbench (max-width:650px){
  #tools.edit-options{justify-content:flex-start;gap:4px 0}
- #tools.edit-options .edit-trailing{margin-left:auto;flex-wrap:nowrap}
- #tools.edit-options #cropWipeToggle{inline-size:30px;padding-inline:0;justify-content:center}
- #tools.edit-options #cropWipeToggle span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ #tools.edit-options .edit-trailing{margin-left:0;justify-content:flex-start}
  #tools.edit-options #cropWipePeer{width:100px}
-}
-@container workbench (max-width:440px){
- #tools.edit-options #crop{inline-size:34px;padding-inline:0;justify-content:center}
- #tools.edit-options #crop span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 }
 @media(max-width:600px){
  #tabs button{flex-direction:column;gap:3px;font-size:11px}
