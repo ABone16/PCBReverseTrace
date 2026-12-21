@@ -416,7 +416,12 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  assert.equal(await copy('#status'),'');
  await changeLocale('zh-CN');
  await js('document.querySelector("[data-mode=align] svg").dispatchEvent(new MouseEvent("click",{bubbles:true}))');assert.equal(await js('s.mode'),'align');await click('#layers .layer:nth-child(2) .layer-name');
- await at(40,36,'L');await at(32,30,'R');await at(105,65,'L');await at(97,59,'R');
+ const alignPixel=(pane,x,y)=>js('(()=>{const l='+ (pane==='L'?'current()':'ref()') +',p=Geo.map(viewport(l,'+(pane==='L'?'0':'W/2')+',0,W/2,H),{x:'+x+',y:'+y+'});return Array.from(ctx.getImageData(Math.round(D*p.x),Math.round(D*p.y),1,1).data).slice(0,3)})()');
+ assert.deepEqual(await alignPixel('L',12,12),[170,170,170],'Uncropped layer keeps its full image');
+ assert.notDeepEqual(await alignPixel('R',12,12),[170,170,170],'Reference crop must hide pixels outside the closed mask');
+ assert.deepEqual(await alignPixel('R',110,78),[34,136,85],'The reference interior stays visible at its original coordinates');
+ assert.deepEqual(await js('(()=>{const l=current(),saved={nodes:l.nodes,closed:l.closed};try{l.nodes=[[25,25],[135,25],[135,125],[25,125]].map(([x,y])=>({x,y,dx:0,dy:0}));l.closed=true;draw();const sample=(x,y)=>{const p=Geo.map(viewport(l,0,0,W/2,H),{x,y});return Array.from(ctx.getImageData(Math.round(D*p.x),Math.round(D*p.y),1,1).data).slice(0,3)};return [sample(12,12).every(v=>v<60),sample(110,78)]}finally{Object.assign(l,saved);draw()}})()'),[true,[102,85,136]],'Current pane also applies its crop even when crop editor is showing anchors');
+ await at(76,61,'L');await at(68,55,'R');await at(118,84,'L');await at(110,78,'R');
  await click('#applyAlign');assert.ok(await js('current().registered && Math.abs(current().matrix[4]+8)<1 && Math.abs(current().matrix[5]+6)<1'));
  await click('[data-mode=wipe]'); const ids=await js('s.layers.map(l=>l.id)');
  await value('#tools label:first-child select',ids[1]);await value('#tools label:nth-child(2) select',ids[0]);assert.deepEqual(await js('compareLayers().map(l=>l.id)'),ids.reverse());
@@ -477,7 +482,7 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  assert.ok(await js('s.orbit[1]>Math.PI/2'));
  const savedPitch=await js('s.orbit[1]');
 
- await click('#save');await until('!busy && Store.load(s.id).then(x=>x?.updated===s.updated && document.getElementById("status").dataset.error!=="true")');
+ await click('#save');await until('!busy && Store.load(s.id).then(x=>x?.updated===s.updated && document.getElementById("status").dataset.error!=="true")').catch(async e=>{throw new Error(e.message+'; status='+await copy('#status'))});
  console.log('Alignment and comparison checked'); await click('#export'); const archive=join(downloads,'QA alpha.rtproject'); await poll(async()=>await readFile(archive),'portable archive');
  await click('#new');await until('s?.id!=='+JSON.stringify(first)+'&&s?.layers.length===0');
  await value('#name','QA beta','input');await value('#name','QA beta');

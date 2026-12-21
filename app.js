@@ -656,7 +656,8 @@ function draw(){
   $('hint').textContent=cropPeer?T('cropWipe.hint',{name:cropPeer.name})+' '+editHint:editHint;
  }else if(m==='align'){
   const a=viewport(l,0,0,W/2,H),b=viewport(R,W/2,0,W/2,H);
-  ctx.save();rect(0,0,W/2,H);photo(l,a,false);ctx.restore();ctx.save();rect(W/2,0,W/2,H);photo(R,b,false);ctx.restore();
+  // Display saved crop masks without changing either pane's original-pixel coordinates.
+  ctx.save();rect(0,0,W/2,H);photo(l,a,true);ctx.restore();ctx.save();rect(W/2,0,W/2,H);photo(R,b,true);ctx.restore();
   ctx.strokeStyle='#80a4b2';ctx.lineWidth=1;line({x:W/2,y:0},{x:W/2,y:H});
   pairs.forEach((p,i)=>{const aa=Geo.map(a,p.a),bb=Geo.map(b,p.b);dot(aa,'#67ffcb');annotate(''+(i+1),aa);dot(bb,'#67ffcb');annotate(''+(i+1),bb)});
   if(half){const p=Geo.map(a,half);dot(p,'#ffe19b');annotate(T('align.pending'),p)}
