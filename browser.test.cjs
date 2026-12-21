@@ -744,6 +744,16 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  for(let i=1;i<features.length;i++){await value('#alignSlot',String(i+1));await at(...features[i],'L')}
  assert.equal(await js('landmarks(ref()).filter(Boolean).length'),3);
  assert.equal(await js('document.getElementById("alignSlot").tagName'),'INPUT');
+ const slotLayout=()=>js(`(()=>{
+  const rect=sel=>document.querySelector(sel).getBoundingClientRect(), y=r=>(r.top+r.bottom)/2;
+  const label=rect('label[for=alignSlot]'),field=rect('#alignSlot'),up=rect('#alignSlotUp'),down=rect('#alignSlotDown');
+  return Math.abs(y(label)-y(field))<1&&label.right<=field.left&&field.right<=up.left
+   &&up.left===down.left&&up.right===down.right&&up.bottom<down.top&&up.top===field.top&&down.bottom===field.bottom;
+ })()`);
+ assert.ok(await slotLayout(),'Landmark label is vertically centered and arrows share one column');
+ await changeLocale('en');
+ assert.ok(await slotLayout(),'English landmark label and arrows keep the same alignment');
+ await changeLocale('zh-CN');
  await value('#alignSlot','5','input');
  assert.equal(await js('alignSlot'),4);
  await click('#alignSlotUp');assert.equal(await js('document.getElementById("alignSlot").value'),'6');

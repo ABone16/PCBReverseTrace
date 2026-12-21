@@ -350,11 +350,14 @@ button.danger-button,#deleteSessionDialog .danger-button{background:#6d292d;bord
 .workbench-shell #sessions .session{min-block-size:50px;grid-template-rows:max-content max-content;align-content:center;justify-items:stretch;flex-shrink:0}
 .workbench-shell #sessions .session strong{display:block;line-height:18px}
 .workbench-shell #sessions .session small{display:block;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#tools .align-slot{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
-#tools .align-slot input{inline-size:3.4em;text-align:center;appearance:textfield;font-variant-numeric:tabular-nums}
+#tools .align-slot{--slot-height:36px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+#tools .align-slot label{grid-area:1/1;line-height:1.25}
+#tools .align-slot input{inline-size:3.4em;block-size:var(--slot-height);text-align:center;appearance:textfield;font-variant-numeric:tabular-nums;padding-block:0}
 #tools .align-slot input::-webkit-inner-spin-button,#tools .align-slot input::-webkit-outer-spin-button{appearance:none}
-#tools .align-slot button{display:grid;place-items:center;padding-inline:5px;min-inline-size:27px}
-#tools .align-slot svg{width:14px;height:14px}
+#tools .align-slot-arrows{display:grid;grid-template-rows:repeat(2,minmax(0,1fr));gap:2px;block-size:var(--slot-height)}
+#tools .align-slot-arrows button{display:grid;place-items:center;padding:0;min-block-size:0;inline-size:28px}
+#tools .align-slot-arrows button:focus-visible{outline-offset:-2px}
+#tools .align-slot-arrows svg{width:12px;height:12px}
 #managerTabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
 #managerTabs .edit-control{justify-content:center;min-width:0;padding-inline:3px;white-space:normal;font-size:12px;text-align:center}
 #managerTabs .stable-copy{min-width:0}

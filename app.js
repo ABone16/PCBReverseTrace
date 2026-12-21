@@ -472,7 +472,9 @@ function controls(){
     const b=button('',()=>selectedSlot(alignSlot+d),{id,title:T(key),disabled:d<0?alignSlot===0:alignSlot===LANDMARK_LIMIT-1});
     b.setAttribute('aria-label',T(key));b.append(svgIcon(icon));return b
    };
-   label.append(reserveLabel(caption,'align.pointNumber'),number,step(1,'alignSlotUp','up','align.nextPoint'),step(-1,'alignSlotDown','down','align.prevPoint'));
+   const arrows=el('div','');arrows.className='align-slot-arrows';
+   arrows.append(step(1,'alignSlotUp','up','align.nextPoint'),step(-1,'alignSlotDown','down','align.prevPoint'));
+   label.append(reserveLabel(caption,'align.pointNumber'),number,arrows);
    box.append(label,localizedEditButton('delete','align.removePoint',()=>removeLandmark(),{id:'removeAlignPoint',disabled:!landmarks(slotLayer())[alignSlot]}));
    if(!isRef)box.append(localizedEditButton('reference','align.auto',autoAlign,{id:'autoAlign',disabled:!images.has(l.id)||!images.has(peer.id)}),
     localizedEditButton('check','align.apply',alignApply,{id:'applyAlign',disabled:pairs.length<3,emphasis:'primary'}));
