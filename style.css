@@ -349,3 +349,5 @@ button.danger-button,#deleteSessionDialog .danger-button{background:#6d292d;bord
  .via-bulk-actions>button{padding-inline:2px;gap:2px}
  .via-bulk-actions>button svg{width:11px;height:11px}
 }
+
+#tools .align-shared{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-inline-size:100%;min-inline-size:0}

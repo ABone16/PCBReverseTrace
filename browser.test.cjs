@@ -26,7 +26,7 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  const click=sel=>js('document.querySelector('+JSON.stringify(sel)+').click()');
  const value=(sel,val,evt='change')=>js('(()=>{const x=document.querySelector('+JSON.stringify(sel)+');x.value='+JSON.stringify(val)+';x.dispatchEvent(new Event('+JSON.stringify(evt)+',{bubbles:true}))})()');
  const files=async(sel,paths)=>{const {root}=await c('DOM.getDocument');const {nodeId}=await c('DOM.querySelector',{nodeId:root.nodeId,selector:sel});await c('DOM.setFileInputFiles',{nodeId,files:paths});};
- const srcPoint=(x,y,pane)=>js('(()=>{const rect=C.getBoundingClientRect(),p=Geo.map('+(['L','R'].includes(pane)?pane==='L'?'viewport(current(),0,0,W/2,H)':'viewport(ref(),W/2,0,W/2,H)':'editView(current())')+',{x:'+x+',y:'+y+'});return {x:p.x+rect.left,y:p.y+rect.top}})()');
+ const srcPoint=(x,y,pane)=>js('(()=>{const rect=C.getBoundingClientRect(),p=Geo.map('+(['L','R'].includes(pane)?pane==='L'?'viewport(current(),0,0,W/2,H)':'viewport((s.mode==="align"?alignPeer():null)||ref(),W/2,0,W/2,H)':'editView(current())')+',{x:'+x+',y:'+y+'});return {x:p.x+rect.left,y:p.y+rect.top}})()');
  const down=({x,y})=>c('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',buttons:1,clickCount:1});
  const move=({x,y})=>c('Input.dispatchMouseEvent',{type:'mouseMoved',x,y,buttons:1});
  const up=async({x,y})=>{
@@ -523,7 +523,19 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await focus();await key('a','KeyA',65);
  assert.ok(await js('!alignPan&&document.querySelector("#tool-align").getAttribute("aria-pressed")==="true"'));
  await at(68,55,'R');await at(118,84,'L');await at(110,78,'R');
+ assert.ok(await js('document.getElementById("applyAlign").disabled'),'Two point pairs cannot align a layer');
+ await at(72,105,'L');await at(64,99,'R');
  await click('#applyAlign');assert.ok(await js('current().registered && Math.abs(current().matrix[4]+8)<1 && Math.abs(current().matrix[5]+6)<1'));
+ const solvedPlacement=await js('current().matrix.slice()');
+ await click('#tool-transform');assert.ok(await js('s.mode==="align"&&!!transform'));
+ await focus();await key('ArrowRight','ArrowRight',39,8);await click('#applyAlignTransform');
+ assert.equal(Math.round((await js('current().matrix[4]'))-solvedPlacement[4]),10);
+ await focus();await key('z','KeyZ',90,2);assert.deepEqual(await js('current().matrix.slice()'),solvedPlacement);
+ await click('#tool-pen');assert.ok(await js('s.mode==="align"&&alignCrop'));
+ await at(40,36,'L');await at(152,40,'L');await at(144,107,'L');await click('#finishAlignCrop');
+ assert.ok(await js('current().closed&&!alignCrop&&s.mode==="align"'));
+ await focus();for(let i=0;i<4;i++)await key('z','KeyZ',90,2);
+ assert.ok(await js('!current().closed&&current().nodes.length===0'));
  await click('[data-mode=wipe]'); const ids=await js('s.layers.map(l=>l.id)');
  await value('#tools label:first-child select',ids[1]);await value('#tools label:nth-child(2) select',ids[0]);assert.deepEqual(await js('compareLayers().map(l=>l.id)'),ids.reverse());
  await focus();await key('v','KeyV',86);assert.ok(await js('viaMode'));
@@ -679,6 +691,23 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  const temporary=await js('s.id');
  assert.equal(await copy('#status'),'','Successful saves stay silent');
  await click('#save');await until('!busy');assert.equal(await copy('#status'),'');
+ await files('#photos',[a,b,d]);await until('!busy&&s.layers.length===3&&images.size===3');
+ const roots=await js('s.layers.map(l=>l.id)');
+ await click('[data-mode=align]');await click('#layers .layer:nth-child(2) .layer-name');
+ await value('#tools label:nth-child(2) select',roots[2]);
+ const simplePairs=async(dx,dy)=>{for(const [x,y] of [[72,41],[133,53],[81,92]]){await at(x,y,'L');await at(x+dx,y+dy,'R')}};
+ await simplePairs(5,-4);await click('#applyAlign');
+ assert.ok(await js('s.alignLinks.length===1&&!current().registered'));
+ await click('#layers .layer:nth-child(3) .layer-name');await value('#tools label:nth-child(2) select',roots[0]);
+ await simplePairs(7,9);await click('#applyAlign');
+ assert.ok(await js('s.alignLinks.length===2&&s.layers.slice(1).every(l=>l.registered)&&Math.abs(s.layers[1].matrix[4]-12)<1&&Math.abs(s.layers[1].matrix[5]-5)<1'));
+ await focus();await key('z','KeyZ',90,2);assert.ok(await js('s.alignLinks.length===1&&!s.layers[1].registered'));
+ await focus();await key('y','KeyY',89,2);assert.ok(await js('s.alignLinks.length===2&&s.layers[1].registered'));
+ await click('#layers .layer:nth-child(2) .layer-name');await value('#tools label:nth-child(2) select',roots[0]);
+ await simplePairs(30,18);await click('#applyAlign');
+ assert.ok(await js('s.alignLinks.length===2&&document.getElementById("status").dataset.error==="true"'),'Conflicting loop must not replace the common alignment');
+ await js('save()');
+ assert.ok(await js('Store.load(s.id).then(async archived=>{const restored=await Store.unpack(await Store.pack(archived));return restored.alignLinks.length===2&&restored.layers[1].registered})'));
  await click('#deleteSession');await until('document.getElementById("deleteSessionDialog").open');
  assert.equal(await js('document.activeElement.id'),'cancelDeleteSession');
  await click('#cancelDeleteSession');await until('!document.getElementById("deleteSessionDialog").open');
@@ -686,6 +715,24 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await click('#deleteSession');await until('document.getElementById("deleteSessionDialog").open');
  await click('#confirmDeleteSession');
  await until('!busy&&s?.id!=='+JSON.stringify(temporary)+'&&Store.load('+JSON.stringify(temporary)+').then(x=>!x)');
+ const autoImages=await js(`(()=>{
+  const a=document.createElement('canvas'),b=document.createElement('canvas');a.width=b.width=230;a.height=b.height=172;
+  const g=a.getContext('2d'),h=b.getContext('2d');
+  g.fillStyle=h.fillStyle='rgb(37,37,37)';g.fillRect(0,0,230,172);h.fillRect(0,0,230,172);
+  let seed=12343;const next=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed>>>10)%n};
+  for(let i=0;i<35;i++){const x=23+next(171),y=21+next(122),w=4+next(10),h=4+next(10),v=85+next(150);g.fillStyle='rgb('+[v,v,v].join(',')+')';g.fillRect(x,y,w,h-2);g.fillRect(x,y+h-2,w-3,2)}
+  h.setTransform(-1,0,0,1,233,-4);h.drawImage(a,0,0);
+  return [a,b].map(c=>c.toDataURL().split(',')[1]);
+ })()`);
+ const autoFiles=await Promise.all(autoImages.map(async (bytes,i)=>{const f=join(tmp,'auto-board-'+i+'.png');await writeFile(f,Buffer.from(bytes,'base64'));return f}));
+ await click('#new');await until('!busy&&s.layers.length===0');await files('#photos',autoFiles);
+ await until('!busy&&s.layers.length===2&&images.size===2');
+ await click('[data-mode=align]');await click('#layers .layer:nth-child(2) .layer-name');
+ const beforeAuto=await js('current().matrix.slice()');
+ await click('#autoAlign');assert.ok(await js('pairs.length>=4&&Geo.fitAlignment(pairs)?.mirrored'));
+ assert.deepEqual(await js('current().matrix.slice()'),beforeAuto,'Machine points are a preview, not an automatic write');
+ await click('#applyAlign');
+ assert.ok(await js('current().registered&&Geo.mirrored(current().matrix)&&Math.abs(current().matrix[4]-233)<2'), 'Auto alignment applies the mirrored image in the reference coordinate system');
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  assert.equal(await js('document.querySelector(".guide-link")'),null);
  assert.ok(await js('!document.querySelector("#agentCrop,#agentCropDialog")'));

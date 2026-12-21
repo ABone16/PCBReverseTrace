@@ -48,6 +48,19 @@
       ensure(typeof l.visible === 'boolean' && finite(l.opacity) && l.opacity >= 0 && l.opacity <= 1,'图层显示设置无效');
       ensure(l.flip === undefined || typeof l.flip === 'boolean','图层镜像设置无效');
     }
+    if(project.alignLinks!=null){
+      const keys=new Set();
+      ensure(Array.isArray(project.alignLinks)&&project.alignLinks.length<=128,'配准关系无效');
+      for(const e of project.alignLinks){
+        ensure(plain(e)&&ids.has(e.a)&&ids.has(e.b)&&e.a!==e.b,'配准关系无效');
+        const key=[e.a,e.b].sort().join(':');
+        ensure(!keys.has(key),'配准关系无效');keys.add(key);
+        ensure(Array.isArray(e.m)&&e.m.length===6&&e.m.every(v=>bounded(v,1e8)),'配准关系无效');
+        const k=Math.max(...e.m.slice(0,4).map(Math.abs));
+        ensure(k>0&&Math.abs(e.m[0]/k*(e.m[3]/k)-e.m[1]/k*(e.m[2]/k))>=1e-12,'配准关系无效');
+        ensure(Array.isArray(e.points)&&e.points.length>=3&&e.points.length<=64&&e.points.every(p=>plain(p)&&[p.a,p.b].every(v=>plain(v)&&bounded(v.x,1e6)&&bounded(v.y,1e6))),'配准关系无效');
+      }
+    }
     for (const key of ['active','reference']) {
       if (own(project,key) && project[key] !== null && project[key] !== '') ensure(ids.has(project[key]),'所引用图层不存在');
     }

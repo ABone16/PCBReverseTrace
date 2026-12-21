@@ -71,3 +71,35 @@ test("3D rotation keeps camera magnification fixed; explicit zoom still works",(
  }
  assert.ok(Math.abs(scale(1,-2,1.8)-1.8*initial)<1e-10);
 });
+
+test('three non-collinear pairs are required, and mirrored pairings compose into one root',()=>{
+ const samples=[{x:14,y:22},{x:109,y:37},{x:40,y:111}];
+ const ab=[-1,0,0,1,230,-8],bc=[1.2,0,0,1.2,9,13];
+ const pairs=samples.map(p=>({a:p,b:Geo.map(ab,p)}));
+ assert.equal(Geo.fitAlignment(pairs.slice(0,2)),null);
+ assert.equal(Geo.fitAlignment(pairs).mirrored,true);
+ assert.equal(Geo.fitAlignment([0,1,2].map(x=>({a:{x,y:x},b:{x,y:x}}))),null);
+ const routes=Geo.alignmentGraph([{a:'a',b:'b',m:ab},{a:'b',b:'c',m:bc}],'c');
+ for(const p of samples)assert.deepEqual(Geo.map(routes.get('a'),p),Geo.map(Geo.compose(bc,ab),p));
+ assert.equal(routes.has('unlinked'),false);
+ const reversed=Geo.alignmentGraph([{a:'a',b:'b',m:ab},{a:'b',b:'c',m:bc}],'a');
+ for(const p of samples){const q=Geo.map(reversed.get('c'),Geo.map(routes.get('a'),p));assert.ok(Math.hypot(q.x-p.x,q.y-p.y)<1e-8)}
+});
+test('automatic correspondences recover a mirrored translated textured synthetic PCB and reject a blank image',()=>{
+ const width=230,height=172;
+ const frame=()=>({width,height,data:new Uint8ClampedArray(width*height*4)});
+ const source=frame(),target=frame(),blank=frame();
+ const set=(image,x,y,g)=>{if(x<0||y<0||x>=width||y>=height)return;const k=(y*width+x)*4;image.data.set([g,g,g,255],k)};
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){set(source,x,y,37);set(target,x,y,37);set(blank,x,y,37)}
+ let seed=12343;const next=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed>>>10)%n};
+ for(let i=0;i<35;i++){
+  const x=23+next(171),y=21+next(122),w=4+next(10),h=4+next(10),g=85+next(150);
+  for(let j=0;j<h;j++)for(let k=0;k<w;k++)if(j<h-2||k<w-3)set(source,x+k,y+j,g);
+ }
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++)set(target,width-x-1+3,y-4,source.data[(y*width+x)*4]);
+ const hits=Geo.detectAlignment(source,target);
+ assert.ok(hits?.length>=4);
+ const solved=Geo.fitAlignment(hits);assert.ok(solved?.mirrored);
+ const check=Geo.map(solved.m,{x:100,y:80});assert.ok(Math.hypot(check.x-133,check.y-76)<2);
+ assert.equal(Geo.detectAlignment(source,blank),null);
+});
