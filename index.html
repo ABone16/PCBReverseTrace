@@ -50,7 +50,7 @@
    <div class="section-label" data-i18n="workbench.settings">会话设置</div><label for="name" data-i18n="workbench.name">会话名称</label><input id="name" maxlength="100"><button id="deleteSession" class="danger-button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16m-13 0 1 13h8l1-13M9 7V4h6v3m-4 3v7m2-7v7"/></svg><span data-i18n="workbench.deleteSession">删除本机会话</span></button>
    <div class="panel-title"><h2><span data-i18n="workbench.layers">照片图层</span> <small id="count"></small></h2><button id="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 5h18v14H3zM6 15l3-3 3 3m4-6v6m-3-3h6"/></svg><span data-i18n="workbench.add">添加照片</span></button></div>
    <input id="photos" type="file" accept="image/png,image/jpeg,image/webp,image/bmp,image/gif,image/avif" multiple hidden>
-   <div id="layers"></div><div id="layerTools"></div>
+   <div id="layers" role="region" tabindex="0" data-i18n-aria-label="workbench.layers"></div><div id="layerTools"></div>
    <div id="vias"></div>
   </aside>
  </div>

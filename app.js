@@ -143,15 +143,16 @@ function removeLayer(l){if(!confirm(T('layer.removeConfirm',{name:l.name})))retu
 }
 function setPos(l,k,v){if(l.matrix[k]===v)return;record(l,'event.moveLayer',{name:l.name});l.matrix[k]=v;touched('event.moveLayer',{name:l.name});paintUI()}
 function drawLayers(){
- const box=$('layers'),old=new Map([...box.children].map(e=>[e.dataset.layer,e.getBoundingClientRect().top]));box.replaceChildren(...s.layers.map((l,i)=>{
+ const box=$('layers'),scrollTop=box.scrollTop,old=new Map([...box.children].map(e=>[e.dataset.layer,e.getBoundingClientRect().top]));box.replaceChildren(...s.layers.map((l,i)=>{
   const show=button('',()=>{l.visible=!l.visible;if(l===current()){if(!l.visible&&transform)parkTransform();else if(l.visible)resumeTransform()}touched();paintUI();document.getElementById('visibility-'+l.id)?.focus({preventScroll:true})},{id:'visibility-'+l.id,title:l.visible?T('layer.hide'):T('layer.show'),pressed:l.visible});
   show.className='layer-visibility';show.setAttribute('aria-label',show.title);show.append(svgIcon(l.visible?'eye':'eyeOff'));
   const name=button(l.name,()=>active(l.id),{pressed:l.id===s.active,title:l.name});name.className='layer-name';
   const b=row(show,name);b.className='layer';b.dataset.layer=l.id;
-  const handle=button('⠿',null,{title:T('layer.reorder')});handle.draggable=true;handle.ondragstart=e=>{dragId=l.id;e.dataTransfer.setData('text/plain',l.id);e.dataTransfer.effectAllowed='move'};handle.ondragend=()=>{dragId=null;box.querySelectorAll('.drag-target').forEach(e=>e.classList.remove('drag-target'))};b.prepend(handle);
+  const handle=button('⠿',null,{title:T('layer.reorder')});handle.className='layer-reorder';handle.draggable=true;handle.ondragstart=e=>{dragId=l.id;e.dataTransfer.setData('text/plain',l.id);e.dataTransfer.effectAllowed='move'};handle.ondragend=()=>{dragId=null;box.querySelectorAll('.drag-target').forEach(e=>e.classList.remove('drag-target'))};b.prepend(handle);
   b.ondragover=e=>{if(dragId&&dragId!==l.id){e.preventDefault();e.dataTransfer.dropEffect='move';b.classList.add('drag-target')}};b.ondragleave=e=>{if(!b.contains(e.relatedTarget))b.classList.remove('drag-target')};b.ondrop=e=>{if(!dragId||dragId===l.id)return;e.preventDefault();const from=s.layers.findIndex(x=>x.id===dragId);dragId=null;if(from>=0)moveLayer(s.layers[from],i-from)};
   return b;
  }));
+ box.scrollTop=scrollTop;
  const reordered=old.size===s.layers.length&&s.layers.every(l=>old.has(l.id))&&[...old.keys()].some((id,i)=>id!==s.layers[i].id);
  if(reordered&&!matchMedia('(prefers-reduced-motion: reduce)').matches)for(const e of box.children){const d=(old.get(e.dataset.layer)??e.getBoundingClientRect().top)-e.getBoundingClientRect().top;if(Math.abs(d)>1)e.animate([{transform:'translateY('+d+'px)'},{transform:'none'}],{duration:200,easing:'cubic-bezier(.2,.7,.3,1)'})}
  const l=current(),t=$('layerTools');t.replaceChildren();if(!l)return;
@@ -359,7 +360,7 @@ function drawVias(){
  const all=s.vias,selected=all.filter(v=>picked.has(v.id));
  box.append(el('h2',T('via.heading')),el('small',T('via.count',{n:all.length,selected:selected.length})));
  if(!all.length){box.append(el('small',T('via.empty')));return}
- const list=el('div','');list.className='via-list';
+ const list=el('div','');list.className='via-list';list.tabIndex=0;list.setAttribute('role','region');list.setAttribute('aria-label',T('via.heading'));
  for(const v of all){
   const line=row(
    button(v.label,()=>toggleVia(v),{id:'via-select-'+v.id,title:v.label,pressed:picked.has(v.id)}),
@@ -574,8 +575,8 @@ function pathDraw(l,m){
 function panelLabel(text,x){ctx.font='13px system-ui';ctx.fillStyle='#101f2eee';ctx.fillRect(x+10,9,Math.min(W/2-20,ctx.measureText(text).width+18),25);ctx.fillStyle='#def4ed';ctx.save();ctx.beginPath();ctx.rect(x+10,9,Math.max(20,W/2-20),25);ctx.clip();ctx.fillText(text,x+19,26);ctx.restore()}
 function grid(){
  const light=document.documentElement.dataset.theme==='light';
- ctx.fillStyle=light?'#f7efd9':'#242424';ctx.fillRect(0,0,W,H);
- ctx.strokeStyle=light?'#e8dcc0':'#2c2c2c';ctx.lineWidth=1;ctx.beginPath();
+ ctx.fillStyle=light?'#f2f2f2':'#242424';ctx.fillRect(0,0,W,H);
+ ctx.strokeStyle=light?'#e3e5e8':'#2c2c2c';ctx.lineWidth=1;ctx.beginPath();
  for(let x=.5;x<W;x+=24){ctx.moveTo(x,0);ctx.lineTo(x,H)}
  for(let y=.5;y<H;y+=24){ctx.moveTo(0,y);ctx.lineTo(W,y)}ctx.stroke();
 }

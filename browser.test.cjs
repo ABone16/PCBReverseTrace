@@ -78,7 +78,8 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await settleTheme();
  const light=await theme();
  assert.equal(light[0],'light');assert.equal(light[1],'rgb(234, 242, 255)');assert.equal(light[3],false);
- assert.notEqual(light[2],dark[2]);
+ assert.equal(light[2],'rgb(242, 242, 242)');
+ assert.equal(await js('getComputedStyle(document.body).backgroundColor'),'rgb(255, 255, 255)');
  await click('#sidebarToggle');assert.ok(await js('document.querySelector("#sidebar").hidden&&document.querySelector("#sidebarToggle").getAttribute("aria-expanded")==="false"'));
  await c('Page.reload');await until('document.querySelector("#sidebar")?.hidden&&!!document.querySelector("#sidebarToggle").onclick');
  assert.deepEqual(await theme(),light,'Theme survives reload');
@@ -121,7 +122,7 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  const centerPixel=()=>js('Array.from(ctx.getImageData(Math.floor(C.width/2),Math.floor(C.height/2),1,1).data).slice(0,3)');
  assert.deepEqual(await centerPixel(),[34,136,85]);
  await click('#themeToggle');
- assert.equal(await js('getComputedStyle(document.getElementById("stage")).backgroundColor'),'rgb(247, 239, 217)');
+ assert.equal(await js('getComputedStyle(document.getElementById("stage")).backgroundColor'),'rgb(242, 242, 242)');
  assert.deepEqual(await centerPixel(),[34,136,85],'Theme must not tint the loaded source photo');
  assert.ok(await js('["pen","lasso","transform"].every(tool=>document.querySelector("#tool-"+tool+" svg path"))'));
  await click('#themeToggle');
@@ -540,6 +541,14 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  assert.deepEqual(await bulkLayout(),{fits:true,rows:1},'Four labeled batch actions fit on one row at default width');
  assert.equal(await js('document.querySelectorAll("#layerTools > small").length'),0,'Do not show the redundant dimension and mask summary');
  assert.ok(await threeAcross(),'Three vias fit on one row at desktop width');
+ assert.ok(await js('(()=>{const panel=document.getElementById("inspector"),layers=document.getElementById("layers"),vias=document.querySelector(".via-list"),extra=[];try{for(const [box,n] of [[layers,6],[vias,44]])while(box.children.length<n){const row=box.firstElementChild.cloneNode(true);for(const child of row.querySelectorAll("[id]"))child.removeAttribute("id");box.append(row);extra.push(row)}vias.scrollTop=vias.scrollHeight;return panel.scrollHeight<=panel.clientHeight+1&&getComputedStyle(panel).scrollbarWidth==="none"&&vias.scrollTop>0&&vias.lastElementChild.getBoundingClientRect().bottom<=vias.getBoundingClientRect().bottom+1}finally{for(const row of extra)row.remove();vias.scrollTop=0}})()'),'Six board layers and 44 vias fit without scrolling the inspector; the final via remains reachable');
+ for(const id of ['sidebarDivider','inspectorDivider']){
+  await move({x:600,y:35});
+  const before=await js('getComputedStyle(document.getElementById('+JSON.stringify(id)+')).backgroundColor');
+  const [x,y,w,h]=await pos('#'+id);
+  await c('Input.dispatchMouseEvent',{type:'mouseMoved',x:x+w/2,y:y+h/2});
+  assert.equal(await js('getComputedStyle(document.getElementById('+JSON.stringify(id)+')).backgroundColor'),before,'Hover does not tint '+id);
+ }
  const previousInspectorWidth=await js('inspectorWidth');
  await js('setInspector(false,176)');
  await until('document.querySelector("#inspector").getBoundingClientRect().width<=177');
