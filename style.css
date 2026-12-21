@@ -164,6 +164,7 @@ body.sidebar-collapsed>main{grid-column:1}
 .workbench-header #status{position:absolute;right:12px;top:100%;z-index:5;max-width:min(420px,90vw);padding:5px 9px;background:#202020;border:1px solid #50606a;border-radius:0 0 4px 4px;pointer-events:none;line-height:1.4}
 .workbench-header #status:empty{display:none}
 #tools .crop-wipe-controls{flex-wrap:nowrap}
+#tools>span:only-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #cropWipePeer{width:126px;min-height:30px;padding:3px 5px;text-overflow:ellipsis}
 #cropWipePeer.inactive{visibility:hidden}
 @media(max-width:600px){.workbench-header .header-actions{gap:6px}.file-actions{gap:3px;padding-left:6px}}
