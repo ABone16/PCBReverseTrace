@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from agent_cli import demo, encode_project, inspect_report, process, read_project, scoped
+from agent.agent_cli import demo, encode_project, inspect_report, process, read_project, scoped
 
 class AgentCLI(unittest.TestCase):
     def test_batch_archive_and_preserved_edits(self):

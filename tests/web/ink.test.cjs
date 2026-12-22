@@ -1,5 +1,5 @@
 'use strict';
-const {test}=require('node:test'),assert=require('node:assert/strict'),Ink=require('./ink.js');
+const {test}=require('node:test'),assert=require('node:assert/strict'),Ink=require('../../web/js/ink.js');
 const p=(x,y=0)=>({x,y});
 test('round eraser can cut the middle of a long sparse stroke without erasing either end',()=>{
  const parts=Ink.cutStroke([p(0),p(100)],p(50),p(50),10);

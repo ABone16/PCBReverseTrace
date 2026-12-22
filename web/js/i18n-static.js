@@ -7,22 +7,11 @@ const RT_STATIC_MESSAGES = {
     "workbench.github": "在新标签页打开 GitHub 仓库",
 
     "workbench.activity": "会话活动",
-    "common.language": "语言",
     "workbench.title": "PCB ReverseTrace Next",
     "workbench.brand": "PCB 逆向工作台",
     "workbench.new": "新建会话",
     "workbench.history": "会话历史",
     "workbench.restore": "导入工程",
-    "workbench.breadcrumb": "工作区 / PCB 逆向",
-"workbench.agentCrop": "Agent 自动抠图",
-    "cropDialog.title": "Agent 抠图提示词",
-    "cropDialog.help": "把提示词复制给本机 Agent，再填入照片路径。这里只展示提示词，不会发送照片或启动处理。",
-    "cropDialog.label": "可复制的提示词",
-    "cropDialog.prompt": "请用 ReverseTrace Next 的本机 pcb_reversetrace MCP 给这些 PCB 照片抠图：<填入 Agent_Workspace 内的照片相对路径，每行一张>。\n1. 用 pcb_process 处理我明确列出的照片，输出到一个尚不存在的本机目录。不要上传图片、覆盖原图、改动已有工程或推送 Git。\n2. 用 pcb_inspect 检查裁剪报告。给我通过裁剪的透明 *-cut.png 和 report.json 的本机路径，保留原图分辨率。此次只需要裁剪结果，忽略配准结果。\n3. 对轮廓不清晰、裁漏或贴边的照片，标为待复核，说明问题并建议用工作台钢笔补描。不要把不确定的轮廓说成已通过。",
-    "cropDialog.close": "关闭",
-    "cropDialog.copy": "复制提示词",
-    "cropDialog.copied": "已复制提示词",
-    "cropDialog.manualCopy": "已选中提示词，请用 Ctrl+C 或 ⌘C 复制。",
     "workbench.save": "保存",
     "workbench.export": "导出工程",
     "workbench.welcome": "从一块新电路板开始",
@@ -55,7 +44,7 @@ const RT_STATIC_MESSAGES = {
     "guide.prompt": "使用本项目的 pcb_reversetrace MCP，不上传照片，不推送 Git。\n1. 调用 pcb_demo_inputs，创建一个新的合成输入目录。\n2. 把 images 和 negative_image 都传给 pcb_process，以第 0 层为参考，输出到另一个尚不存在的目录。\n3. 调用 pcb_inspect，逐层汇报裁图、配准和镜像状态。空白图应该标为待复核；不能把预摆位当作配准，也不能把自动验证误差当作独立实测。\n4. 给我 review.rtproject 与 report.json 的本机路径。不要覆盖原图、已有工程或会话。",
     "guide.own": "用自己的照片",
     "guide.ownDetail": "把副本放到 Agent_Workspace 中并把相对路径交给 Agent。它生成新工程后，回工作台点「导入工程」，选择 review.rtproject。",
-    "guide.docs": "命令示例、真实板模板与手工控制点格式见项目根目录 AGENT_DEMO.md。"
+    "guide.docs": "命令示例、真实板模板与手工控制点格式见docs/agent-demo.md。"
   },
   "en": {
     "workbench.sidebarExpand": "Expand sidebar",
@@ -63,22 +52,11 @@ const RT_STATIC_MESSAGES = {
     "workbench.github": "Open GitHub repository in a new tab",
 
     "workbench.activity": "Session activity",
-    "common.language": "Language",
     "workbench.title": "PCB ReverseTrace Next",
     "workbench.brand": "PCB reverse-engineering",
     "workbench.new": "New session",
     "workbench.history": "Session history",
     "workbench.restore": "Import project",
-    "workbench.breadcrumb": "Workspace / PCB reverse engineering",
-"workbench.agentCrop": "Agent Auto Cutout",
-    "cropDialog.title": "Agent cutout prompt",
-    "cropDialog.help": "Copy this prompt into your local agent and fill in the photo paths. Opening this dialog does not send photos or start processing.",
-    "cropDialog.label": "Prompt to copy",
-    "cropDialog.prompt": "Use ReverseTrace Next’s local pcb_reversetrace MCP to cut out these PCB photos: <enter paths relative to Agent_Workspace, one per line>.\n1. Call pcb_process on only the listed photos and save to a new local folder. Do not upload images, overwrite originals, change existing projects, or push to Git.\n2. Call pcb_inspect to check the crop report. Give me the local paths to transparent *-cut.png files for accepted crops and to report.json. Keep the original image resolution. I only need cutouts; disregard the alignment results.\n3. Flag uncertain outlines, missing edges, or boards cut off by the photo border for review. Explain what needs checking and suggest the workbench pen tool. Do not mark an uncertain crop as accepted.",
-    "cropDialog.close": "Close",
-    "cropDialog.copy": "Copy prompt",
-    "cropDialog.copied": "Prompt copied",
-    "cropDialog.manualCopy": "Prompt selected. Press Ctrl+C or ⌘C to copy.",
     "workbench.save": "Save",
     "workbench.export": "Export project",
     "workbench.welcome": "Start with a new circuit board",
@@ -111,7 +89,7 @@ const RT_STATIC_MESSAGES = {
     "guide.prompt": "Use this project's pcb_reversetrace MCP. Do not upload photos or push to Git.\n1. Call pcb_demo_inputs to create a new directory of synthetic inputs.\n2. Pass both images and negative_image to pcb_process. Use layer 0 as the reference and write to a separate directory that does not yet exist.\n3. Call pcb_inspect and report the crop, alignment, and mirroring status for every layer. Mark the blank image for manual review. Do not mistake initial placement for alignment or automated validation error for independent measurements.\n4. Give me the local paths to review.rtproject and report.json. Do not overwrite original photos, existing projects, or sessions.",
     "guide.own": "Use your own photos",
     "guide.ownDetail": "Put copies in Agent_Workspace and give the agent their relative paths. Once it creates a new project, return to the workbench, click “Import project,” and choose review.rtproject.",
-    "guide.docs": "See AGENT_DEMO.md in the project root for command examples, a template for real boards, and the manual control-point format."
+    "guide.docs": "See docs/agent-demo.md for command examples, a template for real boards, and the manual control-point format."
   }
 };
 root.RT_STATIC_MESSAGES = RT_STATIC_MESSAGES;

@@ -1,8 +1,8 @@
 'use strict';
 const {test}=require('node:test'), A=require('node:assert/strict'), fs=require('node:fs'), vm=require('node:vm'), path=require('node:path');
-const read=f=>fs.readFileSync(path.join(__dirname,f),'utf8');
-vm.runInThisContext(read('i18n-static.js'),{filename:'i18n-static.js'});
-const I=require('./i18n.js');
+const read=f=>fs.readFileSync(path.join(__dirname,'../..',f),'utf8');
+vm.runInThisContext(read('web/js/i18n-static.js'),{filename:'i18n-static.js'});
+const I=require('../../web/js/i18n.js');
 
 test('all static, dynamic and accessible labels have complete parallel catalogs',()=>{
   const zh=Object.keys(I.catalog['zh-CN']).sort(),en=Object.keys(I.catalog.en).sort();
@@ -10,14 +10,14 @@ test('all static, dynamic and accessible labels have complete parallel catalogs'
   for(const file of ['index.html','agent-guide.html'])for(const [,key] of read(file).matchAll(/data-i18n(?:-[\w-]+)?="([^"]+)"/g)){
     A.ok(I.has(key,'en'),file+': '+key);
   }
-  const dynamic=read('app.js');
+  const dynamic=read('web/js/app.js');
   A.doesNotMatch(dynamic,/\p{Script=Han}/u);
   for(const [,key] of dynamic.matchAll(/\b(?:T|state|localizedError|touched)\('([\w.]+)'/g))A.ok(I.has(key,'en'),key);
   for(const key of zh){
     const placeholders=s=>[...s.matchAll(/\{([a-zA-Z][\w]*)\}/g)].map(m=>m[1]).sort();
     A.deepEqual(placeholders(I.catalog['zh-CN'][key]),placeholders(I.catalog.en[key]),key);
   }
-  for(const file of ['geometry.js','storage.js'])for(const [,msg] of read(file).matchAll(/["']([^"']*\p{Script=Han}[^"']*)["']/gu)){
+  for(const file of ['web/js/geometry.js','web/js/storage.js'])for(const [,msg] of read(file).matchAll(/["']([^"']*\p{Script=Han}[^"']*)["']/gu)){
     if(/[\r\n]/.test(msg))continue;
     A.ok(Object.values(I.catalog['zh-CN']).includes(msg),file+': '+msg);
   }
@@ -39,7 +39,7 @@ test('locale selection, counts and text-only parameters',()=>{
 });
 
 test('initial language uses a saved choice or only the browser primary language',()=>{
-  const load=(navigator,saved,denied=false)=>{const context={navigator,localStorage:{getItem(){if(denied)throw new Error('blocked');return saved}}};vm.runInNewContext(read('i18n.js'),context);return context.I18n.locale};
+  const load=(navigator,saved,denied=false)=>{const context={navigator,localStorage:{getItem(){if(denied)throw new Error('blocked');return saved}}};vm.runInNewContext(read('web/js/i18n.js'),context);return context.I18n.locale};
   for(const tag of ['zh-CN','zh-TW','zh-Hant-HK','cmn','yue'])A.equal(load({languages:[tag,'en-US']}),'zh-CN');
   A.equal(load({languages:['ja-JP','zh-CN'],language:'zh-CN'}),'en');
   A.equal(load({languages:[],language:'zh-SG'},null,true),'zh-CN');

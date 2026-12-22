@@ -1,2 +1,3 @@
 * text eol=lf
-/product-icon.svg -text
+/web/assets/product-icon.svg -text
+*.webp -text

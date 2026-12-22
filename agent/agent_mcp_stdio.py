@@ -2,7 +2,7 @@
 import json
 import sys
 
-from agent_cli import demo, inspect_report
+from .agent_cli import demo, inspect_report
 
 VERSIONS = ("2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25")
 MAX_LINE = 1024 * 1024

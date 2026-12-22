@@ -1,6 +1,6 @@
 "use strict";
 const test=require("node:test"), assert=require("node:assert/strict");
-const {fitAffine,map,inverse,trace,segment,wrapAngle,stackProjection,stackOrder}=require("./geometry.js");
+const {fitAffine,map,inverse,trace,segment,wrapAngle,stackProjection,stackOrder}=require("../../web/js/geometry.js");
 const pt=(x,y)=>({x,y});
 const near=(p,q,tolerance=1e-7)=>{ assert.ok(Math.hypot(p.x-q.x,p.y-q.y)<tolerance,JSON.stringify({p,q})); };
 const grid=[pt(0,0),pt(20,0),pt(1,18),pt(24,19),pt(8,5),pt(4,12),pt(18,5),pt(10,16)];

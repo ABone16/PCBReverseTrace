@@ -1,66 +1,134 @@
-# PCB ReverseTrace Next
+<div align="center">
+  <img src="web/assets/product-icon.svg" width="88" alt="ReverseTrace Next logo" />
+  <h1>ReverseTrace Next</h1>
+  <p><strong>See through the layers. Keep every original.</strong></p>
+  <p>A local-first PCB photo reverse-engineering workbench.</p>
+  <p><a href="#quick-start">Quick start</a> · <a href="#features">Features</a> · <a href="#optional-agent-automation">Agent automation</a> · <a href="docs/publishing.md">Host on GitHub Pages</a> · <a href="docs/README.zh-CN.md">简体中文</a></p>
+  <p><code>Browser-based</code> · <code>Local-first</code> · <code>CLI + MCP</code> · <a href="LICENSE">MIT License</a></p>
+</div>
 
-简体中文 · [English](README.en.md)
+![ReverseTrace Next — an interactive exploded PCB layer stack](docs/images/hero.webp)
 
-一个面向多块 PCB 的本地照片逆向工作台。没有预装参考板、固定画布尺寸、样例孔位、私有图片或旧项目 Git 历史。
+ReverseTrace Next turns photographs of a circuit board into a workspace where you can outline, align, compare and annotate its layers. Work on the board instead of juggling images in a general-purpose editor. Every project keeps its original photographs and editable geometry together.
 
-## 启动
-Windows 双击 `Launch.cmd`（需要 Python 3）。默认打开 `http://127.0.0.1:8770/`。服务只监听本机，只允许读取应用源码，无上传接口。不需要安装 Node 包；Node 仅用于测试。不要直接双击 `index.html`；浏览器数据库按地址隔离，请固定使用同一个端口和浏览器配置。
+## Features
 
-首次打开时，浏览器首选语言为中文就显示中文，否则显示英文。点击顶部的「English」或「简体中文」可切换，浏览器会记住手动选择。切换界面语言不会改动会话或图片名称。
+| | |
+| :--- | :--- |
+| **01 · Non-destructive crop** | Trace a board with Bézier curves, rectangle or lasso selections. Refine the mask without damaging the source photo. |
+| **02 · Layer registration** | Assign matching numbered landmarks independently on each layer. Align, mirror and refine with visual verification. |
+| **03 · Side-by-side inspection** | Overlay layers with opacity controls or drag a wipe divider between any two layers. |
+| **04 · Interactive 3D stack** | Orbit the layer stack freely, adjust spacing and highlight via locations through the board. |
+| **05 · Measurement & markup** | Calibrate a unitless ruler, measure distances, draw strokes and add text attached to a photo layer. |
+| **06 · Portable projects** | Autosave sessions in the browser, revisit edit history and export an editable `.rtproject` archive. |
 
-顶栏最左可收起会话侧栏，拖动画布右边的分隔条可调整会话设置和图层面板宽度，向右拖到底收起，向左拉可展开，浏览器会分别记住两侧状态。通过眼睛图标切换图层可见性。右上角 GitHub 图标在新标签页打开源码仓库。
+![Actual workbench views: crop, align, wipe and 3D stack](docs/images/workflow.webp)
 
-## 工作流
-1. **新建会话**：一块板建议单独一个会话。会话侧栏按最近使用排序。添加 JPG / PNG / WebP 等照片，再给会话命名。
-2. **钢笔裁图**：单击设置尖角；按下拖动设置贝塞尔手柄；回点首锚点或按 Enter 完成。预览遮罩后点「显示锚点」可继续拖动锚点和两端手柄。Alt 单击删除锚点，Shift 拖动画布平移，滚轮放大，支持撤销/重做。裁图 PNG 保留源图像素尺寸，路径外透明；原图字节不变。裁图页按层序显示其他可见图层，当前可见图层置顶；显隐与透明度即时生效，但不影响单层 PNG 的导出。
-3. **对齐**：选一张整体参考图，在各图层独立标点。同一个孔或特征在每层用同一编号，不必两张图轮流点。用 A 切到标点工具，鼠标点击或按 N 落点；1–9 或 [ ] 选编号，Delete 删除当前图层的当前点。至少有 3 个与参考图同编号且不共线的点才能应用对齐；「自动对齐」会添加匹配点并应用对齐，必要时自动镜像；成功后画布会显示「已对齐」。可用编号输入框及上下按钮切换编号，在右侧「对齐点管理」分层查看、选中或删除点。「对齐」页也支持自由变换、钢笔、框选和套索，原始照片不变。最后用卷帘检查未参与对齐的孔与焊盘。
-4. **检查**：图层列表可拖动排序，支持叠图、任意两图卷帘、3D 叠层。叠图和卷帘可挪动非参考层、连续标注过孔；3D 仅用于检查和多选高亮。3D 可自由绕到顶面、底面和侧面，拖动旋转不改变放大倍率，滚轮单独缩放。虚线是同一坐标的视觉投影，不是电气连通性验证。
-5. **恢复**：侧栏恢复不同板；每个会话自动保存原图、钢笔路径、对齐、层序、显示参数、标注和操作记录。“保存”可立即提交。保存位置是这个浏览器配置的 IndexedDB，清理站点数据会清除本机记录。跨浏览器或换电脑用“导出工程”，再“导入工程”；导入另建副本。工程文件**包含完整原图，不是裁过的分享图**。单次会话撤销栈不写入归档。
+*The screenshots show the real application using a synthetic demonstration board. Visual alignment and via projections are not verified electrical connections.*
 
-## 边界
-最多 64 张图、每张 32 MiB、每会话原图合计 384 MiB；超大图受浏览器内存限制。会话是本地的，不上传、不跨设备同步。原项目保留，旧状态不会自动迁入。照片模式和裁图工具独立于板型；不能保证反光、手遮挡、强透视都能全自动识别。
+## Quick start
 
-## 底层
-- `geometry.js`：原图像素坐标、钢笔曲线、坐标映射和配准。
-- `storage.js`：版本化归档和事务型本地会话存储。归档使用 `RTPROJ1\0`、4 字节小端索引长度、UTF-8 JSON 索引和原图字节，不依赖外部图片路径。
-- `app.js`：编辑器、视图与交互层。 `serve.py`：本机静态入口。
-- 测试：`node --test geometry.test.cjs storage.test.cjs foreground.test.cjs ink.test.cjs`。Windows + Edge 集成测试：`node browser.test.cjs`（仅使用临时的合成板图）。公开或共享源码前，检查 Git 文件清单并确认不含 PCB 和会话归档。
+**Hosted version:** the workbench runs entirely in a browser. No local Python, Node.js, server deployment or account is needed when using a static hosted copy. See [publishing on GitHub Pages](docs/publishing.md).
 
-在裁图、对齐、叠图或卷帘视图中，点击左侧标尺图标或按 **U**。首次拖出参考线后输入其已知长度（仅数字，不写单位），之后拖出的线段即时显示按同一刻度计算的长度。刻度与测量线按会话保存，缩放、平移、切换图层不会改变长度；对齐不同图层后再比较测量结果。选择「重新标定」再画参考线可更新所有测量值，清空测量线会保留刻度；展开标尺工具栏的「尺寸管理」可逐条隐藏、显示或删除测量线，Ctrl+Z / Ctrl+Y 可撤销和重做。Esc 退出标尺，重新选择可显示历史测量。非正交或有透视畸变的照片不能保证真实物理精度。
+**Local version:** on Windows, install Python 3 and double-click **Launch.cmd**. Or run from the repository root:
 
-点击左侧画笔 **B**、橡皮擦 **E** 或文本 **X**。浮动工具栏可调节大小及颜色，点击画布并拖动画笔，文本工具在点击点旁显示小气泡，Enter 确认、Esc 取消；橡皮擦可局部擦去画笔线段或擦除文本。注释按当前图层独立保存，跟随图层的位置、旋转、缩放及镜像，在各视图中只显示当前可见图层的注释，3D 仅查看。旧版全局注释迁移到保存时的当前图层。支持撤销重做，不会修改或导出到原始图像。
+```powershell
+python -B serve.py
+```
 
-## Agent 自动化（CLI / MCP）
+Open [http://127.0.0.1:8770/](http://127.0.0.1:8770/). The local server only serves application files on loopback and has no upload endpoint. Node.js is only needed for tests.
 
-1. Windows 运行一次 Setup_Agent.cmd（Python 3.11+）。它准备本项目的 .agent_venv、Agent_Workspace 和 .codex/config.toml，不改用户级配置。已有不同的项目配置时生成单独合并片段，不覆盖。
-2. 在本机 Codex 打开 ReverseTrace_Next 并新建会话；项目级配置需要你信任该项目。MCP 只走 stdio，不监听网络，也不配置远程服务。换电脑或移动目录后重跑设置脚本，按提示更新本地绝对路径。
-3. 如需通过本机 Agent 自动裁剪，使用 [AGENT_DEMO.md](AGENT_DEMO.md) 的中英文提示词。支持 MCP Prompts 的客户端还可选择 pcb_demo / pcb_batch，用 `locale=en` 取英文提示词；默认简体中文。工具名称、参数和报告字段不随语言改变。可用工具：pcb_demo_inputs、pcb_process、pcb_inspect。
-4. 只把指定板图副本放入 Agent_Workspace。MCP 只收该目录内的相对路径，创建新输出目录，返回文件名和诊断，不返回图像字节。原图不会被覆盖，也无在线识别请求。不要把包含原图的工作区或 .rtproject 放进 Git。
-5. 处理结果导入工作台的「导入工程」，会新建会话。已有项目可从完整 .rtproject 作为输入，保留其手工闭合路径、已登记的对齐、原参考系和过孔，不会写回原工程。
+Choose **English** or **简体中文** in the top bar. The workbench remembers your selection.
 
-CLI 示例（在项目根目录运行）：
+### A complete workflow
 
-    .\ReverseTrace.cmd --workspace .\Agent_Workspace demo --output demo-input
-    .\ReverseTrace.cmd --workspace .\Agent_Workspace process --images demo-input/reference.png demo-input/rotated.png demo-input/mirrored.png demo-input/blank.png --reference 0 --output demo-result
-    .\ReverseTrace.cmd --workspace .\Agent_Workspace inspect --output demo-result
+1. **Import** photos of one board and create a new session.
+2. **Outline** each board using the pen or selection tools; preview the transparent mask.
+3. **Register** layers to a reference using at least three shared, non-collinear landmarks. Check other physical features in Wipe view before accepting the fit.
+4. **Inspect** layer overlap, order and spacing. Mark vias and compare the same region across photos.
+5. **Measure and annotate** important traces or components, then save or export the project.
 
-CLI 退出码：0 为本轮无待复核，2 为生成了成果但有待复核，1 为执行错误。错误后用新结果目录重跑；完整运行以 report.json 存在为准。输出：可编辑 review.rtproject、诊断 report.json、通过裁图的透明 PNG、同时通过配准的参考坐标系 PNG。
+### A closer look: measurement and annotation
 
-自动裁图只支持可判定的外轮廓；配准是镜像候选 + 特征匹配仿射，不是强透视矫正。自动 withheld 指的是拟合时未用的算法匹配点，不等于人工独立测量，也不证明两张图确实属于同一块板。请用卷帘复核实际板边、孔位和关键焊盘。自动化读取 JPEG、PNG、WebP、BMP 和 Pillow 支持的静态 GIF / AVIF；拒绝动画，以及超过 8192 单边 / 3200 万像素的图像；兼有全批输出像素上限。报告将不明确的层标记为 review，不把默认摆位当作配准。
+![Calibrated ruler, measurement management and layer-local annotation in the workbench](docs/images/annotation.webp)
 
-验证：.agent_venv\Scripts\python.exe -B -m unittest agent_vision_test agent_cli_test agent_mcp_test -v。Agent_Workspace、依赖与本机 MCP 配置均不入库。
+Draw a reference segment and enter its known length without a unit. Later measurements use the same calibration. Review, hide or delete measurements in the ruler palette. Annotations follow the active photo's translation, rotation, scaling and mirroring, and appear only with that active, visible layer. Perspective distortion can reduce measurement accuracy.
 
-本地协议默认使用已安装的官方 SDK，或使用项目内经过握手测试的最小 stdio 实现；不需要为 MCP 额外下载网络服务。需要 SDK 时可运行 `python -B setup_agent.py --with-mcp-sdk`。
+## Optional agent automation
 
-## 手工编辑快捷键
+The graphical workbench is independent of the agent tooling. For local automation, run **Setup_Agent.cmd** with Python 3.11+ to create an isolated project environment, an Agent_Workspace and project-level MCP configuration.
 
-- 工具栏：移动图层 **V**（左键拖图层）、钢笔 **P**、矩形选框 **M**、套索 **L**。选区松手自动闭合；**Enter** 把选区转成可导出的非破坏性蒙版，**Esc** 清除选区。钢笔点首个锚点或按 **Enter** 闭合。
-- **T** 自由变换：拖动框内移动、拖四边或四角的手柄等比缩放、拖四边或角点外侧旋转；**Ctrl＋左键**可指定旋转和缩放的共同基点。方向键微调 1 像素，**Shift＋方向键**移动 10 像素。**Enter** 确认、**Esc** 取消。也可点左侧自由变换图标。
-- **Ctrl+Z / Ctrl+Y** 撤销 / 重做。右上角历史窗按操作显示图标，可移动、收起或点击历史状态；编辑撤销栈只保留在当前打开的会话里。图层仍可拖动排序。
+Run the synthetic demonstration:
 
-框选或套索完成、钢笔路径闭合、确认自由变换后，会自动切回移动工具。选区仍可按 Enter 转蒙版。
+```powershell
+.\ReverseTrace.cmd --workspace .\Agent_Workspace demo --output demo-input
+.\ReverseTrace.cmd --workspace .\Agent_Workspace process --reference 0 --output demo-result --images demo-input/reference.png demo-input/rotated.png demo-input/mirrored.png demo-input/blank.png
+.\ReverseTrace.cmd --workspace .\Agent_Workspace inspect --output demo-result
+```
 
-切换窗口、图层或视图时，当前页面会保留未确认的自由变换预览。回来可继续编辑，只有确认才应用变换。
+Import the generated `review.rtproject` into the workbench. The agent reports uncertain crops and alignments for review; the blank negative control is deliberately included. Exit 0 indicates no review flags, 2 indicates output with review flags, and 1 indicates an error.
 
-裁图工具栏的「卷帘对比」可保持在裁图页，对比当前左侧图层和右侧对比图层，默认选下一张可见图层（到底从头找）。拖中线，关闭后回到多图层预览。自动保存静默进行。
+Local MCP runs through stdio, not a network listener. Its tools operate on selected workspace-relative files and can generate reviewable projects. Setup avoids changing user-level configuration. See [agent examples and prompts](docs/agent-demo.md) for independent check points, existing-project workflows and MCP usage.
+
+The automatic contour and registration routines are not electrical verification or a substitute for manual review. AI integrations for the hosted browser itself are not required for, or included in, this local automation.
+
+## Keyboard controls
+
+| Tool | Shortcut | Tool | Shortcut |
+| :--- | :--- | :--- | :--- |
+| Move | `M` | Free transform | `T` |
+| Pen | `P` | Rectangle | `R` |
+| Lasso | `L` | Alignment points | `A` / `N` |
+| Via | `V` | Ruler | `U` |
+| Brush | `B` | Eraser | `E` |
+| Text | `X` | Undo / redo | `Ctrl+Z` / `Ctrl+Y` |
+
+Use the wheel to zoom, Shift-drag to pan, and Enter / Esc to apply or cancel an edit. In Free Transform, Ctrl-click sets the pivot; arrow keys move by 1 pixel, Shift+arrow by 10 pixels.
+
+## Data stays with you
+
+- All browser sessions are local to the current browser profile and site origin. No automatic cross-device synchronization.
+- Export a project before changing browser, origin or computer. Archives contain the **full original photographs**, not just cropped previews. The undo stack is not included.
+- A session supports up to 64 photos, 32 MiB each, and 384 MiB of originals. The agent has separate, stricter image limits; see the agent guide.
+- The public repository contains only code, documentation, and synthetic demonstration images. Do not commit private photographs, projects or local agent workspaces.
+
+## Project structure
+
+```text
+ReverseTrace_Next/
+├── index.html          Browser entry point
+├── agent-guide.html    Built-in agent guide
+├── web/
+│   ├── assets/         Product icon
+│   ├── js/             UI, geometry, ink, storage, localization
+│   └── styles/         Workbench stylesheet
+├── agent/              CLI, MCP, local vision, environment setup
+├── tests/
+│   ├── web/            JS unit and Edge integration tests
+│   └── agent/          Python automation tests
+├── docs/
+│   ├── images/         Synthetic workbench screenshots
+│   ├── README.zh-CN.md Chinese documentation
+│   ├── agent-demo.md   CLI/MCP recipes
+│   └── publishing.md   Static hosting
+├── serve.py            Loopback static server
+├── Launch.cmd          Windows launcher
+├── ReverseTrace.cmd    Local CLI launcher
+└── Setup_Agent.cmd     Local agent setup
+```
+
+### Development and testing
+
+Run from the project root (Node.js 22+ for web tests):
+
+```powershell
+node --test tests/web/geometry.test.cjs tests/web/storage.test.cjs tests/web/ink.test.cjs tests/web/i18n.test.cjs
+node tests/web/browser.test.cjs
+.\.agent_venv\Scripts\python.exe -B -m unittest discover -s tests/agent -p "*_test.py" -v
+```
+
+The Windows browser integration test uses Edge and temporary synthetic boards. The Python agent suite checks the CLI and stdio transport; the optional official MCP SDK test requires the SDK.
+
+## License
+
+[MIT](LICENSE) © 2026 ABone

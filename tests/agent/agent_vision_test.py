@@ -4,7 +4,7 @@ import unittest
 import cv2
 import numpy as np
 
-import agent_vision as vision
+from agent import agent_vision as vision
 
 
 def fixture(notch=True, seed=70):

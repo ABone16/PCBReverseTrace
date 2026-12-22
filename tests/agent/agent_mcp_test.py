@@ -13,7 +13,7 @@ try:
 except ImportError:
     ClientSession = None
 
-SCRIPT = str(Path(__file__).with_name("agent_mcp.py").resolve())
+SCRIPT = str((Path(__file__).resolve().parents[2] / "agent_mcp.py"))
 TOOLS = {"pcb_process", "pcb_demo_inputs", "pcb_inspect"}
 PROMPTS = {"pcb_demo", "pcb_batch"}
 VERSIONS = ("2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25")

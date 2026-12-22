@@ -1,7 +1,7 @@
 'use strict';
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
-const Store = require('./storage.js');
+const Store = require('../../web/js/storage.js');
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jP1sAAAAASUVORK5CYII=', 'base64');
 const board = () => ({
   id:'my-board_01', name:'测试 PCB', updated:1700000000000, active:'photo', reference:'photo', mode:'crop',

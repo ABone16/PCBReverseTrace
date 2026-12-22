@@ -1,7 +1,8 @@
 'use strict';
 const assert=require('node:assert/strict'),{spawn}=require('node:child_process');
 const {mkdtemp,readFile,writeFile,rm,mkdir}=require('node:fs/promises');
-const {tmpdir}=require('node:os'),{join}=require('node:path');
+const {tmpdir}=require('node:os'),{join,resolve}=require('node:path');
+const projectRoot=resolve(__dirname,'../..');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const port=18796,url='http://127.0.0.1:'+port+'/';
 const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
@@ -9,7 +10,7 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  const tmp=await mkdtemp(join(tmpdir(),'rt-next-e2e-')), profile=join(tmp,'profile'),downloads=join(tmp,'downloads');
  await mkdir(downloads);
  const bg={stdio:'ignore',windowsHide:true};
- const svc=spawn('python',['-B','serve.py','--port',String(port),'--no-browser'],bg);
+ const svc=spawn('python',['-B','serve.py','--port',String(port),'--no-browser'],{...bg,cwd:projectRoot});
  const browser=spawn(edgePath,['--headless=new','--no-first-run','--disable-background-networking','--disable-sync','--disable-extensions','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],bg);
  let ws,seq=0;const calls=new Map(),errors=[],requests=[];
  svc.on('error',e=>errors.push(e.message));browser.on('error',e=>errors.push(e.message));
@@ -46,12 +47,12 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await c('Page.removeScriptToEvaluateOnNewDocument',{identifier:initial.identifier});
  await setPrimaryLanguage('zh-TW');
  await c('Page.reload');await until("typeof Store!=='undefined'&&typeof I18n!=='undefined'&&I18n.locale==='zh-CN'&&document.readyState!=='loading'&&document.querySelector('#welcome')&&!document.querySelector('#welcome').hidden");
- await until('Array.from(document.images).filter(img=>img.getAttribute("src")==="product-icon.svg"&&img.complete&&img.naturalWidth===1024).length===2');
- assert.equal(await js('document.querySelector("link[rel=icon]").getAttribute("href")'),'product-icon.svg?v=3');
- const icon=await fetch(url+'product-icon.svg?v=3');
+ await until('Array.from(document.images).filter(img=>img.getAttribute("src")==="web/assets/product-icon.svg"&&img.complete&&img.naturalWidth===1024).length===2');
+ assert.equal(await js('document.querySelector("link[rel=icon]").getAttribute("href")'),'web/assets/product-icon.svg');
+ const icon=await fetch(url+'web/assets/product-icon.svg');
  assert.equal(icon.status,200);
  assert.match(icon.headers.get('content-type'),/^image\/svg\+xml/);
- assert.deepEqual(Buffer.from(await icon.arrayBuffer()),await readFile('product-icon.svg'));
+ assert.deepEqual(Buffer.from(await icon.arrayBuffer()),await readFile(join(projectRoot,'web/assets/product-icon.svg')));
  assert.equal(await js('Store.list().then(x=>x.length)'),0);
  assert.ok(await js('(()=>{const a=document.getElementById("restore"),b=document.getElementById("export");return a.nextElementSibling===b&&a.parentElement.matches(".project-actions")&&!a.disabled&&b.disabled&&a.querySelector("svg")&&b.querySelector("svg")})()'),'Import and export must be adjacent and import works in the empty workspace');
  assert.ok(await js('["new","start","add","deleteSession","fit","in","out","collapseHistory"].every(id=>document.querySelector("#"+id+" svg"))'));
