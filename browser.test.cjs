@@ -199,7 +199,7 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await dividerKey('ArrowRight');
 
  assert.ok(await js('!document.querySelector("#agentCrop,#agentCropDialog,#suggest,#closePath,[data-i18n=\\\"workbench.breadcrumb\\\"]")'));
- assert.equal(await js('document.querySelectorAll("#toolRail button svg").length'),6);
+ assert.equal(await js('document.querySelectorAll("#toolRail button svg").length'),7);
  assert.equal(await js('document.querySelector("#manager-vias span span").textContent'),'过孔管理');
  await click('#tool-via');
  await at(80,65);await at(142,103);
@@ -846,6 +846,42 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await c('Page.navigate',{url});
  await until('document.documentElement.lang==="zh-CN"&&typeof s!=="undefined"&&!!s');
  console.log('Bilingual UI passed: live pen-state preservation, localized controls and status, persistence after reload, mobile width and translated Agent guide.');
+
+ await c('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+ await click('#new');await until('!busy&&s.layers.length===0');
+ await files('#photos',[a,b]);await until('!busy&&s.layers.length===2&&images.size===2');
+ await click('#tool-ruler');assert.ok(await js('rulerMode&&!viaMode&&document.querySelector("#tool-ruler").getAttribute("aria-pressed")==="true"'));
+ await drag([80,80],[140,80]);await until('rulerDialog.open');
+ await click('#cancelRuler');await until('!rulerDialog.open&&!rulerCandidate');assert.equal(await js('!!s.ruler'),false);
+ await drag([80,80],[140,80]);await until('rulerDialog.open');
+ await value('#rulerValue','12','input');await click('#confirmRuler');await until('!rulerDialog.open&&s.ruler?.lines.length===1');
+ assert.ok(Math.abs(await js('rulerValue(s.ruler.lines[0])')-12)<1e-8);
+ await drag([90,95],[120,95]);await until('s.ruler.lines.length===2');
+ assert.ok(Math.abs(await js('rulerValue(s.ruler.lines[1])')-6)<.2);
+ assert.equal(await js('rulerText(s.ruler.lines[1]).includes("px")'),false);
+ await click('#in');await drag([90,95],[120,95]);await until('s.ruler.lines.length===3');
+ assert.ok(Math.abs(await js('rulerValue(s.ruler.lines[2])')-6)<.2,'Zoom should not change the measured length');
+ await js('undo()');assert.equal(await js('s.ruler.lines.length'),2);
+ await js('undo(true)');assert.equal(await js('s.ruler.lines.length'),3);
+ const lengths=await js('s.ruler.lines.map(rulerValue)');
+ await js('changeRef(s.layers[1].id)');assert.deepEqual(await js('s.ruler.lines.map(rulerValue)'),lengths);
+ await click('#rulerRecalibrate');assert.ok(await js('rulerRecalibrate'));
+ const rulerPoint=(x,y)=>js('(()=>{const r=C.getBoundingClientRect(),p=Geo.map(rulerViews()[0].v,{x:'+x+',y:'+y+'});return {x:p.x+r.left,y:p.y+r.top}})()');
+ const ra=await rulerPoint(80,80),rb=await rulerPoint(140,80);
+ await down(ra);await move(rb);await up(rb);await until('rulerDialog.open');
+ await value('#rulerValue','24','input');await click('#confirmRuler');await until('!rulerDialog.open&&s.ruler.lines.length===4');
+ assert.ok(Math.abs(await js('rulerValue(s.ruler.lines[0])')-24)<.5);
+ await click('#save');await until('!busy&&Store.load(s.id).then(x=>x?.ruler?.lines.length===4)');
+ assert.ok(await js('Store.load(s.id).then(async x=>JSON.stringify((await Store.unpack(await Store.pack(x))).ruler)===JSON.stringify(x.ruler))'));
+ const calibrated=await js('s.ruler.scale');
+ await c('Page.reload');await until('typeof s!=="undefined"&&s?.ruler?.lines.length===4&&images.size===2');
+ assert.equal(await js('s.ruler.scale'),calibrated);
+ await click('#tool-ruler');await click('#rulerClear');assert.equal(await js('s.ruler.lines.length'),0);assert.equal(await js('s.ruler.scale'),calibrated);
+ await js('undo()');assert.equal(await js('s.ruler.lines.length'),4);
+ await click('#tabs button[data-mode=align]');await click('#tool-ruler');assert.ok(await js('rulerMode&&rulerViews().length===2'));
+ await click('#tabs button[data-mode=stack]');assert.ok(await js('!rulerMode&&!document.getElementById("tool-ruler")'));
+ console.log('Ruler E2E passed: reference calibration, cancel, repeat/zoom, undo/redo, reference change, recalibration, archive, reload and clear.');
+
  assert.deepEqual(errors,[]);assert.ok(requests.every(r=>r==='about:blank'||r.startsWith(url)||r.startsWith('blob:'+url)),requests.join('\n'));
  console.log('Edge E2E passed: empty workspace, 390px width, Photoshop-style tools and history, synthetic boards with different dimensions, real pen pointer drag and closure, PNG alpha, save/reload, reference alignment, arbitrary wipe, stack, isolated sessions, archive export/import, loopback-only requests.');
  }finally{

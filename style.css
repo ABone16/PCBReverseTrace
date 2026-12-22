@@ -299,7 +299,7 @@ button.danger-button,#deleteSessionDialog .danger-button{background:#6d292d;bord
 .danger-button:hover:not(:disabled),#deleteSessionDialog .danger-button:hover{background:#8c3037;border-color:#d76c73}
 [data-theme=light] :is(#deleteSession,.danger-button),[data-theme=light] #deleteSessionDialog .danger-button{background:#a62f37;border-color:#a62f37;color:white}
 [data-theme=light] :is(#deleteSession,.danger-button):hover,[data-theme=light] #deleteSessionDialog .danger-button:hover{background:#85232a;border-color:#85232a}
-#deleteSessionDialog{border:1px solid var(--line);border-radius:12px;max-width:min(420px,calc(100vw - 28px));padding:20px;background:var(--panel);color:var(--text);box-shadow:0 16px 46px #0007}
+:is(#deleteSessionDialog,#rulerDialog){border:1px solid var(--line);border-radius:12px;max-width:min(420px,calc(100vw - 28px));padding:20px;background:var(--panel);color:var(--text);box-shadow:0 16px 46px #0007}
 #deleteSessionDialog::backdrop{background:#17120cbc}
 #deleteSessionDialog h2{font-size:18px}
 #deleteSessionName{font-weight:600;overflow-wrap:anywhere}
@@ -374,3 +374,10 @@ button.danger-button,#deleteSessionDialog .danger-button{background:#6d292d;bord
 #alignmentFeedback{position:absolute;z-index:2;inset:auto auto 14px 50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;max-width:calc(100% - 96px);padding:8px 13px;pointer-events:none;border:1px solid #66bb8c;border-radius:8px;background:#153a2a;color:#e1ffec;box-shadow:0 3px 12px #0005;font-size:14px;font-weight:700}
 #alignmentFeedback svg{flex:none;width:18px;height:18px}
 [data-theme=light] #alignmentFeedback{background:#e4f8e9;color:#164c33;border-color:#55a278}
+
+#rulerDialog::backdrop{background:#10182099}
+#rulerDialog p{line-height:1.55;color:var(--muted)}
+#rulerDialog #rulerError{color:#e36a55}
+#rulerValue{display:block;width:100%;margin-top:6px}
+.ruler-actions{gap:8px;flex-wrap:wrap}
+.ruler-status{color:var(--accent);font-size:12px;white-space:nowrap}

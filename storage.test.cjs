@@ -45,3 +45,14 @@ test('an empty session round-trips without fixed sample layers',async()=>{
   const r = await Store.unpack(await Store.pack(s));
   assert.deepEqual(r.layers,[]);
 });
+
+test('calibrated ruler and measurement lines round-trip; invalid scale is rejected',async()=>{
+  const s=board();
+  s.ruler={scale:.125,frame:[1,0,0,1,0,0],lines:[{a:{x:0,y:0},b:{x:40,y:0}}]};
+  const r=await Store.unpack(await Store.pack(s));
+  assert.deepEqual(r.ruler,s.ruler);
+  s.ruler.scale=0;
+  await assert.rejects(Store.pack(s),/测量数据无效/);
+  s.ruler.scale=1;s.ruler.frame=[0,0,0,0,0,0];
+  await assert.rejects(Store.pack(s),/测量数据无效/);
+});

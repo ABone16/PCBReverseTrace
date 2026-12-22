@@ -27,6 +27,8 @@ Windows 双击 `Launch.cmd`（需要 Python 3）。默认打开 `http://127.0.0.
 - `app.js`：编辑器、视图与交互层。 `serve.py`：本机静态入口。
 - 测试：`node --test geometry.test.cjs storage.test.cjs foreground.test.cjs`。Windows + Edge 集成测试：`node browser.test.cjs`（仅使用临时的合成板图）。公开或共享源码前，检查 Git 文件清单并确认不含 PCB 和会话归档。
 
+在裁图、对齐、叠图或卷帘视图中，点击左侧标尺图标或按 **U**。首次拖出参考线后输入其已知长度（仅数字，不写单位），之后拖出的线段即时显示按同一刻度计算的长度。刻度与测量线按会话保存，缩放、平移、切换图层不会改变长度；对齐不同图层后再比较测量结果。选择「重新标定」再画参考线可更新所有测量值，清空测量线会保留刻度，Ctrl+Z / Ctrl+Y 可撤销和重做。Esc 退出标尺，重新选择可显示历史测量。非正交或有透视畸变的照片不能保证真实物理精度。
+
 ## Agent 自动化（CLI / MCP）
 
 1. Windows 运行一次 Setup_Agent.cmd（Python 3.11+）。它准备本项目的 .agent_venv、Agent_Workspace 和 .codex/config.toml，不改用户级配置。已有不同的项目配置时生成单独合并片段，不覆盖。

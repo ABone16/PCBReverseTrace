@@ -58,6 +58,17 @@
   </aside>
  </div>
 </main>
+<dialog id="rulerDialog" aria-labelledby="rulerDialogTitle">
+ <form>
+  <h2 id="rulerDialogTitle" data-i18n="ruler.dialogTitle">标定标尺</h2>
+  <p data-i18n="ruler.dialogHelp">输入刚才参考线的已知长度，只填写数字，不需要单位。</p>
+  <label for="rulerValue" data-i18n="ruler.length">参考长度</label>
+  <input id="rulerValue" type="number" step="any" min="0" required autofocus inputmode="decimal">
+  <p id="rulerError" role="alert" data-i18n="ruler.invalid" hidden>请输入有效的正数。</p>
+  <div class="dialog-actions"><button id="cancelRuler" type="button"><span data-i18n="edit.cancel">取消</span></button>
+   <button id="confirmRuler" type="submit"><span data-i18n="ruler.confirm">标定</span></button></div>
+ </form>
+</dialog>
 <dialog id="deleteSessionDialog" aria-labelledby="deleteSessionTitle" aria-describedby="deleteSessionDescription">
  <form method="dialog">
   <h2 id="deleteSessionTitle" data-i18n="session.removeTitle">删除会话</h2>
