@@ -38,6 +38,7 @@
      <canvas id="canvas" tabindex="0" aria-label="PCB 工作画布" data-i18n-aria-label="workbench.canvas"></canvas>
      <div id="alignmentFeedback" role="status" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span id="alignmentFeedbackText"></span></div>
      <div id="toolRail" role="group" aria-label="编辑工具"></div>
+     <div id="rulerToolbar" role="group" data-i18n-aria-label="ruler.tool" data-open="false" aria-hidden="true" inert></div>
      <section id="historyPanel" aria-labelledby="historyTitle">
       <div id="historyBar"><h2 id="historyTitle" data-i18n="workbench.eventLog">操作记录</h2><button id="collapseHistory" type="button" aria-controls="historyBody" aria-expanded="true" aria-label="收起或展开操作记录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 14 6-6 6 6"/></svg></button></div>
       <div id="historyBody"><ol id="editStates"></ol><details><summary data-i18n="workbench.activity">会话活动</summary><ol id="events"></ol></details></div>

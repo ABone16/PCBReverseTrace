@@ -850,7 +850,20 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await c('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
  await click('#new');await until('!busy&&s.layers.length===0');
  await files('#photos',[a,b]);await until('!busy&&s.layers.length===2&&images.size===2');
+ await c('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+ const rulerGeometry=()=>js('(()=>{const r=C.getBoundingClientRect(),p=Geo.map(viewport(ref()),{x:120,y:80});return [r.x,r.y,r.width,r.height,p.x,p.y,s.zoom,...s.pan]})()');
+ const rulerBefore=await rulerGeometry();
  await click('#tool-ruler');assert.ok(await js('rulerMode&&!viaMode&&document.querySelector("#tool-ruler").getAttribute("aria-pressed")==="true"'));
+ assert.equal(await js('document.querySelector("#rulerToolbar").dataset.open'),'true');
+ const toolbarLeft=()=>js('document.querySelector("#rulerToolbar").getBoundingClientRect().left');
+ const slideStart=await toolbarLeft();await wait(165);const slideMiddle=await toolbarLeft();
+ assert.deepEqual(await rulerGeometry(),rulerBefore,'Canvas jumps while opening the ruler');
+ await until('!document.querySelector("#rulerToolbar").getAnimations().some(a=>a.playState==="running")');
+ const slideEnd=await toolbarLeft();assert.ok(slideStart<slideMiddle&&slideMiddle<slideEnd,'Ruler toolbar must slide in from left');
+ assert.deepEqual(await rulerGeometry(),rulerBefore,'Canvas moved when the ruler opened');
+ await click('#tool-ruler');await until('getComputedStyle(document.querySelector("#rulerToolbar")).visibility==="hidden"');
+ assert.deepEqual(await rulerGeometry(),rulerBefore,'Canvas moved when closing the ruler');
+ await click('#tool-ruler');await until('!document.querySelector("#rulerToolbar").getAnimations().some(a=>a.playState==="running")');
  await drag([80,80],[140,80]);await until('rulerDialog.open');
  await click('#cancelRuler');await until('!rulerDialog.open&&!rulerCandidate');assert.equal(await js('!!s.ruler'),false);
  await drag([80,80],[140,80]);await until('rulerDialog.open');
@@ -880,6 +893,15 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await js('undo()');assert.equal(await js('s.ruler.lines.length'),4);
  await click('#tabs button[data-mode=align]');await click('#tool-ruler');assert.ok(await js('rulerMode&&rulerViews().length===2'));
  await click('#tabs button[data-mode=stack]');assert.ok(await js('!rulerMode&&!document.getElementById("tool-ruler")'));
+ await click('#tabs button[data-mode=edit]');
+ await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:false});
+ await wait(300);const narrowBefore=await rulerGeometry();await click('#tool-ruler');
+ await until('!document.querySelector("#rulerToolbar").getAnimations().some(a=>a.playState==="running")');
+ assert.deepEqual(await rulerGeometry(),narrowBefore,'Mobile canvas moved when ruler opened');
+ assert.ok(await js('(()=>{const a=document.querySelector("#rulerToolbar").getBoundingClientRect(),b=C.getBoundingClientRect();return a.x>=b.x&&a.right<=b.right&&a.bottom<=b.bottom&&a.y>=b.y})()'));
+ await c('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+ await click('#tool-ruler');assert.ok(await js('getComputedStyle(document.querySelector("#rulerToolbar")).visibility==="hidden"'));
+
  console.log('Ruler E2E passed: reference calibration, cancel, repeat/zoom, undo/redo, reference change, recalibration, archive, reload and clear.');
 
  assert.deepEqual(errors,[]);assert.ok(requests.every(r=>r==='about:blank'||r.startsWith(url)||r.startsWith('blob:'+url)),requests.join('\n'));

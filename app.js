@@ -492,7 +492,10 @@ function cropWipeControls(l){
  return {toggle,select,peer}
 }
 function controls(){
- const box=$('tools'),rail=$('toolRail'),l=current(),m=s.mode;box.replaceChildren();box.classList.toggle('edit-options',m==='edit');rail.replaceChildren();rail.hidden=!l||m==='stack';rail.setAttribute('aria-label',T('edit.tools'));if(!l)return;
+ const box=$('tools'),rail=$('toolRail'),l=current(),m=s.mode;box.replaceChildren();box.classList.toggle('edit-options',m==='edit');rail.replaceChildren();rail.hidden=!l||m==='stack';rail.setAttribute('aria-label',T('edit.tools'));
+ const rulerToolbar=$('rulerToolbar'),rulerOpen=!!l&&m!=='stack'&&rulerMode;
+ rulerToolbar.dataset.open=String(rulerOpen);rulerToolbar.inert=!rulerOpen;rulerToolbar.setAttribute('aria-hidden',String(!rulerOpen));
+ if(!l)return;
  if(m==='edit'){
   rail.append(...['move','pen','marquee','lasso'].map(tool=>toolIcon(tool,()=>setTool(tool),!transform&&!viaMode&&!rulerMode&&editTool===tool)),toolIcon('transform',startTransform,!!transform));
   const transformActions=editGroup('transform-actions',
@@ -564,12 +567,13 @@ function controls(){
  }
  if(m!=='stack'){
   rail.append(toolIcon('via',()=>{setViaTool(!viaMode);$('tool-via')?.focus({preventScroll:true})},viaMode));
-  rail.append(toolIcon('ruler',()=>{setRulerTool(!rulerMode);$('tool-ruler')?.focus({preventScroll:true})},rulerMode));
+  const rulerButton=toolIcon('ruler',()=>{setRulerTool(!rulerMode);$('tool-ruler')?.focus({preventScroll:true})},rulerMode);
+  rulerButton.setAttribute('aria-controls','rulerToolbar');rail.append(rulerButton);
   if(rulerMode){
    const calibrated=!!s.ruler, status=el('span',T(calibrated&&!rulerRecalibrate?'ruler.ready':'ruler.reference'));
    status.className='ruler-status';status.id='rulerStatus';status.setAttribute('role','status');
    if(calibrated&&!rulerRecalibrate&&s.ruler.lines.length)status.append(' · '+rulerText(s.ruler.lines.at(-1)));
-   box.append(editGroup('ruler-actions',status,
+   rulerToolbar.replaceChildren(editGroup('ruler-actions',status,
     localizedEditButton('ruler','ruler.recalibrate',()=>{rulerRecalibrate=true;controls();draw()},{id:'rulerRecalibrate',disabled:!calibrated||rulerRecalibrate}),
     localizedEditButton('delete','ruler.clear',()=>{if(!s.ruler?.lines.length)return;editRuler('event.rulerCleared',()=>{s.ruler.lines=[]})},{id:'rulerClear',disabled:!s.ruler?.lines.length})));
   }

@@ -379,5 +379,19 @@ button.danger-button,#deleteSessionDialog .danger-button{background:#6d292d;bord
 #rulerDialog p{line-height:1.55;color:var(--muted)}
 #rulerDialog #rulerError{color:#e36a55}
 #rulerValue{display:block;width:100%;margin-top:6px}
-.ruler-actions{gap:8px;flex-wrap:wrap}
+/* The ruler palette is separate from the canvas layout, so its opening never changes the viewport. */
+#rulerToolbar{
+ position:absolute;left:56px;bottom:12px;z-index:2;width:max-content;max-width:calc(100% - 64px);
+ border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--text);
+ box-shadow:0 5px 18px #0005;opacity:0;transform:translateX(calc(-100% - 56px));
+ pointer-events:none;visibility:hidden;
+ transition:transform 480ms cubic-bezier(.22,.8,.28,1),opacity 380ms ease,visibility 0s linear 480ms;
+}
+#rulerToolbar[data-open=true]{
+ opacity:1;transform:translateX(0);pointer-events:auto;visibility:visible;transition-delay:0s;
+}
+#rulerToolbar .ruler-actions{gap:8px;flex-wrap:wrap;padding:7px 9px}
+#rulerToolbar .ruler-status{flex:1 1 auto}
+[data-theme=light] #rulerToolbar{background:var(--surface);box-shadow:0 5px 14px #30383f22}
+@media(prefers-reduced-motion:reduce){#rulerToolbar{transition:none}}
 .ruler-status{color:var(--accent);font-size:12px;white-space:nowrap}
