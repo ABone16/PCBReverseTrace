@@ -8,6 +8,8 @@
 !/style.css
 !/app.js
 !/geometry.js
+!/ink.js
+!/ink.test.cjs
 !/geometry.test.cjs
 !/storage.js
 !/storage.test.cjs

@@ -22,6 +22,8 @@ Use the top-left button to collapse the session sidebar and drag the divider at 
 
 In Crop, Align, Overlay or Wipe, select the ruler icon or press **U**. Drag a reference line and enter its known length as a number without a unit. Subsequent lines display lengths using that calibration. The scale and measurement lines are saved with the session; zoom, pan and layer switching do not change measured lengths. Align layers before comparing measurements between photos. Recalibrate by drawing a new reference line; existing measurements update. Clear measurements retains the calibration. Expand Measurements in the ruler palette to hide, show or delete individual lines. Undo/redo are supported. Esc exits the ruler; select it again to show the saved measurements. Perspective distortion can affect physical accuracy.
 
+Use Brush **B**, Eraser **E** or Text **X**. The floating palette configures size and color. Drag to draw, click to add text, or drag an eraser to cut strokes and remove text. Annotations are stored in a separate project-coordinate layer and appear in Crop, Align, Overlay, Wipe and the read-only 3D view. Undo/redo is supported; source images and cropped PNG exports remain unmodified.
+
 ## Agent automation (CLI / MCP)
 
 1. Run **Setup_Agent.cmd** once using Python 3.11+. It creates the project-local .agent_venv, Agent_Workspace, and .codex/config.toml without changing user-level configuration. If a different project configuration exists, setup writes a separate fragment instead of overriding it.
@@ -46,7 +48,7 @@ The runtime uses the official MCP SDK if installed, or the project's tested loca
 
 - The workbench accepts up to 64 photos, 32 MiB each, and 384 MiB of originals per session. Images and sessions are local-only, with no cross-device sync or automatic migration of older applications.
 - Agent automation reads JPEG, PNG, WebP, BMP, and static GIF/AVIF supported by Pillow. It rejects animations, images over 8192 pixels on either side or 32 megapixels, and batches above its total output pixel limit.
-- Run node --test geometry.test.cjs storage.test.cjs foreground.test.cjs for JavaScript unit tests and node browser.test.cjs for the Windows Edge test with temporary synthetic photos.
+- Run node --test geometry.test.cjs storage.test.cjs foreground.test.cjs ink.test.cjs for JavaScript unit tests and node browser.test.cjs for the Windows Edge test with temporary synthetic photos.
 - Run .agent_venv\Scripts\python.exe -B -m unittest agent_vision_test agent_cli_test agent_mcp_test -v for the local automation tests.
 - Geometry, archive/session storage, and UI live in geometry.js, storage.js, and app.js respectively. serve.py is the loopback static server. Before sharing source code, check tracked files for photos or archives.
 

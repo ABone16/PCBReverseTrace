@@ -59,3 +59,11 @@ test('calibrated ruler and measurement lines round-trip; invalid scale is reject
   s.ruler.scale=1;s.ruler.frame=[0,0,0,0,0,0];
   await assert.rejects(Store.pack(s),/测量数据无效/);
 });
+
+test('vector annotations round-trip without altering original bytes and reject invalid data',async()=>{
+  const s=board();
+  s.ink={frame:[1,0,0,1,0,0],items:[{kind:'stroke',color:'#ff0000',size:4,points:[{x:1,y:2},{x:12,y:2}]},{kind:'text',color:'#00ff00',size:16,text:'test',at:{x:4,y:6}}]};
+  const r=await Store.unpack(await Store.pack(s));
+  assert.deepEqual(r.ink,s.ink);assert.deepEqual(Buffer.from(await r.layers[0].blob.arrayBuffer()),png);
+  s.ink.items[0].size=-1;await assert.rejects(Store.pack(s),/注释数据无效/);
+});

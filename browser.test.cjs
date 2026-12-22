@@ -200,6 +200,7 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
 
  assert.ok(await js('!document.querySelector("#agentCrop,#agentCropDialog,#suggest,#closePath,[data-i18n=\\\"workbench.breadcrumb\\\"]")'));
  assert.equal(await js('document.querySelectorAll("#toolRail button svg").length'),7);
+ assert.equal(await js('document.querySelectorAll("#annotationRail button svg").length'),3);
  assert.equal(await js('document.querySelector("#manager-vias span span").textContent'),'过孔管理');
  await click('#tool-via');
  await at(80,65);await at(142,103);
@@ -363,7 +364,7 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  for(const [i,dx,dy,tx,ty] of [[1,0,-16,40,0],[3,16,0,0,40],[5,0,16,-40,0],[7,-16,0,0,-40]]){
   const p=await cvPoint('(()=>{const h=handles(current(),editView(current())).h['+i+'];return {x:h.x+('+dx+'),y:h.y+('+dy+')}})()');
   await c('Input.dispatchMouseEvent',{type:'mouseMoved',x:p.x,y:p.y,buttons:0});
-  await until('getComputedStyle(C).cursor.includes("blob:")');
+  await until('getComputedStyle(C).cursor.includes("blob:")').catch(async e=>{throw Error(e.message+"; "+JSON.stringify({p,hit:await js("document.elementFromPoint("+p.x+","+p.y+")?.outerHTML.slice(0,250)"),cursor:await js("getComputedStyle(C).cursor")}))});
   rotateIcons.add(await js('getComputedStyle(C).cursor'));
   await down(p);await move({x:p.x+tx,y:p.y+ty});
   assert.ok(await js('getComputedStyle(C).cursor.includes("blob:")'),'Rotation cursor stays active while dragging');
@@ -377,7 +378,7 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  for(const [cornerIndex,dx,dy] of [[0,-13,-13],[2,13,-13],[4,13,13],[6,-13,13]]){
   const p=await cvPoint('(()=>{const h=handles(current(),editView(current())).h['+cornerIndex+'];return {x:h.x+('+dx+'),y:h.y+('+dy+')}})()');
   await c('Input.dispatchMouseEvent',{type:'mouseMoved',x:p.x,y:p.y,buttons:0});
-  await until('getComputedStyle(C).cursor.includes("blob:")');
+  await until('getComputedStyle(C).cursor.includes("blob:")').catch(async e=>{throw Error(e.message+"; "+JSON.stringify({p,hit:await js("document.elementFromPoint("+p.x+","+p.y+")?.outerHTML.slice(0,250)"),cursor:await js("getComputedStyle(C).cursor")}))});
   rotateIcons.add(await js('getComputedStyle(C).cursor'));
  }
  assert.equal(rotateIcons.size,8,'Corners have four additional cursor orientations');
@@ -878,7 +879,13 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await js('undo(true)');assert.equal(await js('s.ruler.lines.length'),3);
  assert.ok(await js('!document.querySelector("#rulerManager").open'));
  const managerGeometry=await rulerGeometry();
+ const managementTop=()=>js('document.querySelector("#rulerToolbar").getBoundingClientRect().top');
+ const managementBase=await managementTop(),actionBottom=await js('document.querySelector(".ruler-actions").getBoundingClientRect().bottom');
  await click('#rulerManager summary');assert.ok(await js('document.querySelector("#rulerManager").open&&document.querySelectorAll(".ruler-measurement").length===3'));
+ await wait(100);const managementMid=await managementTop();await wait(320);const managementEnd=await managementTop();
+ assert.ok(managementBase>managementMid&&managementMid>managementEnd,'Management must animate upward: '+JSON.stringify([managementBase,managementMid,managementEnd]));
+ assert.equal(await js('document.querySelector(".ruler-actions").getBoundingClientRect().bottom'),actionBottom);
+
  assert.deepEqual(await rulerGeometry(),managerGeometry);
  const firstLinePixel=()=>js('(()=>{const l=s.ruler.lines[0],p=Geo.map(rulerViews()[0].v,{x:(l.a.x+l.b.x)/2,y:(l.a.y+l.b.y)/2});return Array.from(ctx.getImageData(Math.round(p.x*D),Math.round(p.y*D),1,1).data)})()');
  const visiblePixel=await firstLinePixel();
@@ -922,6 +929,42 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await click('#tool-ruler');assert.ok(await js('getComputedStyle(document.querySelector("#rulerToolbar")).visibility==="hidden"'));
 
  console.log('Ruler E2E passed: reference calibration, cancel, repeat/zoom, undo/redo, reference change, recalibration, archive, reload and clear.');
+
+ await c('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+ await click('#new');await until('!busy&&s.layers.length===0');
+ await files('#photos',[a,b]);await until('!busy&&s.layers.length===2&&images.size===2');
+ await click('#tool-brush');assert.equal(await js('inkTool'),'brush');
+ await value('#inkSize','6','input');await value('#inkColor','#ff0000','input');
+ await drag([65,65],[165,65]);await until('s.ink?.items.length===1');
+ assert.deepEqual(await js('s.ink.items.map(i=>[i.kind,i.color,i.size])'),[['stroke','#ff0000',6]]);
+ assert.equal(await js('current().nodes.length'),0);
+ const inkPixel=()=>js('(()=>{const p=Geo.map(inkViews()[0].v,{x:115,y:65});return Array.from(ctx.getImageData(Math.round(p.x*D),Math.round(p.y*D),1,1).data).slice(0,3)})()');
+ assert.deepEqual(await inkPixel(),[255,0,0]);
+ await click('#tool-text');await value('#inkSize','18','input');await at(90,95);await until('inkTextDialog.open');
+ await value('#inkTextValue','QA text','input');await click('#confirmInkText');await until('!inkTextDialog.open&&s.ink.items.length===2');
+ assert.ok(await js('s.ink.items.some(x=>x.kind==="text"&&x.text==="QA text"&&x.size===18)'));
+ const renderedInk=()=>js('(()=>{const original=drawInkItem,seen=[];try{drawInkItem=(item,v)=>{seen.push(item.kind);original(item,v)};draw();return seen}finally{drawInkItem=original}})()');
+ for(const view of ['overlay','wipe','stack','align','edit']){
+  await click('#tabs button[data-mode='+view+']');if(view==='align')await click('#layers .layer:nth-child(2) .layer-name');
+  const render=await renderedInk();assert.ok(render.includes('stroke')&&render.includes('text'),view+' missing annotations');
+ }
+ await click('#layers .layer:first-child .layer-name');
+ await click('#tool-eraser');await value('#inkSize','20','input');await at(115,65);
+ assert.deepEqual(await js('s.ink.items.map(i=>i.kind)'),['stroke','stroke','text']);
+ assert.ok(await js('s.ink.items[0].points.at(-1).x<115&&s.ink.items[1].points[0].x>115'));
+ assert.notDeepEqual(await inkPixel(),[255,0,0]);
+ await at(90,95);assert.equal(await js('s.ink.items.some(i=>i.kind==="text")'),false);
+ await js('undo()');assert.equal(await js('s.ink.items.some(i=>i.kind==="text")'),true);
+ await js('undo()');assert.deepEqual(await inkPixel(),[255,0,0]);
+ await js('undo(true)');assert.notDeepEqual(await inkPixel(),[255,0,0]);
+ await click('#save');await until('!busy&&Store.load(s.id).then(x=>x?.ink?.items.length===3)');
+ const savedInk=await js('JSON.stringify(s.ink)');
+ assert.ok(await js('Store.load(s.id).then(async x=>JSON.stringify((await Store.unpack(await Store.pack(x))).ink)===JSON.stringify(x.ink))'));
+ await c('Page.reload');await until('typeof s!=="undefined"&&s?.ink?.items.length===3&&images.size===2');
+ assert.equal(await js('JSON.stringify(s.ink)'),savedInk);
+ assert.ok((await renderedInk()).includes('text'));
+ console.log('Ink E2E passed: configured brush, text, cross-view render, partial eraser, undo/redo and archive persistence.');
+
 
  assert.deepEqual(errors,[]);assert.ok(requests.every(r=>r==='about:blank'||r.startsWith(url)||r.startsWith('blob:'+url)),requests.join('\n'));
  console.log('Edge E2E passed: empty workspace, 390px width, Photoshop-style tools and history, synthetic boards with different dimensions, real pen pointer drag and closure, PNG alpha, save/reload, reference alignment, arbitrary wipe, stack, isolated sessions, archive export/import, loopback-only requests.');

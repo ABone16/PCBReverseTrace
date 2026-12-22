@@ -4,7 +4,7 @@
  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
  <title>PCB ReverseTrace Next</title><link rel="icon" type="image/svg+xml" sizes="any" href="product-icon.svg?v=3"><link rel="stylesheet" href="style.css">
  <script src="i18n-static.js" defer></script><script src="i18n.js" defer></script>
- <script src="geometry.js" defer></script><script src="storage.js" defer></script><script src="app.js" defer></script>
+ <script src="geometry.js" defer></script><script src="ink.js" defer></script><script src="storage.js" defer></script><script src="app.js" defer></script>
 </head>
 <body class="workbench-shell">
 <header class="workbench-header"><div class="header-title">
@@ -38,6 +38,7 @@
      <canvas id="canvas" tabindex="0" aria-label="PCB 工作画布" data-i18n-aria-label="workbench.canvas"></canvas>
      <div id="alignmentFeedback" role="status" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span id="alignmentFeedbackText"></span></div>
      <div id="toolRail" role="group" aria-label="编辑工具"></div>
+     <div id="annotationRail" role="group" data-i18n-aria-label="ink.tools" hidden></div>
      <div id="rulerToolbar" role="group" data-i18n-aria-label="ruler.tool" data-open="false" aria-hidden="true" inert></div>
      <section id="historyPanel" aria-labelledby="historyTitle">
       <div id="historyBar"><h2 id="historyTitle" data-i18n="workbench.eventLog">操作记录</h2><button id="collapseHistory" type="button" aria-controls="historyBody" aria-expanded="true" aria-label="收起或展开操作记录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 14 6-6 6 6"/></svg></button></div>
@@ -59,6 +60,12 @@
   </aside>
  </div>
 </main>
+<dialog id="inkTextDialog" aria-labelledby="inkTextTitle">
+ <form><h2 id="inkTextTitle" data-i18n="ink.dialogTitle">添加文本</h2>
+ <label for="inkTextValue" data-i18n="ink.content">文本内容</label>
+ <textarea id="inkTextValue" maxlength="500" rows="3" required autofocus></textarea>
+ <div class="dialog-actions"><button type="button" id="cancelInkText"><span data-i18n="edit.cancel">取消</span></button><button type="submit" id="confirmInkText"><span data-i18n="ink.confirm">添加</span></button></div></form>
+</dialog>
 <dialog id="rulerDialog" aria-labelledby="rulerDialogTitle">
  <form>
   <h2 id="rulerDialogTitle" data-i18n="ruler.dialogTitle">标定标尺</h2>
