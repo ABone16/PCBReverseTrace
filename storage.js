@@ -30,6 +30,15 @@
       validateJSON(v,depth+1,budget);
     }
   }
+  function validateInk(ink){
+      const point=p=>plain(p)&&finite(p.x)&&finite(p.y);
+      ensure(plain(ink)&&Array.isArray(ink.frame)&&ink.frame.length===6&&ink.frame.every(finite)&&
+        Number.isFinite(ink.frame[0]*ink.frame[3]-ink.frame[1]*ink.frame[2])&&ink.frame[0]*ink.frame[3]-ink.frame[1]*ink.frame[2]!==0&&
+        Array.isArray(ink.items)&&ink.items.length<=400&&ink.items.reduce((n,item)=>n+(Array.isArray(item?.points)?item.points.length:0),0)<=20000&&
+        ink.items.every(i=>plain(i)&&typeof i.color==='string'&&/^#[0-9a-f]{6}$/i.test(i.color)&&finite(i.size)&&i.size>0&&i.size<=100&&
+          (i.kind==='stroke'&&Array.isArray(i.points)&&i.points.length>0&&i.points.length<=2048&&i.points.every(point)||
+           i.kind==='text'&&point(i.at)&&typeof i.text==='string'&&i.text.trim().length>0&&i.text.length<=500)),'注释数据无效');
+    }
   function validateMetadata(project) {
     validateJSON(project);
     ensure(plain(project) && identifier(project.id) && nameOK(project.name) && finite(stamp(project.updated)),'会话名称、编号或日期无效');
@@ -48,6 +57,7 @@
       ensure(typeof l.visible === 'boolean' && finite(l.opacity) && l.opacity >= 0 && l.opacity <= 1,'图层显示设置无效');
       if(l.alignPoints!==undefined)ensure(Array.isArray(l.alignPoints)&&l.alignPoints.length<=64&&l.alignPoints.every(q=>q===null||plain(q)&&bounded(q.x,1e6)&&bounded(q.y,1e6)),'基准点数据无效');
       ensure(l.flip === undefined || typeof l.flip === 'boolean','图层镜像设置无效');
+      if(l.ink!==undefined)validateInk(l.ink);
     }
     if(project.alignLinks!=null){
       const keys=new Set();
@@ -69,15 +79,7 @@
         Array.isArray(r.lines)&&r.lines.length<=500&&r.lines.every(l=>plain(l)&&(l.visible===undefined||typeof l.visible==='boolean')&&point(l.a)&&point(l.b)&&
         Number.isFinite(Math.hypot(l.b.x-l.a.x,l.b.y-l.a.y)*r.scale)&&Math.hypot(l.b.x-l.a.x,l.b.y-l.a.y)>0),'测量数据无效');
     }
-    if(project.ink!==undefined){
-      const ink=project.ink,point=p=>plain(p)&&finite(p.x)&&finite(p.y);
-      ensure(plain(ink)&&Array.isArray(ink.frame)&&ink.frame.length===6&&ink.frame.every(finite)&&
-        Number.isFinite(ink.frame[0]*ink.frame[3]-ink.frame[1]*ink.frame[2])&&ink.frame[0]*ink.frame[3]-ink.frame[1]*ink.frame[2]!==0&&
-        Array.isArray(ink.items)&&ink.items.length<=400&&ink.items.reduce((n,item)=>n+(Array.isArray(item?.points)?item.points.length:0),0)<=20000&&
-        ink.items.every(i=>plain(i)&&typeof i.color==='string'&&/^#[0-9a-f]{6}$/i.test(i.color)&&finite(i.size)&&i.size>0&&i.size<=100&&
-          (i.kind==='stroke'&&Array.isArray(i.points)&&i.points.length>0&&i.points.length<=2048&&i.points.every(point)||
-           i.kind==='text'&&point(i.at)&&typeof i.text==='string'&&i.text.trim().length>0&&i.text.length<=500)),'注释数据无效');
-    }
+    if(project.ink!==undefined)validateInk(project.ink);
     for (const key of ['active','reference']) {
       if (own(project,key) && project[key] !== null && project[key] !== '') ensure(ids.has(project[key]),'所引用图层不存在');
     }

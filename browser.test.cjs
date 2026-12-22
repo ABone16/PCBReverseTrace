@@ -199,8 +199,8 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await dividerKey('ArrowRight');
 
  assert.ok(await js('!document.querySelector("#agentCrop,#agentCropDialog,#suggest,#closePath,[data-i18n=\\\"workbench.breadcrumb\\\"]")'));
- assert.equal(await js('document.querySelectorAll("#toolRail button svg").length'),7);
- assert.equal(await js('document.querySelectorAll("#annotationRail button svg").length'),3);
+ assert.equal(await js('document.querySelectorAll("#toolRail button svg").length'),10);
+ assert.ok(await js('["brush","eraser","text"].every(k=>document.querySelector("#tool-"+k).parentElement===document.querySelector("#toolRail"))'));
  assert.equal(await js('document.querySelector("#manager-vias span span").textContent'),'过孔管理');
  await click('#tool-via');
  await at(80,65);await at(142,103);
@@ -935,34 +935,49 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await files('#photos',[a,b]);await until('!busy&&s.layers.length===2&&images.size===2');
  await click('#tool-brush');assert.equal(await js('inkTool'),'brush');
  await value('#inkSize','6','input');await value('#inkColor','#ff0000','input');
- await drag([65,65],[165,65]);await until('s.ink?.items.length===1');
- assert.deepEqual(await js('s.ink.items.map(i=>[i.kind,i.color,i.size])'),[['stroke','#ff0000',6]]);
+ await drag([65,65],[165,65]);await until('current().ink?.items.length===1');
+ assert.deepEqual(await js('current().ink.items.map(i=>[i.kind,i.color,i.size])'),[['stroke','#ff0000',6]]);
  assert.equal(await js('current().nodes.length'),0);
  const inkPixel=()=>js('(()=>{const p=Geo.map(inkViews()[0].v,{x:115,y:65});return Array.from(ctx.getImageData(Math.round(p.x*D),Math.round(p.y*D),1,1).data).slice(0,3)})()');
  assert.deepEqual(await inkPixel(),[255,0,0]);
- await click('#tool-text');await value('#inkSize','18','input');await at(90,95);await until('inkTextDialog.open');
- await value('#inkTextValue','QA text','input');await click('#confirmInkText');await until('!inkTextDialog.open&&s.ink.items.length===2');
- assert.ok(await js('s.ink.items.some(x=>x.kind==="text"&&x.text==="QA text"&&x.size===18)'));
+ const beforeText=rulerGeometry?await rulerGeometry():null;
+ await click('#tool-text');await value('#inkSize','18','input');await at(90,95);await until('!document.querySelector("#inkTextBubble").hidden');
+ assert.equal(await js('document.querySelectorAll("dialog[open]").length'),0,'Text must not open a modal');
+ assert.deepEqual(await rulerGeometry(),beforeText,'Inline text changed canvas geometry');
+ assert.ok(await js('(()=>{const r=document.querySelector("#inkTextBubble").getBoundingClientRect(),c=C.getBoundingClientRect(),p=Geo.map(inkViews()[0].v,inkTextCandidate.at);return r.left>=c.left&&r.right<=c.right&&r.top>=c.top&&r.bottom<=c.bottom&&Math.abs(r.x-c.x-p.x)<20})()'));
+ await value('#inkTextValue','QA text','input');await click('#confirmInkText');await until('document.querySelector("#inkTextBubble").hidden&&current().ink.items.length===2');
+ assert.ok(await js('current().ink.items.some(x=>x.kind==="text"&&x.text==="QA text"&&x.size===18)'));
  const renderedInk=()=>js('(()=>{const original=drawInkItem,seen=[];try{drawInkItem=(item,v)=>{seen.push(item.kind);original(item,v)};draw();return seen}finally{drawInkItem=original}})()');
  for(const view of ['overlay','wipe','stack','align','edit']){
-  await click('#tabs button[data-mode='+view+']');if(view==='align')await click('#layers .layer:nth-child(2) .layer-name');
-  const render=await renderedInk();assert.ok(render.includes('stroke')&&render.includes('text'),view+' missing annotations');
+  await click('#tabs button[data-mode='+view+']');
+  const render=await renderedInk();assert.ok(render.includes('stroke')&&render.includes('text'),view+' missing active annotations');
+  await click('#layers .layer:nth-child(2) .layer-name');
+  assert.deepEqual(await renderedInk(),[],view+' leaked annotations from inactive layer');
+  await click('#layers .layer:first-child .layer-name');
  }
- await click('#layers .layer:first-child .layer-name');
+ const inkBefore=await js('JSON.stringify(current().ink)'),viewBefore=await js('Geo.map(inkViews()[0].v,{x:115,y:65})');
+ await js('setPos(current(),4,current().matrix[4]+20)');
+ const viewAfter=await js('Geo.map(inkViews()[0].v,{x:115,y:65})');
+ assert.ok(viewAfter.x>viewBefore.x&&Math.abs(viewAfter.y-viewBefore.y)<.1,'Annotation did not follow layer translation');
+ assert.equal(await js('JSON.stringify(current().ink)'),inkBefore);await js('undo()');
+ await click('#layers .layer:first-child .layer-visibility');assert.deepEqual(await renderedInk(),[]);
+ await click('#layers .layer:first-child .layer-visibility');
  await click('#tool-eraser');await value('#inkSize','20','input');await at(115,65);
- assert.deepEqual(await js('s.ink.items.map(i=>i.kind)'),['stroke','stroke','text']);
- assert.ok(await js('s.ink.items[0].points.at(-1).x<115&&s.ink.items[1].points[0].x>115'));
+ assert.deepEqual(await js('current().ink.items.map(i=>i.kind)'),['stroke','stroke','text']);
+ assert.ok(await js('current().ink.items[0].points.at(-1).x<115&&current().ink.items[1].points[0].x>115'));
  assert.notDeepEqual(await inkPixel(),[255,0,0]);
- await at(90,95);assert.equal(await js('s.ink.items.some(i=>i.kind==="text")'),false);
- await js('undo()');assert.equal(await js('s.ink.items.some(i=>i.kind==="text")'),true);
+ await at(90,95);assert.equal(await js('current().ink.items.some(i=>i.kind==="text")'),false);
+ await js('undo()');assert.equal(await js('current().ink.items.some(i=>i.kind==="text")'),true);
  await js('undo()');assert.deepEqual(await inkPixel(),[255,0,0]);
  await js('undo(true)');assert.notDeepEqual(await inkPixel(),[255,0,0]);
- await click('#save');await until('!busy&&Store.load(s.id).then(x=>x?.ink?.items.length===3)');
- const savedInk=await js('JSON.stringify(s.ink)');
- assert.ok(await js('Store.load(s.id).then(async x=>JSON.stringify((await Store.unpack(await Store.pack(x))).ink)===JSON.stringify(x.ink))'));
- await c('Page.reload');await until('typeof s!=="undefined"&&s?.ink?.items.length===3&&images.size===2');
- assert.equal(await js('JSON.stringify(s.ink)'),savedInk);
+ await click('#save');await until('!busy&&Store.load(s.id).then(x=>x?.layers[0]?.ink?.items.length===3)');
+ const savedInk=await js('JSON.stringify(current().ink)');
+ assert.ok(await js('Store.load(s.id).then(async x=>JSON.stringify((await Store.unpack(await Store.pack(x))).layers[0].ink)===JSON.stringify(x.layers[0].ink))'));
+ await c('Page.reload');await until('typeof s!=="undefined"&&current()?.ink?.items.length===3&&images.size===2');
+ assert.equal(await js('JSON.stringify(current().ink)'),savedInk);
  assert.ok((await renderedInk()).includes('text'));
+ await js('(()=>{const old=structuredClone(s);old.id=uid();old.ink=old.layers[0].ink;delete old.layers[0].ink;old.active=old.layers[1].id;return mount(old)})()');
+ assert.ok(await js('!s.ink&&current().ink.items.length===3&&!s.layers[0].ink'),'Legacy global ink was not associated with the saved active layer');
  console.log('Ink E2E passed: configured brush, text, cross-view render, partial eraser, undo/redo and archive persistence.');
 
 

@@ -33,9 +33,8 @@ button,select,input:not([type=range]):not([type=checkbox]){background:#383838;bo
 button:hover:not(:disabled){background:#454545}
 button[aria-pressed=true]{background:#214f83;border-color:#6d9ee0;color:#fff}
 #stage{background:#242424}
-:is(#toolRail,#annotationRail){position:absolute;left:8px;top:9px;display:grid;gap:3px;padding:4px;border:1px solid #545454;background:#2e2e2e;box-shadow:0 4px 12px #0008;border-radius:3px;z-index:2}
-#annotationRail{left:54px}
-:is(#toolRail,#annotationRail) .tool-icon{padding:5px;min-width:34px;height:33px;display:grid;place-items:center;background:transparent;border-color:transparent}
+#toolRail{position:absolute;left:8px;top:9px;display:grid;gap:3px;padding:4px;border:1px solid #545454;background:#2e2e2e;box-shadow:0 4px 12px #0008;border-radius:3px;z-index:2}
+#toolRail .tool-icon{padding:5px;min-width:34px;height:33px;display:grid;place-items:center;background:transparent;border-color:transparent}
 #vias{gap:5px;container:via-panel / inline-size}
 .via-bulk-actions{display:grid;grid-template-columns:minmax(max-content,1.35fr) minmax(max-content,1fr);gap:3px}
 .via-bulk-actions>button{justify-content:center;min-width:0;min-height:26px;padding:3px;gap:3px;font-size:11px}
@@ -51,8 +50,8 @@ button[aria-pressed=true]{background:#214f83;border-color:#6d9ee0;color:#fff}
 @container via-grid (min-width:246px){#vias .via-row{grid-template-columns:minmax(0,1fr) 20px 20px}#vias .via-row>button:first-child{grid-column:auto}}
 @media(pointer:coarse){#vias .via-row>button,#vias>.via-bulk-actions>button{min-height:30px}}
 .via-row .edit-control span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-:is(#toolRail,#annotationRail) .tool-icon:hover:not(:disabled){background:#4a4a4a}
-:is(#toolRail,#annotationRail) .tool-icon[aria-pressed=true]{background:#525252;border-color:#89b3ec}
+#toolRail .tool-icon:hover:not(:disabled){background:#4a4a4a}
+#toolRail .tool-icon[aria-pressed=true]{background:#525252;border-color:#89b3ec}
 .tool-icon svg{display:block;width:20px;height:20px;pointer-events:none}
 #historyPanel{position:absolute;z-index:3;right:9px;top:9px;width:min(215px,44%);border:1px solid #555;border-radius:3px;background:#2c2c2c;color:#eee;box-shadow:0 8px 24px #0009}
 #historyBar{display:flex;align-items:center;justify-content:space-between;background:#383838;gap:4px;padding:3px 5px 3px 9px;border-bottom:1px solid #4d4d4d;cursor:grab;touch-action:none}
@@ -184,7 +183,7 @@ body.sidebar-collapsed>main{grid-column:1}
 .workbench-shell #inspector>*{flex-shrink:0}
 .workbench-shell .work>:is(#tabs,#tools,.dock){flex:0 0 auto}
 .workbench-shell #tools{max-height:34%;overflow:auto;overscroll-behavior:contain}
-.workbench-shell :is(#toolRail,#annotationRail){max-height:calc(100% - 18px);overflow:auto;overscroll-behavior:contain}
+.workbench-shell #toolRail{max-height:calc(100% - 18px);overflow:auto;overscroll-behavior:contain}
 .workbench-shell #historyPanel{display:flex;flex-direction:column;max-height:calc(100% - 18px)}
 .workbench-shell #historyBar{flex:0 0 auto}
 .workbench-shell #historyBody{min-height:0}
@@ -235,13 +234,13 @@ body.sidebar-collapsed>main{grid-column:1}
 [data-theme=light] :is(#new,#start){background:#fafafa;border-color:#c9cdd3;color:var(--text)}
 [data-theme=light] button[data-i18n-toggle]{background:#205990;border-color:#205990;color:white}
 [data-theme=light] button[data-i18n-toggle]:hover{background:#174875;color:white}
-[data-theme=light] :is(button[aria-pressed=true],:is(#toolRail,#annotationRail) .tool-icon[aria-pressed=true],#editStates button[aria-current=step]){background:#e0ebf9;color:#1b446a;border-color:#a0b8d3}
+[data-theme=light] :is(button[aria-pressed=true],#toolRail .tool-icon[aria-pressed=true],#editStates button[aria-current=step]){background:#e0ebf9;color:#1b446a;border-color:#a0b8d3}
 [data-theme=light] #tools .primary{background:#235f9d;color:#fff;border-color:#174b82}
 [data-theme=light] #tools .primary:hover:not(:disabled){background:#174b82}
 [data-theme=light] #stage{background:#f2f2f2}
 [data-theme=light] #drop{color:var(--text)}
-[data-theme=light] :is(#toolRail,#annotationRail),[data-theme=light] #historyPanel{background:#fff;color:var(--text);border-color:#cbd0d7;box-shadow:0 5px 14px #30383f22}
-[data-theme=light] :is(#toolRail,#annotationRail) .tool-icon:hover:not(:disabled){background:#eceff3}
+[data-theme=light] #toolRail,[data-theme=light] #historyPanel{background:#fff;color:var(--text);border-color:#cbd0d7;box-shadow:0 5px 14px #30383f22}
+[data-theme=light] #toolRail .tool-icon:hover:not(:disabled){background:#eceff3}
 [data-theme=light] #editStates button{border-color:#e4e6e9}
 [data-theme=light] #editStates button.future{color:#626a75}
 [data-theme=light] #collapseHistory{background:transparent}
@@ -300,7 +299,7 @@ button.danger-button,#deleteSessionDialog .danger-button{background:#6d292d;bord
 .danger-button:hover:not(:disabled),#deleteSessionDialog .danger-button:hover{background:#8c3037;border-color:#d76c73}
 [data-theme=light] :is(#deleteSession,.danger-button),[data-theme=light] #deleteSessionDialog .danger-button{background:#a62f37;border-color:#a62f37;color:white}
 [data-theme=light] :is(#deleteSession,.danger-button):hover,[data-theme=light] #deleteSessionDialog .danger-button:hover{background:#85232a;border-color:#85232a}
-:is(#deleteSessionDialog,#rulerDialog,#inkTextDialog){border:1px solid var(--line);border-radius:12px;max-width:min(420px,calc(100vw - 28px));padding:20px;background:var(--panel);color:var(--text);box-shadow:0 16px 46px #0007}
+:is(#deleteSessionDialog,#rulerDialog){border:1px solid var(--line);border-radius:12px;max-width:min(420px,calc(100vw - 28px));padding:20px;background:var(--panel);color:var(--text);box-shadow:0 16px 46px #0007}
 #deleteSessionDialog::backdrop{background:#17120cbc}
 #deleteSessionDialog h2{font-size:18px}
 #deleteSessionName{font-weight:600;overflow-wrap:anywhere}
@@ -409,8 +408,11 @@ button.danger-button,#deleteSessionDialog .danger-button{background:#6d292d;bord
 @media(prefers-reduced-motion:reduce){#rulerToolbar{transition:none}}
 .ruler-status{color:var(--accent);font-size:12px;white-space:nowrap}
 
-#inkTextDialog::backdrop{background:#10182099}
-#inkTextDialog textarea{display:block;width:min(340px,75vw);margin-top:8px;padding:8px;resize:vertical;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:4px;font:inherit}
+/* A small in-canvas editor never masks or reflows the board. */
+#inkTextBubble{position:absolute;z-index:5;display:flex;align-items:flex-start;gap:4px;width:min(224px,calc(100% - 8px));padding:5px;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 12px #0005}
+#inkTextBubble textarea{min-width:0;flex:1;height:32px;min-height:28px;max-height:80px;padding:4px 5px;resize:vertical;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:3px;font:13px/1.4 system-ui}
+#inkTextBubble button{width:24px;height:28px;min-width:0;padding:2px;font-size:16px}
+#toolRail[data-transform=true]{max-height:min(calc(100% - 18px),260px);scrollbar-width:none}
 #rulerToolbar .ink-actions{gap:8px;padding:8px 10px;flex-wrap:wrap}
 .ink-actions>strong{font-size:12px;color:var(--accent)}
 .ink-size{display:flex;gap:5px;align-items:center;font-size:12px}

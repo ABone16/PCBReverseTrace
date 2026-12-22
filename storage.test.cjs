@@ -65,5 +65,9 @@ test('vector annotations round-trip without altering original bytes and reject i
   s.ink={frame:[1,0,0,1,0,0],items:[{kind:'stroke',color:'#ff0000',size:4,points:[{x:1,y:2},{x:12,y:2}]},{kind:'text',color:'#00ff00',size:16,text:'test',at:{x:4,y:6}}]};
   const r=await Store.unpack(await Store.pack(s));
   assert.deepEqual(r.ink,s.ink);assert.deepEqual(Buffer.from(await r.layers[0].blob.arrayBuffer()),png);
-  s.ink.items[0].size=-1;await assert.rejects(Store.pack(s),/注释数据无效/);
+  s.layers[0].ink=s.ink;delete s.ink;
+  const layerArchive=await Store.unpack(await Store.pack(s));
+  assert.deepEqual(layerArchive.layers[0].ink,s.layers[0].ink);
+  assert.equal(layerArchive.ink,undefined);
+  s.layers[0].ink.items[0].size=-1;await assert.rejects(Store.pack(s),/注释数据无效/);
 });
