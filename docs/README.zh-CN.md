@@ -6,6 +6,8 @@
   <p><a href="../README.md">English</a> · <a href="#快速开始">快速开始</a> · <a href="agent-demo.md">Agent 使用示例</a> · <a href="publishing.md">网页部署</a></p>
 </div>
 
+<p align="center"><a href="https://abone16.github.io/PCBReverseTrace/"><img src="images/online-preview.webp" width="100%" alt="在线预览 ReverseTrace Next" /></a></p>
+
 ![ReverseTrace Next 交互式 PCB 分层展示](images/hero.webp)
 
 ReverseTrace Next 将电路板照片整理为可编辑的多层工程。无需在通用图片编辑器之间反复切换，即可完成裁剪、对齐、叠图、标尺和标注，同时保留所有原始照片。
@@ -25,7 +27,7 @@ ReverseTrace Next 将电路板照片整理为可编辑的多层工程。无需�
 
 ## 快速开始
 
-**网页端：** 静态托管后可直接在浏览器打开，无需安装 Python、Node.js 或登录账号。详见 [GitHub Pages 部署指南](publishing.md)。
+**网页端：** [立即在线体验](https://abone16.github.io/PCBReverseTrace/)。 静态托管后可直接在浏览器打开，无需安装 Python、Node.js 或登录账号。详见 [GitHub Pages 部署指南](publishing.md)。
 
 **本地端：** Windows 安装 Python 3 后双击 **Launch.cmd**，或在项目目录执行：
 

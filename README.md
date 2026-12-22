@@ -7,6 +7,8 @@
   <p><code>Browser-based</code> · <code>Local-first</code> · <code>CLI + MCP</code> · <a href="LICENSE">MIT License</a></p>
 </div>
 
+<p align="center"><a href="https://abone16.github.io/PCBReverseTrace/"><img src="docs/images/online-preview.webp" width="100%" alt="Launch ReverseTrace Next online - Try it now" /></a></p>
+
 ![ReverseTrace Next — an interactive exploded PCB layer stack](docs/images/hero.webp)
 
 ReverseTrace Next turns photographs of a circuit board into a workspace where you can outline, align, compare and annotate its layers. Work on the board instead of juggling images in a general-purpose editor. Every project keeps its original photographs and editable geometry together.
@@ -28,7 +30,7 @@ ReverseTrace Next turns photographs of a circuit board into a workspace where yo
 
 ## Quick start
 
-**Hosted version:** the workbench runs entirely in a browser. No local Python, Node.js, server deployment or account is needed when using a static hosted copy. See [publishing on GitHub Pages](docs/publishing.md).
+**Hosted version:** [Launch ReverseTrace Next online](https://abone16.github.io/PCBReverseTrace/). The workbench runs entirely in a browser. No local Python, Node.js, server deployment or account is needed when using a static hosted copy. See [publishing on GitHub Pages](docs/publishing.md).
 
 **Local version:** on Windows, install Python 3 and double-click **Launch.cmd**. Or run from the repository root:
 
