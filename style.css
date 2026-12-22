@@ -392,6 +392,18 @@ button.danger-button,#deleteSessionDialog .danger-button{background:#6d292d;bord
 }
 #rulerToolbar .ruler-actions{gap:8px;flex-wrap:wrap;padding:7px 9px}
 #rulerToolbar .ruler-status{flex:1 1 auto}
+#rulerToolbar{max-height:calc(100% - 24px);overflow-y:auto;scrollbar-width:thin}
+#rulerManager{margin:0;padding:0;border-top:1px solid var(--line)}
+#rulerManager>summary{padding:7px 10px;font-size:12px;color:var(--text);cursor:pointer;user-select:none}
+#rulerManager>summary:hover{color:var(--accent)}
+.ruler-measurements{max-height:min(180px,26vh);overflow:auto;scrollbar-width:thin;display:grid;gap:3px;padding:2px 8px 8px}
+.ruler-measurements>p{margin:4px;font-size:12px;color:var(--muted)}
+.ruler-measurement{display:grid;grid-template-columns:34px minmax(0,1fr) 26px 26px;gap:5px;align-items:center;min-width:0;padding:3px 4px;border:1px solid var(--line);border-radius:3px;font-size:12px}
+.ruler-measurement-name{color:var(--muted)}
+.ruler-measurement-length{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ruler-measurement[data-visible=false] :is(.ruler-measurement-name,.ruler-measurement-length){opacity:.5}
+.ruler-measurement button{display:grid;place-items:center;min-width:0;width:26px;height:25px;padding:3px}
+.ruler-measurement button svg{width:14px;height:14px;pointer-events:none}
 [data-theme=light] #rulerToolbar{background:var(--surface);box-shadow:0 5px 14px #30383f22}
 @media(prefers-reduced-motion:reduce){#rulerToolbar{transition:none}}
 .ruler-status{color:var(--accent);font-size:12px;white-space:nowrap}

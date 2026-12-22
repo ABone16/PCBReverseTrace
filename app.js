@@ -364,7 +364,7 @@ function historyIcon(key){
   'event.penClosed':'pen','event.anchorAdded':'pen','event.anchorMoved':'pen','event.anchorRemoved':'pen',
   'event.cleared':'delete','event.layerRemoved':'delete','event.viaDeleted':'delete','event.viaAdded':'via','event.viaShown':'eye','event.viaHidden':'eyeOff',
   'event.layerOrder':'layer','event.editUndo':'undo','event.penUndo':'undo','event.editRedo':'redo','event.penRedo':'redo',
-  'event.rulerCalibrated':'ruler','event.rulerMeasured':'ruler','event.rulerCleared':'delete','event.historyJump':'note','event.suggestion':'mask','event.agentReview':'mask','event.agentReviewSingle':'mask'
+  'event.rulerCalibrated':'ruler','event.rulerMeasured':'ruler','event.rulerCleared':'delete','event.rulerHidden':'eyeOff','event.rulerShown':'eye','event.rulerDeleted':'delete','event.historyJump':'note','event.suggestion':'mask','event.agentReview':'mask','event.agentReviewSingle':'mask'
  }[key]||'note';
  return svgIcon(kind)
 }
@@ -455,7 +455,7 @@ function drawRulers(){
  const views=rulerViews(),lines=s.ruler?.lines||[];
  for(const view of views){
   ctx.save();rect(view.left,0,view.right-view.left,H);
-  for(const seg of lines)drawRulerSegment(seg,view.v,I18n.number(rulerValue(seg),{maximumSignificantDigits:7,useGrouping:false}));
+  for(const seg of lines)if(seg.visible!==false)drawRulerSegment(seg,view.v,I18n.number(rulerValue(seg),{maximumSignificantDigits:7,useGrouping:false}));
   if(gesture?.type==='ruler'&&gesture.view.left===view.left)drawRulerSegment(gesture,gesture.view.v,rulerText(gesture));
   if(rulerCandidate)drawRulerSegment(rulerCandidate.seg,view.v,T('ruler.referenceLine'));
   ctx.restore()
@@ -491,9 +491,36 @@ function cropWipeControls(l){
  select.hidden=!peer;
  return {toggle,select,peer}
 }
+function rulerManager(expanded,scrollTop){
+ const lines=s.ruler?.lines||[],details=el('details',''),summary=el('summary',''),list=el('div','');
+ details.id='rulerManager';details.open=expanded;summary.textContent=T('ruler.manager',{n:lines.length});
+ list.className='ruler-measurements';list.id='rulerMeasurements';
+ list.setAttribute('role','list');list.setAttribute('aria-label',T('ruler.manager',{n:lines.length}));
+ if(!lines.length)list.append(el('p',T('ruler.empty')));
+ for(const [i,seg] of lines.entries()){
+  const shown=seg.visible!==false,n=i+1,caption=T('ruler.line',{n});
+  const item=el('div','');item.className='ruler-measurement';item.setAttribute('role','listitem');item.dataset.visible=String(shown);
+  const name=el('span',caption);name.className='ruler-measurement-name';
+  const length=el('strong',rulerText(seg));length.className='ruler-measurement-length';length.title=length.textContent;
+  const makeAction=(kind,key,fn,id,pressed)=>{
+   const title=T(key,{n}),b=button('',fn,{id,title,pressed});b.setAttribute('aria-label',title);b.append(svgIcon(kind));return b
+  };
+  const eyeId='ruler-eye-'+i,deleteId='ruler-delete-'+i;
+  const eye=makeAction(shown?'eye':'eyeOff',shown?'ruler.hideLine':'ruler.showLine',()=>{
+   editRuler(shown?'event.rulerHidden':'event.rulerShown',()=>{seg.visible=!shown});$(eyeId)?.focus({preventScroll:true})
+  },eyeId,shown);
+  const remove=makeAction('delete','ruler.deleteLine',()=>{
+   editRuler('event.rulerDeleted',()=>s.ruler.lines.splice(i,1));
+   ($(deleteId)||$('ruler-delete-'+(i-1))||$('rulerManager')?.querySelector('summary'))?.focus({preventScroll:true})
+  },deleteId);
+  item.append(name,length,eye,remove);list.append(item)
+ }
+ details.append(summary,list);return {details,list,scrollTop}
+}
 function controls(){
  const box=$('tools'),rail=$('toolRail'),l=current(),m=s.mode;box.replaceChildren();box.classList.toggle('edit-options',m==='edit');rail.replaceChildren();rail.hidden=!l||m==='stack';rail.setAttribute('aria-label',T('edit.tools'));
  const rulerToolbar=$('rulerToolbar'),rulerOpen=!!l&&m!=='stack'&&rulerMode;
+ const rulerManagerExpanded=rulerToolbar.dataset.open==='true'&&!!$('rulerManager')?.open,rulerListScroll=$('rulerMeasurements')?.scrollTop||0;
  rulerToolbar.dataset.open=String(rulerOpen);rulerToolbar.inert=!rulerOpen;rulerToolbar.setAttribute('aria-hidden',String(!rulerOpen));
  if(!l)return;
  if(m==='edit'){
@@ -573,9 +600,11 @@ function controls(){
    const calibrated=!!s.ruler, status=el('span',T(calibrated&&!rulerRecalibrate?'ruler.ready':'ruler.reference'));
    status.className='ruler-status';status.id='rulerStatus';status.setAttribute('role','status');
    if(calibrated&&!rulerRecalibrate&&s.ruler.lines.length)status.append(' · '+rulerText(s.ruler.lines.at(-1)));
+   const manager=rulerManager(rulerManagerExpanded,rulerListScroll);
    rulerToolbar.replaceChildren(editGroup('ruler-actions',status,
     localizedEditButton('ruler','ruler.recalibrate',()=>{rulerRecalibrate=true;controls();draw()},{id:'rulerRecalibrate',disabled:!calibrated||rulerRecalibrate}),
-    localizedEditButton('delete','ruler.clear',()=>{if(!s.ruler?.lines.length)return;editRuler('event.rulerCleared',()=>{s.ruler.lines=[]})},{id:'rulerClear',disabled:!s.ruler?.lines.length})));
+    localizedEditButton('delete','ruler.clear',()=>{if(!s.ruler?.lines.length)return;editRuler('event.rulerCleared',()=>{s.ruler.lines=[]})},{id:'rulerClear',disabled:!s.ruler?.lines.length})),manager.details);
+   manager.list.scrollTop=manager.scrollTop;
   }
  }
 }

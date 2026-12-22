@@ -66,7 +66,7 @@
       const r=project.ruler, point=p=>plain(p)&&finite(p.x)&&finite(p.y);
       ensure(plain(r)&&finite(r.scale)&&r.scale>0&&Array.isArray(r.frame)&&r.frame.length===6&&r.frame.every(finite)&&
         Number.isFinite(r.frame[0]*r.frame[3]-r.frame[1]*r.frame[2])&&r.frame[0]*r.frame[3]-r.frame[1]*r.frame[2]!==0&&
-        Array.isArray(r.lines)&&r.lines.length<=500&&r.lines.every(l=>plain(l)&&point(l.a)&&point(l.b)&&
+        Array.isArray(r.lines)&&r.lines.length<=500&&r.lines.every(l=>plain(l)&&(l.visible===undefined||typeof l.visible==='boolean')&&point(l.a)&&point(l.b)&&
         Number.isFinite(Math.hypot(l.b.x-l.a.x,l.b.y-l.a.y)*r.scale)&&Math.hypot(l.b.x-l.a.x,l.b.y-l.a.y)>0),'测量数据无效');
     }
     for (const key of ['active','reference']) {
