@@ -80,6 +80,12 @@
    if(!seen.has(j)&&routesTouch(items[queue[k]],items[j])){seen.add(j);queue.push(j)}
   return queue
  }
+ function selectionIndices(items,index,single=false){
+  const item=items[index];if(!item||item.kind!=='stroke')return [];
+  if(single||!item.route)return [index];
+  if(item.net)return items.flatMap((i,j)=>i.route&&i.net===item.net?[j]:[]);
+  return component(items,index)
+ }
  function assignNetwork(items,indices,net){
   const set=new Set(indices);return items.map((item,i)=>set.has(i)?{...item,net:net||null}:item)
  }
@@ -94,6 +100,6 @@
   const net=names[0]||null;
   return {items:assignNetwork(all,indices,net),net,indices}
  }
- return Object.freeze({LIMITS,cutStroke,segmentHitsBox,fits,nearestRoute,routesTouch,component,assignNetwork,joinRoute,reconcileRoute})
+ return Object.freeze({LIMITS,cutStroke,segmentHitsBox,fits,nearestRoute,routesTouch,component,selectionIndices,assignNetwork,joinRoute,reconcileRoute})
 });
 

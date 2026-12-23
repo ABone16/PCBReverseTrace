@@ -934,6 +934,7 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await c('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
  await click('#new');await until('!busy&&s.layers.length===0');
  await files('#photos',[a,b]);await until('!busy&&s.layers.length===2&&images.size===2');
+ assert.equal(await js('editTool'),'move','Move is the default on entering the workspace');
  await click('#tool-brush');assert.equal(await js('inkTool'),'line');await click('#inkShape-brush');assert.equal(await js('inkTool'),'brush');
  await value('#inkSize','6','input');await value('#inkColor','#ff0000','input');
  await drag([65,65],[165,65]);await until('current().ink?.items.length===1');
@@ -991,6 +992,20 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  assert.ok(await js('(()=>{const original=ctx.fillText,labels=[];try{ctx.fillText=function(t,...args){labels.push(t);return original.call(this,t,...args)};draw();return labels.includes("GND")&&labels.includes("SIGNAL")}finally{ctx.fillText=original}})()'),'Both network labels must be drawn');
  // Move tool edits an individual track, never the PCB layer.
  await click('#tool-move');const matrixBeforeTrace=await js('current().matrix.slice()');
+ await at(110,80);assert.equal(await js('selectedTrace()?.indices.length'),5,'Single click selects all GND segments');
+ const gndBefore=await js('structuredClone(current().ink.items.filter(i=>i.net==="GND"))');
+ const doublePoint=await srcPoint(110,80);
+ await c('Input.dispatchMouseEvent',{type:'mousePressed',...doublePoint,button:'left',buttons:1,clickCount:2});
+ await c('Input.dispatchMouseEvent',{type:'mouseReleased',...doublePoint,button:'left',buttons:0,clickCount:2});
+ assert.equal(await js('selectedTrace()?.indices.length'),1,'Double click selects only one segment');
+ assert.equal(await js('selectedTrace()?.single'),true);
+ await at(110,80);assert.equal(await js('selectedTrace()?.indices.length'),5);
+ await drag([110,80],[110,86]);
+ assert.ok(await js('current().ink.items.filter(i=>i.net==="GND").every((i,k)=>Math.round(i.points[0].y-('+JSON.stringify(gndBefore)+')[k].points[0].y)===6)'),'Network drag moves every segment');
+ await js('undo()');assert.deepEqual(await js('current().ink.items.filter(i=>i.net==="GND")'),gndBefore);
+ await at(110,80);await key('Delete','Delete',46);
+ assert.equal(await js('current().ink.items.filter(i=>i.net==="GND").length'),0);
+ await js('undo()');assert.deepEqual(await js('current().ink.items.filter(i=>i.net==="GND")'),gndBefore);
  const targetIndex=await js('current().ink.items.length-1');
  const traceBeforeMove=await js('structuredClone(current().ink.items.at(-1))');
  await at(110,110);assert.equal(await js('selectedTrace()?.index'),targetIndex);

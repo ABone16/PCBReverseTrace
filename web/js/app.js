@@ -2,13 +2,14 @@
 const T=I18n.text;
 const $=id=>document.getElementById(id), C=$('canvas'), ctx=C.getContext('2d'), I=[1,0,0,1,0,0], uid=()=>crypto.randomUUID(), MODES=['edit','align','overlay','wipe','stack'];
 const images=new Map(), selections=new Map(), transformDrafts=new Map(), persisted=new Map(), clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-let dragId=null, editTool='pen', transform=null, timeline=[], head=0;
+let dragId=null, editTool='move', transform=null, timeline=[], head=0;
 let rulerMode=false, rulerRecalibrate=false, rulerCandidate=null;
 let inkTool=null,inkTextCandidate=null,inkHistoryOpen=false;
 let routeStart=null,netPick=false,netSelection=[],activeNet='',netManagerOpen=false,routeNew=[],netPrompt=null;
 let traceSelected=null;
 function traceMoveMode(){return !!current()?.visible&&!transform&&!inkTool&&!viaMode&&!rulerMode&&(s.mode==='edit'&&editTool==='move'||s.mode==='align'&&alignPan||['overlay','wipe'].includes(s.mode)&&s.tool==='move')}
-function selectedTrace(){const l=current();return traceMoveMode()&&traceSelected?.layer===l?.id&&l.ink?.items[traceSelected.index]===traceSelected.item?traceSelected:null}
+function selectedTrace(){const l=current();return traceMoveMode()&&traceSelected?.layer===l?.id&&traceSelected.indices.every((i,k)=>l.ink?.items[i]===traceSelected.originals[k])?traceSelected:null}
+function selectTrace(l,index,single=false){const items=l.ink?.items||[],indices=Ink.selectionIndices(items,index,single);traceSelected={layer:l.id,index,indices,originals:indices.map(i=>items[i]),single};return traceSelected}
 const routingTool=()=>inkTool==='line'||inkTool==='brush';
 function resetRouting(){routeStart=null;netPick=false;netSelection=[];activeNet='';routeNew=[]}
 const INK_COLORS=['#ff5151','#ff9a38','#ffdf65','#68d391','#44d7df','#60a5fa','#b68bff','#f472b6','#ffffff','#20242b'];
@@ -52,7 +53,7 @@ function save(){clearTimeout(pendingSave);pendingSave=null;if(!s)return q;if(per
 }
 function sidebar(){const list=$('sessions'),top=list.scrollTop,left=list.scrollLeft;list.replaceChildren(...entries.map(x=>{const b=button('',()=>act(()=>open(x.id)),{pressed:s?.id===x.id});b.className='session';b.title=displayName(x);b.append(el('strong',displayName(x)),el('small',I18n.count('photos',x.layers)+' · '+I18n.date(x.updated,{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})));return b}));list.scrollTop=top;list.scrollLeft=left}
 async function act(fn){if(busy)return;busy=true;try{await fn()}catch(e){fail(e)}finally{busy=false}}
-async function mount(data){traceSelected=null;resetRouting();parkTransform();s=data;epoch++;landmarkLayerId=null;cropWipe={enabled:false,peer:null,split:.5};notice=null;paintStatus();transform=null;timeline=[];head=0;selections.clear();images.clear();pending=null;cursor=null;gesture=null;pairs=[];alignSlots.clear();alignSlot=0;alignSlotLayerId=null;alignCrop=false;picked.clear();mask=false;viaMode=false;alignPan=false;editTool='pen';rulerMode=false;rulerRecalibrate=false;rulerCandidate=null;inkTool=null;inkTextCandidate=null;$('inkTextBubble').hidden=true;
+async function mount(data){traceSelected=null;resetRouting();parkTransform();s=data;epoch++;landmarkLayerId=null;cropWipe={enabled:false,peer:null,split:.5};notice=null;paintStatus();transform=null;timeline=[];head=0;selections.clear();images.clear();pending=null;cursor=null;gesture=null;pairs=[];alignSlots.clear();alignSlot=0;alignSlotLayerId=null;alignCrop=false;picked.clear();mask=false;viaMode=false;alignPan=s.mode==='align';editTool='move';if(['overlay','wipe'].includes(s.mode))s.tool='move';rulerMode=false;rulerRecalibrate=false;rulerCandidate=null;inkTool=null;inkTextCandidate=null;$('inkTextBubble').hidden=true;
  if(s){s.zoom=clamp(s.zoom||1,.25,12);s.pan=Array.isArray(s.pan)&&s.pan.length===2&&s.pan.every(Number.isFinite)?s.pan.map(x=>clamp(x,-1e6,1e6)):[0,0];s.mode=MODES.includes(s.mode)?s.mode:'edit';s.wipe=Number.isFinite(s.wipe)?s.wipe:.5;s.spacing=Number.isFinite(s.spacing)?s.spacing:.55;s.orbit=Array.isArray(s.orbit)&&s.orbit.length===2&&s.orbit.every(Number.isFinite)?s.orbit.map(Geo.wrapAngle):[-.16,.33];
  s.vias=Array.isArray(s.vias)?s.vias.filter(v=>v&&typeof v.id==='string'&&typeof v.label==='string'&&Number.isFinite(v.x)&&Number.isFinite(v.y)).slice(0,500):[];
  s.lastVia=Math.max(Number.isInteger(s.lastVia)&&s.lastVia>=0?s.lastVia:0,...s.vias.map(v=>/^V\d{1,8}$/.test(v.label)?+v.label.slice(1):0));
@@ -561,16 +562,22 @@ function drawInkItem(item,v){
  ctx.restore()
 }
 function drawNetLabels(items,view){
- const placed=[];ctx.save();ctx.font='600 11px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+ const placed=[];ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
  for(const item of items){
   if(!item.route||!item.net)continue;
   const points=item.points.map(p=>Geo.map(view.v,p)),lengths=points.slice(1).map((p,i)=>Math.hypot(p.x-points[i].x,p.y-points[i].y));
-  const total=lengths.reduce((a,b)=>a+b,0);let target=total/2,a=points[0];
-  for(let i=0;i<lengths.length;i++){if(target<=lengths[i]){const t=lengths[i]?target/lengths[i]:0;a={x:points[i].x+(points[i+1].x-points[i].x)*t,y:points[i].y+(points[i+1].y-points[i].y)*t};break}target-=lengths[i]}
-  const w=Math.ceil(ctx.measureText(item.net).width)+10,h=17,x=a.x-w/2,y=a.y-inkScale(view.v)*item.size/2-h-3;
-  if(x<view.left||x+w>view.right||y<0||y+h>H)continue;
-  if(placed.some(q=>q.x<x+w+3&&q.x+q.w+3>x&&q.y<y+h+2&&q.y+q.h+2>y))continue;
-  placed.push({x,y,w,h});ctx.fillStyle='rgba(15,20,26,.88)';ctx.beginPath();ctx.roundRect(x,y,w,h,4);ctx.fill();ctx.strokeStyle=item.color;ctx.lineWidth=1;ctx.stroke();ctx.fillStyle='#f2f7ff';ctx.fillText(item.net,x+w/2,y+h/2)
+  const total=lengths.reduce((a,b)=>a+b,0);let target=total/2,a=points[0],angle=0;
+  for(let i=0;i<lengths.length;i++){if(lengths[i]&&target<=lengths[i]){const t=target/lengths[i];a={x:points[i].x+(points[i+1].x-points[i].x)*t,y:points[i].y+(points[i+1].y-points[i].y)*t};angle=Math.atan2(points[i+1].y-points[i].y,points[i+1].x-points[i].x);break}target-=lengths[i]}
+  if(angle>Math.PI/2)angle-=Math.PI;else if(angle<-Math.PI/2)angle+=Math.PI;
+  if(a.x<view.left||a.x>view.right||a.y<0||a.y>H)continue;
+  const size=clamp(item.size*inkScale(view.v)*.72,8,15);ctx.font='600 '+size+'px ui-monospace,monospace';
+  const textWidth=ctx.measureText(item.net).width,w=Math.min(textWidth,Math.max(18,total*.92)),h=size+2;
+  const bw=Math.abs(Math.cos(angle))*w+Math.abs(Math.sin(angle))*h,bh=Math.abs(Math.sin(angle))*w+Math.abs(Math.cos(angle))*h,x=a.x-bw/2,y=a.y-bh/2;
+  if(placed.some(q=>q.x<x+bw+2&&q.x+q.w+2>x&&q.y<y+bh+2&&q.y+q.h+2>y))continue;
+  placed.push({x,y,w:bw,h:bh});ctx.save();ctx.translate(a.x,a.y);ctx.rotate(angle);
+  const c=parseInt(item.color.slice(1),16),lum=.2126*(c>>16&255)+.7152*(c>>8&255)+.0722*(c&255),dark=lum>155;
+  ctx.fillStyle=dark?'#101820':'#ffffff';ctx.strokeStyle=dark?'rgba(255,255,255,.8)':'rgba(0,0,0,.85)';ctx.lineWidth=1.15;
+  ctx.strokeText(item.net,0,0,w);ctx.fillText(item.net,0,0,w);ctx.restore()
  }
  ctx.restore()
 }
@@ -581,11 +588,11 @@ function drawInk(frames){
  for(const view of inkViews(frames)){
   ctx.save();rect(view.left,0,view.right-view.left,H);
   for(const [i,item] of items.entries()){
-   if(selected?.index===i||routingTool()&&item.route&&(netSelection.includes(i)||activeNet&&item.net===activeNet)){
+   if(selected?.indices.includes(i)||routingTool()&&item.route&&(netSelection.includes(i)||activeNet&&item.net===activeNet)){
     ctx.save();ctx.globalAlpha=.38;drawInkItem({...item,color:'#65d9ff',size:item.size+6/inkScale(view.v)},view.v);ctx.restore()
    }
    drawInkItem(item,view.v);
-   if(selected?.index===i){
+   if(selected?.indices.includes(i)){
     for(const endpoint of [item.points[0],item.points.at(-1)]){
      const q=Geo.map(view.v,endpoint);ctx.fillStyle='#65d9ff';ctx.fillRect(q.x-3,q.y-3,6,6);ctx.strokeStyle='#172231';ctx.lineWidth=1;ctx.strokeRect(q.x-3,q.y-3,6,6)
     }
@@ -642,34 +649,37 @@ function finishInkText(commit=true,refocus=true){
  }
  if(refocus)C.focus({preventScroll:true})
 }
-function beginTraceMove(p,l){
+function beginTraceMove(p,l,clickCount=1){
  const view=inkViews().find(v=>p.x>=v.left&&p.x<v.right);
  const items=l.ink?.items||[],hit=view&&Ink.nearestRoute(items,inkPoint(view,p),7/inkScale(view.v),true);
  if(!hit){if(traceSelected){traceSelected=null;draw()}return false}
- const item=items[hit.index];traceSelected={layer:l.id,index:hit.index,item};
- gesture={type:'traceMove',layer:l.id,index:hit.index,item,items:[...items],view,p,start:inkPoint(view,p),moved:false};
+ const previous=selectedTrace(),single=clickCount>=2||!!(previous?.single&&previous.index===hit.index);
+ const selected=selectTrace(l,hit.index,single);
+ gesture={type:'traceMove',layer:l.id,index:hit.index,indices:selected.indices,originals:selected.originals,single,clickCount,items:[...items],view,p,start:inkPoint(view,p),moved:false};
  draw();return true
 }
 function updateTraceMove(g,p){
  if(!g.moved&&Math.hypot(p.x-g.p.x,p.y-g.p.y)<2)return;
  g.moved=true;const a=inkPoint(g.view,p),dx=a.x-g.start.x,dy=a.y-g.start.y;
- g.items[g.index]={...g.item,points:g.item.points.map(q=>({x:q.x+dx,y:q.y+dy}))}
+ for(const [k,i] of g.indices.entries()){const item=g.originals[k];g.items[i]={...item,points:item.points.map(q=>({x:q.x+dx,y:q.y+dy}))}}
 }
 function finishTraceMove(g,e,cancel){
  if(!cancel&&e)updateTraceMove(g,point(e));
  const l=current();
- if(!cancel&&g.moved&&l?.id===g.layer&&l.ink?.items[g.index]===g.item){
-  const next=Ink.reconcileRoute(g.items,g.index);
-  if(next.conflict){state('net.conflict',{names:next.conflict.join(' / ')},true)}
-  else if(editInk('event.traceMoved',next.items,l)){
-   traceSelected={layer:l.id,index:g.index,item:l.ink.items[g.index]}
+ if(!cancel&&l?.id===g.layer&&g.indices.every((i,k)=>l.ink?.items[i]===g.originals[k])){
+  if(!g.moved){selectTrace(l,g.index,g.clickCount>=2)}
+  else{
+   let items=g.items,conflict=null;
+   for(const i of g.indices){const next=Ink.reconcileRoute(items,i);if(next.conflict){conflict=next.conflict;break}items=next.items}
+   if(conflict)state('net.conflict',{names:conflict.join(' / ')},true);
+   else if(editInk('event.traceMoved',items,l))selectTrace(l,g.index,g.single)
   }
  }
  draw()
 }
 function deleteTrace(){
  const selected=selectedTrace(),l=current();if(!selected)return;
- traceSelected=null;editInk('event.traceDeleted',l.ink.items.filter((_,i)=>i!==selected.index),l)
+ traceSelected=null;const indices=new Set(selected.indices);editInk('event.traceDeleted',l.ink.items.filter((_,i)=>!indices.has(i)),l)
 }
 function routePoint(view,p){
  const a=inkPoint(view,p),items=current()?.ink?.items||[],hit=Ink.nearestRoute(items,a,8/inkScale(view.v));
@@ -1469,7 +1479,7 @@ function draw(){
   $('hint').textContent=viaMode?T('hint.vias'):s.tool==='move'&&l!==R?T('hint.move'):m==='wipe'?T('hint.wipe'):T('hint.overlay');
  }
  if(m!=='stack')drawInk(frames);placeInkBubble();
- if(selectedTrace())$('hint').textContent=T('trace.selected');
+ if(selectedTrace())$('hint').textContent=T(selectedTrace().single?'trace.selected':'trace.networkSelected',{n:selectedTrace().indices.length});
  else if(inkTool&&m!=='stack')$('hint').textContent=T(INK_HINT[inkTool]);
  else if(rulerMode&&m!=='stack'){
   drawRulers();$('hint').textContent=T(!s.ruler||rulerRecalibrate?'ruler.hintReference':'ruler.hintMeasure');
@@ -1495,7 +1505,7 @@ C.addEventListener('pointerdown',e=>{
   gesture={type:'ruler',p,view,a,b:{...a}};
  }
  else if(viaMode&&m!=='stack'){e.preventDefault();C.focus({preventScroll:true});flatViaClick(p,l,R);return}
- else if(traceMoveMode()&&beginTraceMove(p,l)){}
+ else if(traceMoveMode()&&beginTraceMove(p,l,e.detail)){}
  else if(m==='edit'&&(!l.visible||!transform&&cropWipeLayer(l)&&p.x>W*cropWipe.split))return;
  else if((m==='edit'||m==='align')&&transform){
   if(m==='align'&&p.x>=W/2)return;
@@ -1615,6 +1625,7 @@ document.addEventListener('pointerup',e=>end(e));document.addEventListener('poin
 // The document tracks the active pointer through capture changes. Keep
 // the latest transform preview if the gesture is interrupted by focus loss.
 window.addEventListener('blur',()=>end(null,gesture?.type!=='transform'));
+C.addEventListener('dblclick',e=>{if(!traceMoveMode()||gesture)return;const l=current(),p=point(e),view=inkViews().find(v=>p.x>=v.left&&p.x<v.right),hit=view&&Ink.nearestRoute(l.ink?.items||[],inkPoint(view,p),7/inkScale(view.v),true);if(hit){e.preventDefault();selectTrace(l,hit.index,true);draw()}});
 C.addEventListener('pointerleave',()=>{cursor=null;if(!gesture)draw()});
 function zoom(f,p={x:W/2,y:H/2}){if(!current())return;const prev=s.zoom,next=clamp(prev*f,.25,12),k=next/prev;
  const cx=s.mode==='align'&&current()!==ref()?(p.x<W/2?W/4:W*3/4):W/2;
