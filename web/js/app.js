@@ -571,14 +571,14 @@ function drawNetLabels(items,view){
   for(let i=0;i<lengths.length;i++){if(lengths[i]&&target<=lengths[i]){const t=target/lengths[i];a={x:points[i].x+(points[i+1].x-points[i].x)*t,y:points[i].y+(points[i+1].y-points[i].y)*t};angle=Math.atan2(points[i+1].y-points[i].y,points[i+1].x-points[i].x);break}target-=lengths[i]}
   if(angle>Math.PI/2)angle-=Math.PI;else if(angle<-Math.PI/2)angle+=Math.PI;
   if(a.x<view.left||a.x>view.right||a.y<0||a.y>H)continue;
-  const size=clamp(item.size*inkScale(view.v)*.72,8,15);ctx.font='600 '+size+'px ui-monospace,monospace';
-  const textWidth=ctx.measureText(item.net).width,w=Math.min(textWidth,Math.max(18,total*.92)),h=size+2;
+  const size=6+item.size*.45;ctx.font='600 '+size+'px ui-monospace,monospace';
+  const w=ctx.measureText(item.net).width,h=size+2;
   const bw=Math.abs(Math.cos(angle))*w+Math.abs(Math.sin(angle))*h,bh=Math.abs(Math.sin(angle))*w+Math.abs(Math.cos(angle))*h,x=a.x-bw/2,y=a.y-bh/2;
   if(placed.some(q=>q.x<x+bw+2&&q.x+q.w+2>x&&q.y<y+bh+2&&q.y+q.h+2>y))continue;
   placed.push({x,y,w:bw,h:bh});ctx.save();ctx.translate(a.x,a.y);ctx.rotate(angle);
   const c=parseInt(item.color.slice(1),16),lum=.2126*(c>>16&255)+.7152*(c>>8&255)+.0722*(c&255),dark=lum>155;
   ctx.fillStyle=dark?'#101820':'#ffffff';ctx.strokeStyle=dark?'rgba(255,255,255,.8)':'rgba(0,0,0,.85)';ctx.lineWidth=1.15;
-  ctx.strokeText(item.net,0,0,w);ctx.fillText(item.net,0,0,w);ctx.restore()
+  ctx.strokeText(item.net,0,0);ctx.fillText(item.net,0,0);ctx.restore()
  }
  ctx.restore()
 }

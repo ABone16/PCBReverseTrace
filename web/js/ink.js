@@ -73,18 +73,18 @@
    return capsuleIntervals(x,y,u,v,r).length>0
   }))
  }
- function component(items,index){
+ function component(items,index,eligible=()=>true){
   if(!items[index]?.route)return [];
   const seen=new Set([index]),queue=[index];
   for(let k=0;k<queue.length;k++)for(let j=0;j<items.length;j++)
-   if(!seen.has(j)&&routesTouch(items[queue[k]],items[j])){seen.add(j);queue.push(j)}
+   if(!seen.has(j)&&eligible(items[j])&&routesTouch(items[queue[k]],items[j])){seen.add(j);queue.push(j)}
   return queue
  }
  function selectionIndices(items,index,single=false){
   const item=items[index];if(!item||item.kind!=='stroke')return [];
   if(single||!item.route)return [index];
-  if(item.net)return items.flatMap((i,j)=>i.route&&i.net===item.net?[j]:[]);
-  return component(items,index)
+  const net=item.net||null;
+  return component(items,index,i=>i.route&&(i.net||null)===net)
  }
  function assignNetwork(items,indices,net){
   const set=new Set(indices);return items.map((item,i)=>set.has(i)?{...item,net:net||null}:item)

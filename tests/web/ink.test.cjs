@@ -40,8 +40,8 @@ test('moving a trace keeps its index and reconciles connectivity without changin
  assert.equal(Ink.nearestRoute([legacy],p(4),2,true).index,0);
 });
 
-test('network selection includes all same-name traces, single-segment mode does not',()=>{
- const items=[route(p(0),p(10),'GND'),route(p(20),p(30),'GND'),route(p(50),p(60),'VCC'),route(p(80),p(90)),route(p(90),p(100))];
+test('network selection traverses only touching routes of the same name, not isolated names or other nets',()=>{
+ const items=[route(p(0),p(10),'GND'),route(p(10),p(20),'GND'),route(p(40),p(50),'GND'),route(p(20),p(40),'VCC'),route(p(80),p(90)),route(p(90),p(100))];
  assert.deepEqual(Ink.selectionIndices(items,0),[0,1]);assert.deepEqual(Ink.selectionIndices(items,0,true),[0]);
- assert.deepEqual(Ink.selectionIndices(items,3),[3,4]);assert.deepEqual(Ink.selectionIndices(items,2),[2]);
+ assert.deepEqual(Ink.selectionIndices(items,2),[2]);assert.deepEqual(Ink.selectionIndices(items,3),[3]);assert.deepEqual(Ink.selectionIndices(items,4),[4,5]);
 });
