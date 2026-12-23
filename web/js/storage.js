@@ -61,6 +61,7 @@
       if(l.alignPoints!==undefined)ensure(Array.isArray(l.alignPoints)&&l.alignPoints.length<=64&&l.alignPoints.every(q=>q===null||plain(q)&&bounded(q.x,1e6)&&bounded(q.y,1e6)),'基准点数据无效');
       ensure(l.flip === undefined || typeof l.flip === 'boolean','图层镜像设置无效');
       if(l.alignMirror!==undefined)ensure(Array.isArray(l.alignMirror)&&l.alignMirror.length===2&&l.alignMirror.every(x=>typeof x==='boolean'),'图层镜像设置无效');
+      if(l.alignViewMatrix!==undefined)ensure(Array.isArray(l.alignViewMatrix)&&l.alignViewMatrix.length===6&&l.alignViewMatrix.every(v=>bounded(v,1e8))&&Math.abs(l.alignViewMatrix[0]*l.alignViewMatrix[3]-l.alignViewMatrix[1]*l.alignViewMatrix[2])>1e-8,'图层镜像设置无效');
       if(l.ink!==undefined)validateInk(l.ink);
     }
     if(project.alignLinks!=null){

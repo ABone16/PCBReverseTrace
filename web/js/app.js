@@ -3,7 +3,7 @@ const T=I18n.text;
 const $=id=>document.getElementById(id), C=$('canvas'), ctx=C.getContext('2d'), I=[1,0,0,1,0,0], uid=()=>crypto.randomUUID(), MODES=['edit','align','overlay','wipe','stack'];
 const images=new Map(), selections=new Map(), transformDrafts=new Map(), persisted=new Map(), clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 let dragId=null, editTool='move', transform=null, timeline=[], head=0;
-let rulerMode=false, rulerRecalibrate=false, rulerCandidate=null,paletteFolded=false;
+let rulerMode=false, rulerRecalibrate=false, rulerCandidate=null,paletteFolded=false,paletteFoldHeight=90;
 let inkTool=null,inkTextCandidate=null,inkHistoryOpen=false;
 let routeStart=null,netPick=false,netSelection=[],activeNet='',netManagerOpen=false,routeNew=[],netPrompt=null;
 let traceSelected=null;
@@ -135,13 +135,23 @@ function assignPoint(list,i,p){
  while(list.length<=i)list.push(null);list[i]=p;
  while(list.length&&list.at(-1)===null)list.pop();
 }
+function alignFlipMatrix(l){
+ const [horizontal,vertical]=l.alignMirror||[false,false];return [horizontal?-1:1,0,0,vertical?-1:1,horizontal?l.width:0,vertical?l.height:0]
+}
+function alignLocalMatrix(l){return trans(l.alignViewMatrix||I,alignFlipMatrix(l))}
 function alignDisplayView(l,x=0,y=0,w=W,h=H){
- const [horizontal,vertical]=l.alignMirror||[false,false],flip=[horizontal?-1:1,0,0,vertical?-1:1,horizontal?l.width:0,vertical?l.height:0];
- return trans(viewport(l,x,y,w,h),flip)
+ return trans(viewport(l,x,y,w,h),alignLocalMatrix(l))
 }
 function alignFrame(l,left){
- if(l===ref()&&current()===l)return alignDisplayView(l);
+ if(l===ref()&&current()===l)return transform?.id===l.id&&transform.scope==='align'?alignLeft(l):alignDisplayView(l);
  return left?alignLeft(l):alignDisplayView(l,W/2,0,W/2,H);
+}
+function rotateAlignView(direction){
+ const l=current();if(!l?.visible||gesture||transform||s.mode!=='align')return;
+ const v=l.alignViewMatrix||I,c=Geo.map(v,{x:l.width/2,y:l.height/2}),si=direction>0?1:-1;
+ const next=trans([0,si,-si,0,c.x+si*c.y,c.y-si*c.x],v);
+ if(next.some(x=>!Number.isFinite(x)||Math.abs(x)>1e8))return;
+ record(l,'event.alignViewRotate',{name:l.name});l.alignViewMatrix=next;touched('event.alignViewRotate',{name:l.name});paintUI()
 }
 function markLandmark(p){
  if(!p||!current()||s.mode!=='align'||transform||alignCrop||viaMode||alignPan)return false;
@@ -171,7 +181,7 @@ function changeRef(id){if(id===s.reference)return;resetRouting();
  if(s.ink)s.ink.frame=trans(inv,s.ink.frame);
  s.reference=id;alignSlot=0;timeline=[];head=0;loadPairs();resetView(false);touched('event.reference');paintUI()
 }
-function snapshot(l){return {nodes:structuredClone(l.nodes),closed:l.closed,previewMask:!!l.previewMask,matrix:l.matrix.slice(),registered:!!l.registered,control:structuredClone(l.control||[]),controlRef:l.controlRef||null,alignPoints:structuredClone(landmarks(l)),alignMirror:[...(l.alignMirror||[false,false])]}}
+function snapshot(l){return {nodes:structuredClone(l.nodes),closed:l.closed,previewMask:!!l.previewMask,matrix:l.matrix.slice(),registered:!!l.registered,control:structuredClone(l.control||[]),controlRef:l.controlRef||null,alignPoints:structuredClone(landmarks(l)),alignMirror:[...(l.alignMirror||[false,false])],alignViewMatrix:[...(l.alignViewMatrix||I)]}}
 function selection(l=current()){return l&&selections.get(l.id)}
 function restoreEdit(l,shot,points){
  const changed=JSON.stringify(landmarks(l))!==JSON.stringify(shot.alignPoints||[]);
@@ -369,6 +379,8 @@ const ICONS={
  eraser:[['path','M4 15 14 4a2 2 0 0 1 3 0l4 4a2 2 0 0 1 0 3l-9 10H9l-5-5zm5-5 7 7M12 21h10']],
  text:[['path','M4 6V3h16v3M12 3v18m-4 0h8']],
  check:[['path','m5 12 4 4L19 6']],
+ rotateLeft:[['path','M8 4 3 9l5 5M3 9h10a7 7 0 1 1-6 10']],
+ rotateRight:[['path','m16 4 5 5-5 5M21 9H11a7 7 0 1 0 6 10']],
  right:[['path','m9 6 6 6-6 6']],
  up:[['path','m6 15 6-6 6 6']],
  down:[['path','m6 9 6 6 6-6']],
@@ -395,7 +407,7 @@ function historyIcon(key){
   'edit.original':'image','event.created':'image','event.photos':'image','event.photosSingle':'image','event.restored':'image',
   'event.lasso':'lasso','event.marquee':'marquee','event.selectionMask':'mask','event.selectionClear':'marquee',
   'event.mirrorHorizontal':'mirrorHorizontal','event.mirrorVertical':'mirrorVertical',
-  'event.freeTransform':'transform','event.moveLayer':'move','event.align':'align','event.reference':'align','event.autoApplied':'align','event.alignPoint':'align','event.alignPointRemoved':'delete',
+  'event.freeTransform':'transform','event.alignViewTransform':'transform','event.alignViewRotate':'rotateRight','event.moveLayer':'move','event.align':'align','event.reference':'align','event.autoApplied':'align','event.alignPoint':'align','event.alignPointRemoved':'delete',
   'event.penClosed':'pen','event.anchorAdded':'pen','event.anchorMoved':'pen','event.anchorRemoved':'pen',
   'event.cleared':'delete','event.layerRemoved':'delete','event.viaDeleted':'delete','event.viaAdded':'via','event.viaShown':'eye','event.viaHidden':'eyeOff',
   'event.layerOrder':'layer','event.editUndo':'undo','event.penUndo':'undo','event.editRedo':'redo','event.penRedo':'redo',
@@ -469,7 +481,7 @@ function planeViews(frame){
  if(s.mode!=='align')return [{v:trans(viewport(root),frame),left:0,right:W}];
  const panes=l===root?[[l,true,0,W]]:[[l,true,0,W/2],[root,false,W/2,W]];
  return panes.flatMap(([layer,left,x,right])=>{
-  try{return [{v:trans(alignFrame(layer,left),trans(Geo.inverse(transform?.id===layer.id?transform.matrix:layer.matrix),frame)),left:x,right}]}catch{return []}
+  try{return [{v:trans(alignFrame(layer,left),trans(Geo.inverse(layer.matrix),frame)),left:x,right}]}catch{return []}
  })
 }
 function drawRulerSegment(seg,v,text){
@@ -899,8 +911,8 @@ function rulerManager(expanded,scrollTop){
 }
 function foldToolPalette(toolbar){
  const body=el('div','');body.id='paletteBody';body.className='tool-palette-body';body.append(...toolbar.childNodes);
- const fold=button('',()=>{paletteFolded=!paletteFolded;paintFold()},{id:'paletteFold'});
- const paintFold=()=>{toolbar.dataset.folded=String(paletteFolded);body.inert=paletteFolded;const title=T(paletteFolded?'palette.expand':'palette.collapse');fold.title=title;fold.setAttribute('aria-label',title);fold.setAttribute('aria-expanded',String(!paletteFolded));fold.replaceChildren(svgIcon('right'))};
+ const fold=button('',()=>{if(!paletteFolded)paletteFoldHeight=Math.max(68,Math.round(toolbar.getBoundingClientRect().height)-2);paletteFolded=!paletteFolded;paintFold()},{id:'paletteFold'});
+ const paintFold=()=>{toolbar.dataset.folded=String(paletteFolded);toolbar.style.setProperty('--fold-height',paletteFoldHeight+'px');body.inert=paletteFolded;const title=T(paletteFolded?'palette.expand':'palette.collapse');fold.title=title;fold.setAttribute('aria-label',title);fold.setAttribute('aria-expanded',String(!paletteFolded));fold.replaceChildren(svgIcon('right'))};
  fold.setAttribute('aria-controls',body.id);toolbar.replaceChildren(fold,body);paintFold()
 }
 function controls(){
@@ -945,8 +957,9 @@ function controls(){
   rail.append(toolIcon('move',()=>activateMove(),alignPan&&!viaMode&&!rulerMode&&!inkTool&&!transform,{labelKey:'align.panTool'}),
    toolIcon('align',activateAlignPoints,!alignPan&&!viaMode&&!rulerMode&&!inkTool&&!alignCrop&&!transform),
    ...['pen','marquee','lasso'].map(tool=>toolIcon(tool,()=>startAlignCrop(tool),alignCrop&&editTool===tool,{disabled:!l.visible})),
-   toolIcon('transform',startTransform,!!transform,{disabled:isRef||!l.visible}));
+   toolIcon('transform',startTransform,!!transform,{disabled:!l.visible}));
   box.append(choices('layer.reference',s.reference,changeRef));
+  box.append(editGroup('align-view-rotate',localizedEditButton('rotateLeft','align.rotateLeft',()=>rotateAlignView(-1),{id:'alignRotateLeft',disabled:!!transform||!l.visible}),localizedEditButton('rotateRight','align.rotateRight',()=>rotateAlignView(1),{id:'alignRotateRight',disabled:!!transform||!l.visible})));
   if(transform)box.append(localizedEditButton('close','edit.cancel',()=>finishTransform(false),{id:'cancelAlignTransform'}),localizedEditButton('check','edit.apply',()=>finishTransform(true),{id:'applyAlignTransform',emphasis:'primary'}));
   else if(alignCrop){
    if(editTool==='pen')box.append(localizedEditButton('delete','pen.clear',clearAlignCrop,{id:'clearAlignCrop',disabled:!l.nodes.length}),localizedEditButton('check','align.finishCrop',()=>{if(!l.closed)closePath();else activateMove()},{id:'finishAlignCrop',disabled:l.nodes.length<3}));
@@ -1126,11 +1139,9 @@ function viewport(l,x=0,y=0,w=W,h=H){
  const z=Math.max(.005,Math.min((w-48)/l.width,(h-48)/l.height))*s.zoom;
  return [z,0,0,z,x+(w-l.width*z)/2+s.pan[0],y+(h-l.height*z)/2+s.pan[1]];
 }
-function alignTransformBase(){
- const peer=alignPeer()||ref();return trans(alignDisplayView(peer,0,0,W/2,H),Geo.inverse(peer.matrix));
-}
+function alignTransformBase(l=current()){return viewport(l,0,0,l===ref()?W:W/2,H)}
 function alignLeft(l){
- return transform?.id===l.id?trans(alignTransformBase(),transform.matrix):alignDisplayView(l,0,0,W/2,H);
+ return transform?.id===l.id&&transform.scope==='align'?trans(alignTransformBase(l),transform.matrix):alignDisplayView(l,0,0,W/2,H);
 }
 function delta(m,x,y){return {dx:m[0]*x+m[2]*y,dy:m[1]*x+m[3]*y}}
 function editView(l){const m=transform?.id===l.id?transform.matrix:l.matrix;return Math.abs(m[0]*m[3]-m[1]*m[2])>=1e-8?trans(viewport(ref()),m):viewport(l)}
@@ -1219,15 +1230,17 @@ function drawTransform(l,v){
  }
  ctx.restore();
 }
-const draftKey=(id)=>s.id+':'+id;
+const draftKey=(id,scope)=>s.id+':'+scope+':'+id;
+const transformMatrixFor=(l,scope)=>scope==='align'?alignLocalMatrix(l):l.matrix;
 function parkTransform(){
  if(!transform||!s)return;
  if(gesture)end(null,gesture.type!=='transform');
  const l=current();
- if(l?.id===transform.id && (transform.pivot||transform.matrix.some((v,i)=>v!==l.matrix[i]))){
-  const key=draftKey(l.id);
+ const base=l&&transformMatrixFor(l,transform.scope);
+ if(l?.id===transform.id && (transform.pivot||transform.matrix.some((v,i)=>v!==base[i]))){
+  const key=draftKey(l.id,transform.scope);
   transformDrafts.delete(key);
-  transformDrafts.set(key,{...transform,base:l.matrix.slice()});
+  transformDrafts.set(key,{...transform,base:base.slice()});
   if(transformDrafts.size>64)transformDrafts.delete(transformDrafts.keys().next().value);
  }
  transform=null;
@@ -1235,10 +1248,10 @@ function parkTransform(){
 function resumeTransform(){
  const l=current();
  if(!l?.visible||!['edit','align'].includes(s.mode))return;
- const key=draftKey(l.id),draft=transformDrafts.get(key);if(!draft)return;
+ const scope=s.mode==='align'?'align':'edit',key=draftKey(l.id,scope),draft=transformDrafts.get(key);if(!draft)return;
  transformDrafts.delete(key);
- // Do not resurrect an old preview if the actual layer changed meanwhile.
- if(draft.base.every((v,i)=>v===l.matrix[i])){viaMode=false;transform={id:draft.id,matrix:draft.matrix,pivot:draft.pivot}}
+ // Separate view-only alignment drafts from actual layer transforms.
+ if(draft.base.every((v,i)=>v===transformMatrixFor(l,scope)[i])){viaMode=false;transform={id:draft.id,scope,matrix:draft.matrix,pivot:draft.pivot}}
 }
 function mirrorLayer(axis){
  const l=current();if(!l?.visible||gesture||transform||!['edit','align'].includes(s.mode))return;
@@ -1251,17 +1264,19 @@ function mirrorLayer(axis){
 function startTransform(){
  const l=current();if(!l||!l.visible||!images.has(l.id)||gesture||transform)return;
  try{Geo.inverse(l.matrix)}catch{return fail(localizedError('reference.badTransform'))}
- if(s.mode==='align'){if(l===ref()||!alignPeer())return;alignCrop=false;alignPan=false}
+ if(s.mode==='align'){alignCrop=false;alignPan=false}
  else if(s.mode!=='edit'){mode('edit');if(transform)return}
- viaMode=false;rulerMode=false;rulerRecalibrate=false;inkTool=null;transform={id:l.id,matrix:l.matrix.slice(),pivot:null};paintUI();
+ viaMode=false;rulerMode=false;rulerRecalibrate=false;inkTool=null;const scope=s.mode==='align'?'align':'edit';transform={id:l.id,scope,matrix:transformMatrixFor(l,scope).slice(),pivot:null};paintUI();
 }
 function finishTransform(apply,repaint=true){
  if(!transform)return;
  if(gesture)end(null,!apply||gesture.type!=='transform');
- const l=current(),m=transform.matrix;transform=null;
- if(apply){editTool='move';if(s.mode==='align')alignPan=true}
- if(apply&&l&&m.some((v,i)=>Math.abs(v-l.matrix[i])>1e-7)){
-  record(l,'event.freeTransform',{name:l.name});l.matrix=m;touched('event.freeTransform',{name:l.name})
+ const l=current(),{matrix:m,scope}=transform;transform=null;
+ if(apply){editTool='move';if(scope==='align')alignPan=true}
+ if(apply&&l&&m.some((v,i)=>Math.abs(v-transformMatrixFor(l,scope)[i])>1e-7)){
+  const key=scope==='align'?'event.alignViewTransform':'event.freeTransform';record(l,key,{name:l.name});
+  if(scope==='align')l.alignViewMatrix=trans(m,alignFlipMatrix(l));else l.matrix=m;
+  touched(key,{name:l.name})
  }
  if(repaint)paintUI();
 }
@@ -1527,7 +1542,7 @@ C.addEventListener('pointerdown',e=>{
  else if(traceMoveMode()&&beginTraceMove(p,l,e.detail)){}
  else if(m==='edit'&&(!l.visible||!transform&&cropWipeLayer(l)&&p.x>W*cropWipe.split))return;
  else if((m==='edit'||m==='align')&&transform){
-  if(m==='align'&&p.x>=W/2)return;
+  if(m==='align'&&l!==R&&p.x>=W/2)return;
   const v=m==='align'?alignLeft(l):editView(l);
   if(e.ctrlKey||e.metaKey){
    e.preventDefault();C.focus({preventScroll:true});

@@ -84,3 +84,10 @@ test('manual alignment mirror axes preserve state in a project archive',async()=
  const r=await Store.unpack(await Store.pack(s));assert.deepEqual(r.layers[0].alignMirror,[true,false]);
  s.layers[0].alignMirror=[true,'false'];await assert.rejects(Store.pack(s));
 });
+
+test('alignment view-only matrix round-trips separately from board placement',async()=>{
+ const s=board();s.layers[0].alignViewMatrix=[0,1,-1,0,42,-12];
+ const r=await Store.unpack(await Store.pack(s));assert.deepEqual(r.layers[0].alignViewMatrix,s.layers[0].alignViewMatrix);
+ assert.deepEqual(r.layers[0].matrix,s.layers[0].matrix);
+ s.layers[0].alignViewMatrix=[0,0,0,0,0,0];await assert.rejects(Store.pack(s));
+});
