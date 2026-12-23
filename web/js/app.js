@@ -135,9 +135,13 @@ function assignPoint(list,i,p){
  while(list.length<=i)list.push(null);list[i]=p;
  while(list.length&&list.at(-1)===null)list.pop();
 }
+function alignDisplayView(l,x=0,y=0,w=W,h=H){
+ const [horizontal,vertical]=l.alignMirror||[false,false],flip=[horizontal?-1:1,0,0,vertical?-1:1,horizontal?l.width:0,vertical?l.height:0];
+ return trans(viewport(l,x,y,w,h),flip)
+}
 function alignFrame(l,left){
- if(l===ref()&&current()===l)return viewport(l);
- return left?alignLeft(l):viewport(l,W/2,0,W/2,H);
+ if(l===ref()&&current()===l)return alignDisplayView(l);
+ return left?alignLeft(l):alignDisplayView(l,W/2,0,W/2,H);
 }
 function markLandmark(p){
  if(!p||!current()||s.mode!=='align'||transform||alignCrop||viaMode||alignPan)return false;
@@ -167,7 +171,7 @@ function changeRef(id){if(id===s.reference)return;resetRouting();
  if(s.ink)s.ink.frame=trans(inv,s.ink.frame);
  s.reference=id;alignSlot=0;timeline=[];head=0;loadPairs();resetView(false);touched('event.reference');paintUI()
 }
-function snapshot(l){return {nodes:structuredClone(l.nodes),closed:l.closed,previewMask:!!l.previewMask,matrix:l.matrix.slice(),registered:!!l.registered,control:structuredClone(l.control||[]),controlRef:l.controlRef||null,alignPoints:structuredClone(landmarks(l))}}
+function snapshot(l){return {nodes:structuredClone(l.nodes),closed:l.closed,previewMask:!!l.previewMask,matrix:l.matrix.slice(),registered:!!l.registered,control:structuredClone(l.control||[]),controlRef:l.controlRef||null,alignPoints:structuredClone(landmarks(l)),alignMirror:[...(l.alignMirror||[false,false])]}}
 function selection(l=current()){return l&&selections.get(l.id)}
 function restoreEdit(l,shot,points){
  const changed=JSON.stringify(landmarks(l))!==JSON.stringify(shot.alignPoints||[]);
@@ -964,6 +968,7 @@ function controls(){
    arrows.append(step(1,'alignSlotUp','up','align.nextPoint'),step(-1,'alignSlotDown','down','align.prevPoint'));
    label.append(reserveLabel(caption,'align.pointNumber'),number,arrows);
    box.append(label,localizedEditButton('delete','align.removePoint',()=>removeLandmark(),{id:'removeAlignPoint',disabled:!landmarks(slotLayer())[alignSlot]}));
+   box.append(editGroup('align-mirror-actions',localizedEditButton('mirrorHorizontal','edit.mirrorHorizontal',()=>mirrorLayer('horizontal'),{id:'mirrorHorizontal',disabled:!l.visible}),localizedEditButton('mirrorVertical','edit.mirrorVertical',()=>mirrorLayer('vertical'),{id:'mirrorVertical',disabled:!l.visible})));
    if(!isRef)box.append(localizedEditButton('check','align.apply',alignApply,{id:'applyAlign',disabled:pairs.length<3,emphasis:'primary'}));
   }
   const shared=el('small',T(isRef?'align.refCount':'align.sharedCount',{count:landmarks(l).filter(Boolean).length,shared:pairs.length}));shared.className='align-shared';box.append(shared);
@@ -1122,10 +1127,10 @@ function viewport(l,x=0,y=0,w=W,h=H){
  return [z,0,0,z,x+(w-l.width*z)/2+s.pan[0],y+(h-l.height*z)/2+s.pan[1]];
 }
 function alignTransformBase(){
- const peer=alignPeer()||ref();return trans(viewport(peer,0,0,W/2,H),Geo.inverse(peer.matrix));
+ const peer=alignPeer()||ref();return trans(alignDisplayView(peer,0,0,W/2,H),Geo.inverse(peer.matrix));
 }
 function alignLeft(l){
- return transform?.id===l.id?trans(alignTransformBase(),transform.matrix):viewport(l,0,0,W/2,H);
+ return transform?.id===l.id?trans(alignTransformBase(),transform.matrix):alignDisplayView(l,0,0,W/2,H);
 }
 function delta(m,x,y){return {dx:m[0]*x+m[2]*y,dy:m[1]*x+m[3]*y}}
 function editView(l){const m=transform?.id===l.id?transform.matrix:l.matrix;return Math.abs(m[0]*m[3]-m[1]*m[2])>=1e-8?trans(viewport(ref()),m):viewport(l)}
@@ -1236,12 +1241,12 @@ function resumeTransform(){
  if(draft.base.every((v,i)=>v===l.matrix[i])){viaMode=false;transform={id:draft.id,matrix:draft.matrix,pivot:draft.pivot}}
 }
 function mirrorLayer(axis){
- const l=current();if(!l?.visible||gesture||transform||s.mode!=='edit')return;
+ const l=current();if(!l?.visible||gesture||transform||!['edit','align'].includes(s.mode))return;
  const center=Geo.map(l.matrix,{x:l.width/2,y:l.height/2}),horizontal=axis==='horizontal';
  const m=trans(horizontal?[-1,0,0,1,2*center.x,0]:[1,0,0,-1,0,2*center.y],l.matrix);
  if(!m.every(x=>Number.isFinite(x)&&Math.abs(x)<=1e8))return;
  const key=horizontal?'event.mirrorHorizontal':'event.mirrorVertical',vars={name:l.name};
- record(l,key,vars);l.matrix=m;l.registered=false;editTool='move';touched(key,vars);paintUI();
+ record(l,key,vars);l.matrix=m;l.registered=false;l.alignMirror=[...(l.alignMirror||[false,false])];l.alignMirror[horizontal?0:1]=!l.alignMirror[horizontal?0:1];if(s.mode==='edit')editTool='move';touched(key,vars);paintUI();
 }
 function startTransform(){
  const l=current();if(!l||!l.visible||!images.has(l.id)||gesture||transform)return;
@@ -1324,7 +1329,7 @@ function viaMark(v,p,anchor=false){
 function viaProjections(l,R){
  if(s.mode==='align'){
   const peer=alignPeer()||R;
-  try{return [trans(alignFrame(l,true),Geo.inverse(l.matrix)),trans(viewport(peer,W/2,0,W/2,H),Geo.inverse(peer.matrix))]}
+  try{return [trans(alignFrame(l,true),Geo.inverse(l.matrix)),trans(alignFrame(peer,false),Geo.inverse(peer.matrix))]}
   catch{return [null,null]}
  }
  return [viewport(R)]

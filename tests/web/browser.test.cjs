@@ -730,6 +730,14 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await click('[data-mode=align]');await click('#layers .layer:nth-child(2) .layer-name');
  assert.ok(await js('document.querySelectorAll("#tools label.tool-choice").length===1&&!document.querySelector("#tools button[aria-label*=saved]")'));
  const features=[[72,41],[133,53],[81,92]];
+ const mirrorBefore=await js('({m:current().matrix.slice(),f:alignFrame(current(),true)})');
+ await click('#mirrorHorizontal');assert.ok(await js('current().alignMirror[0]&&alignFrame(current(),true)[0]<0&&document.querySelector("#mirrorVertical")'));
+ await click('#mirrorVertical');assert.ok(await js('current().alignMirror[1]&&alignFrame(current(),true)[3]<0'));
+ await at(72,41,'L');assert.ok(await js('Math.abs(landmarks(current())[0].x-72)<.1&&Math.abs(landmarks(current())[0].y-41)<.1'),'Mirrored alignment points must remain in their original-image coordinates');
+ await js('undo()');
+ await js('undo()');assert.ok(await js('current().alignMirror[0]&&!current().alignMirror[1]'));
+ await js('undo()');assert.deepEqual(await js('({m:current().matrix.slice(),f:alignFrame(current(),true)})'),mirrorBefore);
+ assert.ok(await js('!document.querySelector("#autoAlign")'));
  const marks=async(dx,dy)=>{for(let i=0;i<features.length;i++){
   const [x,y]=features[i];assert.equal(await js('alignSlot'),i);
   await at(x+dx,y+dy,'L');

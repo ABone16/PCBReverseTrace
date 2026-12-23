@@ -60,6 +60,7 @@
       ensure(typeof l.visible === 'boolean' && finite(l.opacity) && l.opacity >= 0 && l.opacity <= 1,'图层显示设置无效');
       if(l.alignPoints!==undefined)ensure(Array.isArray(l.alignPoints)&&l.alignPoints.length<=64&&l.alignPoints.every(q=>q===null||plain(q)&&bounded(q.x,1e6)&&bounded(q.y,1e6)),'基准点数据无效');
       ensure(l.flip === undefined || typeof l.flip === 'boolean','图层镜像设置无效');
+      if(l.alignMirror!==undefined)ensure(Array.isArray(l.alignMirror)&&l.alignMirror.length===2&&l.alignMirror.every(x=>typeof x==='boolean'),'图层镜像设置无效');
       if(l.ink!==undefined)validateInk(l.ink);
     }
     if(project.alignLinks!=null){

@@ -78,3 +78,9 @@ test('route names and geometry round-trip, reject invalid references',async()=>{
  s.layers[0].ink.items[0].net='UNKNOWN';await assert.rejects(Store.pack(s));
  s.layers[0].ink.items[0].net='GND';s.layers[0].ink.nets=['GND','GND'];await assert.rejects(Store.pack(s));
 });
+
+test('manual alignment mirror axes preserve state in a project archive',async()=>{
+ const s=board();s.layers[0].alignMirror=[true,false];
+ const r=await Store.unpack(await Store.pack(s));assert.deepEqual(r.layers[0].alignMirror,[true,false]);
+ s.layers[0].alignMirror=[true,'false'];await assert.rejects(Store.pack(s));
+});
