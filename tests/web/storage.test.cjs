@@ -71,3 +71,10 @@ test('vector annotations round-trip without altering original bytes and reject i
   assert.equal(layerArchive.ink,undefined);
   s.layers[0].ink.items[0].size=-1;await assert.rejects(Store.pack(s),/注释数据无效/);
 });
+
+test('route names and geometry round-trip, reject invalid references',async()=>{
+ const s=board();s.layers[0].ink={frame:[1,0,0,1,0,0],nets:['GND','VCC'],items:[{kind:'stroke',route:true,net:'GND',color:'#ff0000',size:3,points:[{x:1,y:2},{x:12,y:2}]}]};
+ const r=await Store.unpack(await Store.pack(s));assert.deepEqual(r.layers[0].ink,s.layers[0].ink);
+ s.layers[0].ink.items[0].net='UNKNOWN';await assert.rejects(Store.pack(s));
+ s.layers[0].ink.items[0].net='GND';s.layers[0].ink.nets=['GND','GND'];await assert.rejects(Store.pack(s));
+});

@@ -49,6 +49,47 @@
   return !!intersect(axisInterval(a.x,b.x-a.x,box.x-r,box.x+box.w+r),axisInterval(a.y,b.y-a.y,box.y-r,box.y+box.h+r))
  }
  function fits(items){return items.length<=LIMITS.items&&items.reduce((n,i)=>n+(i.points?.length||0),0)<=LIMITS.points&&items.every(i=>!i.points||i.points.length<=LIMITS.stroke)}
- return Object.freeze({LIMITS,cutStroke,segmentHitsBox,fits})
+ // Routes are intentional vector traces. Ordinary brush marks are not electrical connectivity.
+ function segments(points){return points.length===1?[[points[0],points[0]]]:points.slice(1).map((p,i)=>[points[i],p])}
+ function nearestRoute(items,p,tolerance){
+  let hit=null;
+  items.forEach((item,index)=>{
+   if(!item.route)return;
+   for(const [a,b] of segments(item.points)){
+    const dx=b.x-a.x,dy=b.y-a.y,d=dx*dx+dy*dy;
+    const q=lerp(a,b,d>EPS?Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/d)):0);
+    const distance=Math.hypot(p.x-q.x,p.y-q.y);
+    if(distance<=tolerance&&(!hit||distance<hit.distance))hit={index,point:q,distance}
+   }
+  });return hit
+ }
+ function routesTouch(a,b){
+  if(!a.route||!b.route)return false;
+  // Two same-layer copper-width traces touching or intersecting form a connection.
+  const r=(a.size+b.size)/2;
+  return segments(a.points).some(([x,y])=>segments(b.points).some(([u,v])=>{
+   if(Math.max(x.x,y.x)+r<Math.min(u.x,v.x)||Math.max(u.x,v.x)+r<Math.min(x.x,y.x)||
+      Math.max(x.y,y.y)+r<Math.min(u.y,v.y)||Math.max(u.y,v.y)+r<Math.min(x.y,y.y))return false;
+   return capsuleIntervals(x,y,u,v,r).length>0
+  }))
+ }
+ function component(items,index){
+  if(!items[index]?.route)return [];
+  const seen=new Set([index]),queue=[index];
+  for(let k=0;k<queue.length;k++)for(let j=0;j<items.length;j++)
+   if(!seen.has(j)&&routesTouch(items[queue[k]],items[j])){seen.add(j);queue.push(j)}
+  return queue
+ }
+ function assignNetwork(items,indices,net){
+  const set=new Set(indices);return items.map((item,i)=>set.has(i)?{...item,net:net||null}:item)
+ }
+ function joinRoute(items,route){
+  const all=[...items,route],indices=component(all,all.length-1);
+  const names=[...new Set(indices.map(i=>all[i].net).filter(Boolean))];
+  if(names.length>1)return {conflict:names};
+  const net=names[0]||null;
+  return {items:assignNetwork(all,indices,net),net,indices}
+ }
+ return Object.freeze({LIMITS,cutStroke,segmentHitsBox,fits,nearestRoute,routesTouch,component,assignNetwork,joinRoute})
 });
 

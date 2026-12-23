@@ -15,3 +15,15 @@ test('eraser hit test recognizes a text bounding box and excludes remote strokes
  assert.equal(Ink.segmentHitsBox(p(0,5),p(50,5),{x:20,y:0,w:10,h:10}),true);
  assert.equal(Ink.segmentHitsBox(p(0,20),p(50,20),{x:20,y:0,w:10,h:10},2),false)
 });
+
+const route=(a,b,net=null)=>({kind:'stroke',route:true,net,color:'#ff0000',size:2,points:[a,b]});
+test('same-layer route components propagate a named net transitively and reject shorts',()=>{
+ const a=route(p(0),p(10),'GND'), b=route(p(20),p(30)),c=route(p(30),p(40));
+ const merged=Ink.joinRoute([a,b,c],route(p(10),p(20)));
+ assert.deepEqual(merged.items.map(x=>x.net),['GND','GND','GND','GND']);
+ assert.deepEqual(new Set(Ink.joinRoute([a,route(p(20),p(30),'VCC')],route(p(10),p(20))).conflict),new Set(['GND','VCC']));
+ assert.equal(Ink.routesTouch(a,route(p(5,-10),p(5,10))),true);
+ assert.equal(Ink.routesTouch(a,route(p(0,3),p(10,3))),false);
+ assert.equal(Ink.component([a,{...b,route:undefined}],1).length,0);
+ assert.deepEqual(Ink.nearestRoute([a],p(4,1),3).point,p(4));
+});

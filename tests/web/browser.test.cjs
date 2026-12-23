@@ -944,8 +944,9 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  const beforeLineGeometry=await rulerGeometry();
  await click('#inkShape-line');assert.equal(await js('inkTool'),'line');
  await click('[data-color="#60a5fa"]');assert.equal(await js('document.querySelector("#inkColor").value'),'#60a5fa');
- // Drag through an intermediate point: the final geometry must be a straight segment.
- await down(await srcPoint(65,80));await move(await srcPoint(110,120));await move(await srcPoint(165,80));await up(await srcPoint(165,80));
+ // First click anchors, second click commits.
+ await at(65,80);assert.equal(await js('current().ink.items.length'),1);
+ await move(await srcPoint(110,120));await at(165,80);
  await until('current().ink.items.length===2');
  assert.deepEqual(await js('current().ink.items[1].points.map(p=>[Math.round(p.x),Math.round(p.y)])'),[[65,80],[165,80]]);
  assert.equal(await js('current().ink.items[1].color'),'#60a5fa');
@@ -956,7 +957,30 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await js('document.querySelector("#inkHistoryStep-"+(head-1)).click()');assert.equal(await js('current().ink.items.length'),1);
  await click('#inkHistoryToggle');assert.equal(await js('document.querySelector("#inkHistoryToggle").getAttribute("aria-expanded")'),'false');
  assert.deepEqual(await rulerGeometry(),beforeLineGeometry,'Ink palette changed canvas geometry');
+ const beforeNetworks=await js('head');
+ await at(65,80);await at(165,80);await at(165,120);
+ assert.equal(await js('current().ink.items.length'),3);
+ await key('Escape','Escape',27);assert.equal(await js('inkTool'),null);
+ await click('#tool-brush');await click('#inkShape-line');await click('#netToggle');
+ await value('#netName','GND','input');await click('#netCreate');
+ await click('#netPick');await at(110,80);assert.equal(await js('netSelection.length'),2);
+ await click('#netAssign');assert.deepEqual(await js('current().ink.items.filter(i=>i.route).map(i=>i.net)'),['GND','GND']);
+ await value('#routeNet','');assert.equal(await js('activeNet'),'');
+ for(const q of [[195,90],[215,90]]){const p=await srcPoint(...q);console.log('Route test hit',q,await js('document.elementFromPoint('+p.x+','+p.y+').id'),await js('({netPick,inkTool,activeNet,routeStart})'));await at(...q);}
+ assert.equal(await js('current().ink.items.length'),4,'disjoint trace should be added');
+ assert.equal(await js('current().ink.items.at(-1).net'),null);
+ await at(165,80);assert.deepEqual(await js('current().ink.items.filter(i=>i.route).map(i=>i.net)'),['GND','GND','GND','GND']);
+ await value('#netName','VCC','input');await click('#netCreate');
+ await at(30,80);await at(65,80);
+ assert.equal(await js('current().ink.items.length'),5,'Different named nets must not short');
+ assert.equal(await js('notice.key'),'net.conflict');
+ await value('#netName','POWER','input');await click('#netRename');
+ assert.ok(await js('current().ink.nets.includes("POWER")&&!current().ink.nets.includes("VCC")'));
+ await click('#netDelete');assert.deepEqual(await js('current().ink.nets'),['GND']);
+ assert.ok(await js('(async()=>JSON.stringify((await Store.unpack(await Store.pack(s))).layers[0].ink)===JSON.stringify(current().ink))()'));
+ await js('stepHistory('+beforeNetworks+')');assert.equal(await js('current().ink.items.length'),1);
  await click('#inkShape-brush');assert.equal(await js('inkTool'),'brush');
+ console.log('Routing E2E passed: click chain, Escape, network assignment, auto-merge, conflict prevention, rename/delete and archive.');
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await wait(500);
  const compactInkGeometry=await rulerGeometry();

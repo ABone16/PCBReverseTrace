@@ -31,11 +31,14 @@
     }
   }
   function validateInk(ink){
+      const validNet=n=>typeof n==='string'&&n.length>0&&n.length<=64&&n===n.trim()&&!/[\u0000-\u001f\u007f]/.test(n);
       const point=p=>plain(p)&&finite(p.x)&&finite(p.y);
       ensure(plain(ink)&&Array.isArray(ink.frame)&&ink.frame.length===6&&ink.frame.every(finite)&&
         Number.isFinite(ink.frame[0]*ink.frame[3]-ink.frame[1]*ink.frame[2])&&ink.frame[0]*ink.frame[3]-ink.frame[1]*ink.frame[2]!==0&&
+        (ink.nets===undefined||Array.isArray(ink.nets)&&ink.nets.length<=128&&ink.nets.every(validNet)&&new Set(ink.nets).size===ink.nets.length)&&
         Array.isArray(ink.items)&&ink.items.length<=400&&ink.items.reduce((n,item)=>n+(Array.isArray(item?.points)?item.points.length:0),0)<=20000&&
         ink.items.every(i=>plain(i)&&typeof i.color==='string'&&/^#[0-9a-f]{6}$/i.test(i.color)&&finite(i.size)&&i.size>0&&i.size<=100&&
+          (i.route===undefined||i.route===true&&i.kind==='stroke')&&(i.net==null||i.route===true&&validNet(i.net)&&(ink.nets||[]).includes(i.net))&&
           (i.kind==='stroke'&&Array.isArray(i.points)&&i.points.length>0&&i.points.length<=2048&&i.points.every(point)||
            i.kind==='text'&&point(i.at)&&typeof i.text==='string'&&i.text.trim().length>0&&i.text.length<=500)),'注释数据无效');
     }
