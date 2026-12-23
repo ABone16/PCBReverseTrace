@@ -56,7 +56,7 @@ Choose **English** or **简体中文** in the top bar. The workbench remembers y
 
 The annotation palette offers quick-select color swatches, a custom color picker, freehand and click-to-route drawing, named same-layer trace networks, and a collapsible operation history with undo, redo and state selection.
 
-In Line mode, click successive vertices; Esc exits. Create or select a network, pick a connected trace and assign the group. Unassigned touching routes inherit a named net; connections between different named nets are blocked. Rename or remove network labels without deleting geometry. This is manual same-layer annotation, not verified electrical connectivity or automatic via mapping.
+The pencil opens Line mode by default. Click successive vertices, or switch to Brush to route freehand. Tab toggles network settings; Esc exits and prompts for a name if new traces remain unassigned (Esc again keeps them). Named traces display their network labels. Create or select a network, pick a connected trace and assign the group. Unassigned touching routes inherit a named net; connections between different named nets are blocked. Rename or remove network labels without deleting geometry. This is manual same-layer annotation, not verified electrical connectivity or automatic via mapping.
 
 Draw a reference segment and enter its known length without a unit. Later measurements use the same calibration. Review, hide or delete measurements in the ruler palette. Annotations follow the active photo's translation, rotation, scaling and mirroring, and appear only with that active, visible layer. Perspective distortion can reduce measurement accuracy.
 

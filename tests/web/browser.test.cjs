@@ -934,7 +934,7 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await c('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
  await click('#new');await until('!busy&&s.layers.length===0');
  await files('#photos',[a,b]);await until('!busy&&s.layers.length===2&&images.size===2');
- await click('#tool-brush');assert.equal(await js('inkTool'),'brush');
+ await click('#tool-brush');assert.equal(await js('inkTool'),'line');await click('#inkShape-brush');assert.equal(await js('inkTool'),'brush');
  await value('#inkSize','6','input');await value('#inkColor','#ff0000','input');
  await drag([65,65],[165,65]);await until('current().ink?.items.length===1');
  assert.deepEqual(await js('current().ink.items.map(i=>[i.kind,i.color,i.size])'),[['stroke','#ff0000',6]]);
@@ -946,6 +946,8 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await click('[data-color="#60a5fa"]');assert.equal(await js('document.querySelector("#inkColor").value'),'#60a5fa');
  // First click anchors, second click commits.
  await at(65,80);assert.equal(await js('current().ink.items.length'),1);
+ await key('Tab','Tab',9);assert.equal(await js('document.querySelector("#netToggle").getAttribute("aria-expanded")'),'true');
+ assert.ok(await js('routeStart'));await key('Tab','Tab',9);assert.equal(await js('document.querySelector("#netToggle").getAttribute("aria-expanded")'),'false');
  await move(await srcPoint(110,120));await at(165,80);
  await until('current().ink.items.length===2');
  assert.deepEqual(await js('current().ink.items[1].points.map(p=>[Math.round(p.x),Math.round(p.y)])'),[[65,80],[165,80]]);
@@ -961,15 +963,17 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await at(65,80);await at(165,80);await at(165,120);
  assert.equal(await js('current().ink.items.length'),3);
  await key('Escape','Escape',27);assert.equal(await js('inkTool'),null);
- await click('#tool-brush');await click('#inkShape-line');await click('#netToggle');
+ assert.ok(await js('netAssignDialog.open'));await key('Escape','Escape',27);await until('!netAssignDialog.open');
+ assert.equal(await js('current().ink.items.length'),3);
+ await click('#tool-brush');assert.equal(await js('inkTool'),'line');await click('#netToggle');
  await value('#netName','GND','input');await click('#netCreate');
  await click('#netPick');await at(110,80);assert.equal(await js('netSelection.length'),2);
- await click('#netAssign');assert.deepEqual(await js('current().ink.items.filter(i=>i.route).map(i=>i.net)'),['GND','GND']);
+ await click('#netAssign');assert.deepEqual(await js('current().ink.items.filter(i=>i.route&&i.color==="#60a5fa").map(i=>i.net)'),['GND','GND']);
  await value('#routeNet','');assert.equal(await js('activeNet'),'');
  for(const q of [[195,90],[215,90]]){const p=await srcPoint(...q);console.log('Route test hit',q,await js('document.elementFromPoint('+p.x+','+p.y+').id'),await js('({netPick,inkTool,activeNet,routeStart})'));await at(...q);}
  assert.equal(await js('current().ink.items.length'),4,'disjoint trace should be added');
  assert.equal(await js('current().ink.items.at(-1).net'),null);
- await at(165,80);assert.deepEqual(await js('current().ink.items.filter(i=>i.route).map(i=>i.net)'),['GND','GND','GND','GND']);
+ await at(165,80);assert.deepEqual(await js('current().ink.items.filter(i=>i.route&&i.color==="#60a5fa").map(i=>i.net)'),['GND','GND','GND','GND']);
  await value('#netName','VCC','input');await click('#netCreate');
  await at(30,80);await at(65,80);
  assert.equal(await js('current().ink.items.length'),5,'Different named nets must not short');
@@ -978,8 +982,15 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  assert.ok(await js('current().ink.nets.includes("POWER")&&!current().ink.nets.includes("VCC")'));
  await click('#netDelete');assert.deepEqual(await js('current().ink.nets'),['GND']);
  assert.ok(await js('(async()=>JSON.stringify((await Store.unpack(await Store.pack(s))).layers[0].ink)===JSON.stringify(current().ink))()'));
+ await click('#netToggle');await click('#inkShape-brush');
+ await drag([195,125],[165,120]);assert.equal(await js('current().ink.items.at(-1).net'),'GND','Freehand inherits the contacted route network');
+ await drag([100,110],[120,110]);assert.equal(await js('current().ink.items.at(-1).net'),null);
+ await key('Escape','Escape',27);assert.ok(await js('netAssignDialog.open'));
+ await value('#netPromptName','SIGNAL','input');await click('#netPromptConfirm');await until('!netAssignDialog.open');
+ assert.equal(await js('current().ink.items.at(-1).net'),'SIGNAL');
+ assert.ok(await js('(()=>{const original=ctx.fillText,labels=[];try{ctx.fillText=function(t,...args){labels.push(t);return original.call(this,t,...args)};draw();return labels.includes("GND")&&labels.includes("SIGNAL")}finally{ctx.fillText=original}})()'),'Both network labels must be drawn');
  await js('stepHistory('+beforeNetworks+')');assert.equal(await js('current().ink.items.length'),1);
- await click('#inkShape-brush');assert.equal(await js('inkTool'),'brush');
+ await click('#tool-brush');await click('#inkShape-brush');assert.equal(await js('inkTool'),'brush');
  console.log('Routing E2E passed: click chain, Escape, network assignment, auto-merge, conflict prevention, rename/delete and archive.');
  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await wait(500);

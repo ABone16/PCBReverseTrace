@@ -64,6 +64,17 @@
   </aside>
  </div>
 </main>
+<dialog id="netAssignDialog" aria-labelledby="netPromptTitle">
+ <form>
+  <h2 id="netPromptTitle" data-i18n="net.promptTitle">Assign network</h2>
+  <p data-i18n="net.promptHelp">Name the newly routed traces, or press Esc to leave them unassigned.</p>
+  <label for="netPromptName" data-i18n="net.name">Net name</label>
+  <input id="netPromptName" list="netPromptOptions" type="text" maxlength="64" autocomplete="off" data-i18n-placeholder="net.name" required>
+  <datalist id="netPromptOptions"></datalist>
+  <p id="netPromptError" role="alert" hidden></p>
+  <div class="dialog-actions"><button id="netPromptCancel" type="button" data-i18n="edit.cancel">Cancel</button><button id="netPromptConfirm" type="submit" data-i18n="net.assign">Assign</button></div>
+ </form>
+</dialog>
 <dialog id="rulerDialog" aria-labelledby="rulerDialogTitle">
  <form>
   <h2 id="rulerDialogTitle" data-i18n="ruler.dialogTitle">标定标尺</h2>

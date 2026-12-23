@@ -5,8 +5,9 @@ const images=new Map(), selections=new Map(), transformDrafts=new Map(), persist
 let dragId=null, editTool='pen', transform=null, timeline=[], head=0;
 let rulerMode=false, rulerRecalibrate=false, rulerCandidate=null;
 let inkTool=null,inkTextCandidate=null,inkHistoryOpen=false;
-let routeStart=null,netPick=false,netSelection=[],activeNet='',netManagerOpen=false;
-function resetRouting(){routeStart=null;netPick=false;netSelection=[];activeNet=''}
+let routeStart=null,netPick=false,netSelection=[],activeNet='',netManagerOpen=false,routeNew=[],netPrompt=null;
+const routingTool=()=>inkTool==='line'||inkTool==='brush';
+function resetRouting(){routeStart=null;netPick=false;netSelection=[];activeNet='';routeNew=[]}
 const INK_COLORS=['#ff5151','#ff9a38','#ffdf65','#68d391','#44d7df','#60a5fa','#b68bff','#f472b6','#ffffff','#20242b'];
 const INK_LABEL={brush:'ink.brush',line:'ink.line',eraser:'ink.eraser',text:'ink.text'},INK_HINT={brush:'ink.hint.brush',line:'ink.hint.line',eraser:'ink.hint.eraser',text:'ink.hint.text'};
 const inkOptions={brushColor:'#ff5151',brushSize:4,eraserSize:18,textColor:'#ffdf65',textSize:24};
@@ -514,7 +515,9 @@ function setInkTool(tool){
  if(!current()||s.mode==='stack'||gesture)return;
  finishInkText(true,false);
  if(transform)finishTransform(true,false);
- resetRouting();inkTool=inkTool===tool?null:tool;rulerMode=false;rulerRecalibrate=false;viaMode=false;alignCrop=false;
+ const switching=routingTool()&&tool!==inkTool&&(tool==='line'||tool==='brush');
+ if(switching){routeStart=null;netSelection=[];netPick=false}else resetRouting();
+ inkTool=inkTool===tool?null:tool;rulerMode=false;rulerRecalibrate=false;viaMode=false;alignCrop=false;
  if(s.mode==='align')alignPan=true;else if(s.mode==='edit')editTool='move';
  paintUI()
 }
@@ -554,6 +557,20 @@ function drawInkItem(item,v){
  }
  ctx.restore()
 }
+function drawNetLabels(items,view){
+ const placed=[];ctx.save();ctx.font='600 11px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+ for(const item of items){
+  if(!item.route||!item.net)continue;
+  const points=item.points.map(p=>Geo.map(view.v,p)),lengths=points.slice(1).map((p,i)=>Math.hypot(p.x-points[i].x,p.y-points[i].y));
+  const total=lengths.reduce((a,b)=>a+b,0);let target=total/2,a=points[0];
+  for(let i=0;i<lengths.length;i++){if(target<=lengths[i]){const t=lengths[i]?target/lengths[i]:0;a={x:points[i].x+(points[i+1].x-points[i].x)*t,y:points[i].y+(points[i+1].y-points[i].y)*t};break}target-=lengths[i]}
+  const w=Math.ceil(ctx.measureText(item.net).width)+10,h=17,x=a.x-w/2,y=a.y-inkScale(view.v)*item.size/2-h-3;
+  if(x<view.left||x+w>view.right||y<0||y+h>H)continue;
+  if(placed.some(q=>q.x<x+w+3&&q.x+q.w+3>x&&q.y<y+h+2&&q.y+q.h+2>y))continue;
+  placed.push({x,y,w,h});ctx.fillStyle='rgba(15,20,26,.88)';ctx.beginPath();ctx.roundRect(x,y,w,h,4);ctx.fill();ctx.strokeStyle=item.color;ctx.lineWidth=1;ctx.stroke();ctx.fillStyle='#f2f7ff';ctx.fillText(item.net,x+w/2,y+h/2)
+ }
+ ctx.restore()
+}
 function drawInk(frames){
  const l=current(),g=gesture?.layer===l?.id?gesture:null,items=g?.type==='inkErase'?g.items:l?.ink?.items||[];
  const preview=g?.type==='inkStroke'?g.item:null;
@@ -561,11 +578,12 @@ function drawInk(frames){
  for(const view of inkViews(frames)){
   ctx.save();rect(view.left,0,view.right-view.left,H);
   for(const [i,item] of items.entries()){
-   if(inkTool==='line'&&item.route&&(netSelection.includes(i)||activeNet&&item.net===activeNet)){
+   if(routingTool()&&item.route&&(netSelection.includes(i)||activeNet&&item.net===activeNet)){
     ctx.save();ctx.globalAlpha=.38;drawInkItem({...item,color:'#65d9ff',size:item.size+6/inkScale(view.v)},view.v);ctx.restore()
    }
    drawInkItem(item,view.v)
   }
+  drawNetLabels(items,view);
   if(preview)drawInkItem(preview,view.v);
   if(inkTool==='line'&&routeStart?.layer===l?.id){
    const q=cursor&&cursor.x>=view.left&&cursor.x<view.right&&cursor.y>=0&&cursor.y<H?routePoint(view,cursor).point:null;
@@ -620,6 +638,23 @@ function routePoint(view,p){
  const a=inkPoint(view,p),items=current()?.ink?.items||[],hit=Ink.nearestRoute(items,a,8/inkScale(view.v));
  return hit||{point:a,index:-1}
 }
+function commitRoute(l,route,key){
+ const items=l.ink?.items||[],result=Ink.joinRoute(items,route);
+ if(result.conflict){state('net.conflict',{names:result.conflict.join(' / ')},true);return false}
+ netSelection=[];if(!editInk(key,result.items,l))return false;routeNew.push(items.length);return true
+}
+function finishRouting(){
+ const l=current(),items=l?.ink?.items||[],indices=new Set();
+ for(const i of routeNew)if(items[i]?.route&&!items[i].net)for(const j of Ink.component(items,i))if(!items[j].net)indices.add(j);
+ // Preserve every confirmed segment, even when the assignment prompt is dismissed.
+ const pending=indices.size?{session:s.id,layer:l.id,indices:[...indices]}:null;
+ setInkTool(inkTool);
+ if(!pending)return;
+ netPrompt=pending;
+ const dialog=$('netAssignDialog'),input=$('netPromptName'),list=$('netPromptOptions');list.replaceChildren();
+ for(const n of l.ink?.nets||[]){const o=el('option',n);o.value=n;list.append(o)}
+ $('netPromptError').hidden=true;input.value='';dialog.showModal();input.focus()
+}
 function routeClick(view,p,l){
  const items=l.ink?.items||[],{point:a,index}=routePoint(view,p);
  if(netPick){
@@ -630,9 +665,7 @@ function routeClick(view,p,l){
  if(!routeStart||routeStart.layer!==l.id){routeStart={layer:l.id,point:a};draw();return}
  if(Math.hypot(a.x-routeStart.point.x,a.y-routeStart.point.y)*inkScale(view.v)<1)return;
  const route={kind:'stroke',route:true,net:activeNet||null,color:inkOptions.brushColor,size:inkOptions.brushSize,points:[routeStart.point,a]};
- const result=Ink.joinRoute(items,route);
- if(result.conflict){state('net.conflict',{names:result.conflict.join(' / ')},true);return}
- netSelection=[];if(editInk('event.inkLine',result.items,l))routeStart={layer:l.id,point:a};draw()
+ if(commitRoute(l,route,'event.inkLine'))routeStart={layer:l.id,point:a};draw()
 }
 function networkPanel(){
  const l=current(),items=l.ink?.items||[],nets=l.ink?.nets||[];
@@ -644,14 +677,14 @@ function networkPanel(){
  const top=el('div','');top.className='net-top';top.append(toggle);
  const select=el('select','');select.id='routeNet';select.setAttribute('aria-label',T('net.active'));const none=el('option',T('net.none'));none.value='';select.append(none);
  for(const name of nets){const o=el('option',name);o.value=name;select.append(o)}
- select.value=activeNet;select.onchange=()=>{activeNet=select.value;routeStart=null;controls();draw()};
+ select.value=activeNet;select.onchange=()=>{activeNet=select.value;controls();draw()};
  top.append(select);
  const inner=el('div','');inner.className='net-inner';
  const input=el('input','');input.type='text';input.id='netName';input.maxLength=64;input.placeholder=T('net.name');input.setAttribute('aria-label',T('net.name'));
  const name=()=>input.value.trim();
  const valid=()=>{const n=name();if(!n||n.length>64||/[\u0000-\u001f\u007f]/.test(n)){state('net.invalid',{},true);return null}return n};
  const act=(id,label,fn,disabled=false)=>button(T(label),fn,{id,disabled});
- const add=act('netCreate','net.create',()=>{const n=valid();if(!n)return;if(nets.includes(n)){state('net.duplicate',{},true);return}if(nets.length>=128){state('net.limit',{},true);return}activeNet=n;routeStart=null;editInk('event.netCreate',items,l,[...nets,n])});
+ const add=act('netCreate','net.create',()=>{const n=valid();if(!n)return;if(nets.includes(n)){state('net.duplicate',{},true);return}if(nets.length>=128){state('net.limit',{},true);return}activeNet=n;editInk('event.netCreate',items,l,[...nets,n])});
  const rename=act('netRename','net.rename',()=>{const n=valid();if(!n||!activeNet||n===activeNet)return;if(nets.includes(n)){state('net.duplicate',{},true);return}const old=activeNet;activeNet=n;routeStart=null;netSelection=[];editInk('event.netRename',items.map(i=>i.net===old?{...i,net:n}:i),l,nets.map(x=>x===old?n:x))},!activeNet);
  const remove=act('netDelete','net.delete',()=>{const old=activeNet;activeNet='';routeStart=null;netSelection=[];editInk('event.netDelete',items.map(i=>i.net===old?{...i,net:null}:i),l,nets.filter(n=>n!==old))},!activeNet);
  const pick=button(T(netPick?'net.picking':'net.pick'),()=>{routeStart=null;netPick=!netPick;netSelection=[];controls();draw()},{id:'netPick',pressed:netPick});
@@ -676,8 +709,8 @@ function beginInk(p){
   inkTextCandidate={session:s.id,layer:l.id,at:a,color:inkOptions.textColor,size:inkOptions.textSize};
   $('inkTextValue').value='';placeInkBubble();$('inkTextValue').focus({preventScroll:true});return true
  }
- if(inkTool==='line'){routeClick(view,p,l);return true}
- if(inkTool==='brush')gesture={type:'inkStroke',p,view,layer:l.id,item:{kind:'stroke',color:inkOptions.brushColor,size:inkOptions.brushSize,points:[a]}};
+ if(inkTool==='line'||routingTool()&&netPick){routeClick(view,p,l);return true}
+ if(inkTool==='brush')gesture={type:'inkStroke',p,view,layer:l.id,item:{kind:'stroke',route:true,net:activeNet||null,color:inkOptions.brushColor,size:inkOptions.brushSize,points:[routePoint(view,p).point]}};
  else{
   gesture={type:'inkErase',p,view,layer:l.id,last:a,radius:inkOptions.eraserSize/2,items:l.ink?.items||[],changed:false};
   eraseInk(gesture,a)
@@ -737,7 +770,7 @@ function inkPalette(){
   localizedEditButton('redo','pen.redo',()=>undo(true),{id:'inkRedo',disabled:head===timeline.length}));
  const toggle=button('',()=>{inkHistoryOpen=!inkHistoryOpen;history.dataset.expanded=String(inkHistoryOpen);listwrap.inert=!inkHistoryOpen;toggle.setAttribute('aria-expanded',String(inkHistoryOpen));if(inkHistoryOpen)requestAnimationFrame(revealCurrent)},{id:'inkHistoryToggle'});
  toggle.setAttribute('aria-expanded',String(inkHistoryOpen));toggle.setAttribute('aria-controls',list.id);toggle.append(svgIcon('note'),el('span',T('ink.history')),svgIcon('up'));actions.append(toggle);
- history.append(listwrap,actions);wrapper.append(history);if(tool==='line')wrapper.append(networkPanel());wrapper.append(group);
+ history.append(listwrap,actions);wrapper.append(history);if(drawing)wrapper.append(networkPanel());wrapper.append(group);
  if(inkHistoryOpen)requestAnimationFrame(()=>{if(list.isConnected)revealCurrent()});
  return wrapper
 }
@@ -807,7 +840,7 @@ function rulerManager(expanded,scrollTop){
  return {details,list,scrollTop}
 }
 function controls(){
- if(inkTool!=='line')resetRouting();
+ if(!routingTool())resetRouting();
  if(inkTextCandidate&&inkTool!=='text')finishInkText(true,false);
  const box=$('tools'),rail=$('toolRail'),l=current(),m=s.mode;box.replaceChildren();box.classList.toggle('edit-options',m==='edit');rail.replaceChildren();rail.hidden=!l||m==='stack';rail.setAttribute('aria-label',T('edit.tools'));rail.dataset.transform=String(!!transform);
  const rulerToolbar=$('rulerToolbar'),rulerOpen=!!l&&m!=='stack'&&(rulerMode||!!inkTool);
@@ -888,7 +921,7 @@ function controls(){
   const rulerButton=toolIcon('ruler',()=>{setRulerTool(!rulerMode);$('tool-ruler')?.focus({preventScroll:true})},rulerMode);
   rulerButton.setAttribute('aria-controls','rulerToolbar');rail.append(rulerButton);
   for(const tool of ['brush','eraser','text']){
-   const b=toolIcon(tool,()=>{setInkTool(tool==='brush'&&inkTool==='line'?'line':tool);$('tool-'+tool)?.focus({preventScroll:true})},inkTool===tool||tool==='brush'&&inkTool==='line');
+   const b=toolIcon(tool,()=>{setInkTool(tool==='brush'?(routingTool()?inkTool:'line'):tool);$('tool-'+tool)?.focus({preventScroll:true})},inkTool===tool||tool==='brush'&&inkTool==='line');
    b.setAttribute('aria-controls','rulerToolbar');rail.append(b)
   }
   if(inkTool)rulerToolbar.replaceChildren(inkPalette());
@@ -1412,7 +1445,7 @@ C.addEventListener('pointerdown',e=>{
  if((e.shiftKey&&!transform)||e.button===1){gesture={type:'pan',p,data:[...s.pan]}}
  else if(inkTool&&m!=='stack'){
   if(!beginInk(p))return;
-  if(inkTool==='text'||inkTool==='line'){e.preventDefault();if(inkTool==='line')C.focus({preventScroll:true});return}
+  if(!gesture){e.preventDefault();if(routingTool())C.focus({preventScroll:true});return}
  }
  else if(m==='edit'&&cropWipeLayer(l)&&hitsCropDivider(p,l))gesture={type:'cropWipe',p,data:cropWipe.split};
  else if(m==='wipe'&&Math.abs(p.x-W*s.wipe)<12)gesture={type:'wipe',p,data:s.wipe};
@@ -1510,8 +1543,9 @@ function end(e,cancel=false){
  if(g.type==='inkStroke'||g.type==='inkErase'){
   if(!cancel){
    if(e)updateInk(g,point(e));
+   if(e&&g.type==='inkStroke'&&g.item.points.length>1)g.item.points[g.item.points.length-1]=routePoint(g.view,point(e)).point;
    const layer=s.layers.find(x=>x.id===g.layer);
-   if(layer&&g.type==='inkStroke')editInk('event.inkStroke',[...(layer.ink?.items||[]),g.item],layer);
+   if(layer&&g.type==='inkStroke')commitRoute(layer,g.item,'event.inkStroke');
    else if(layer&&g.changed)editInk('event.inkErased',g.items,layer)
   }
   draw();return
@@ -1560,6 +1594,18 @@ textInput.addEventListener('keydown',e=>{
  if(e.isComposing)return;
  if(e.key==='Escape'||e.key==='Enter'&&!e.shiftKey){e.preventDefault();e.stopPropagation();finishInkText(e.key==='Enter')}
 });
+const netAssignDialog=$('netAssignDialog');
+netAssignDialog.addEventListener('close',()=>{netPrompt=null;C.focus({preventScroll:true});draw()});
+$('netPromptCancel').onclick=()=>netAssignDialog.close();
+netAssignDialog.querySelector('form').addEventListener('submit',e=>{
+ e.preventDefault();const prompt=netPrompt,name=$('netPromptName').value.trim(),err=$('netPromptError');
+ const l=prompt&&s?.id===prompt.session?s.layers.find(x=>x.id===prompt.layer):null;
+ if(!l){netAssignDialog.close();return}
+ const nets=l.ink?.nets||[];
+ if(!name||name.length>64||/[\u0000-\u001f\u007f]/.test(name)||!nets.includes(name)&&nets.length>=128){err.textContent=T(nets.length>=128?'net.limit':'net.invalid');err.hidden=false;return}
+ const items=l.ink?.items||[],indices=prompt.indices.filter(i=>items[i]?.route&&!items[i].net);
+ if(indices.length&&editInk('event.netAssign',Ink.assignNetwork(items,indices,name),l,nets.includes(name)?nets:[...nets,name]))netAssignDialog.close();
+});
 const rulerDialog=$('rulerDialog');
 rulerDialog.addEventListener('close',()=>{rulerCandidate=null;draw()});
 $('cancelRuler').onclick=()=>rulerDialog.close();
@@ -1601,14 +1647,15 @@ for(const type of ['dragenter','dragover'])drop.addEventListener(type,e=>{if(e.d
 drop.addEventListener('dragleave',e=>{if(!drop.contains(e.relatedTarget))drop.classList.remove('dropping')});
 drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('dropping');const files=[...e.dataTransfer.files];if(files.length)act(()=>importPhotos(files))});
 document.addEventListener('keydown',e=>{
- if(!s||e.defaultPrevented||deletionDialog.open||rulerDialog.open)return;
+ if(!s||e.defaultPrevented||deletionDialog.open||rulerDialog.open||netAssignDialog.open)return;
  const key=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
  if(mod&&key==='s'){e.preventDefault();act(()=>save());return}
  if(e.target.closest?.('input,select,textarea,[contenteditable=true]'))return;
  if(mod&&(key==='z'||key==='y')){e.preventDefault();undo(key==='y'||e.shiftKey);return}
  const inkKey=['brush','eraser','text'].find(tool=>TOOL_KEYS[tool].toLowerCase()===key);
- if(!mod&&!e.altKey&&inkKey&&current()&&s.mode!=='stack'){e.preventDefault();setInkTool(inkKey);return}
- if(inkTool&&key==='escape'){e.preventDefault();if(inkTextCandidate)finishInkText(false);else if(gesture)end(null,true);else setInkTool(inkTool);return}
+ if(!mod&&!e.altKey&&inkKey&&current()&&s.mode!=='stack'){e.preventDefault();setInkTool(inkKey==='brush'?(routingTool()?inkTool:'line'):inkKey);return}
+ if(routingTool()&&key==='tab'&&!mod&&!e.altKey&&!e.shiftKey){e.preventDefault();$('netToggle')?.click();return}
+ if(inkTool&&key==='escape'){e.preventDefault();if(inkTextCandidate)finishInkText(false);else if(gesture)end(null,true);else if(routingTool())finishRouting();else setInkTool(inkTool);return}
  if(inkTool&&!mod&&key==='enter'&&!e.target.closest?.('button')){e.preventDefault();return}
  if(!mod&&!e.altKey&&key===TOOL_KEYS.ruler.toLowerCase()&&current()&&s.mode!=='stack'){e.preventDefault();setRulerTool(!rulerMode);return}
  if(rulerMode&&key==='escape'){e.preventDefault();if(gesture)end(null,true);else setRulerTool(false);return}
