@@ -22,7 +22,7 @@ try{
 }catch{}
 const RULER_LIMIT=500;
 const LANDMARK_LIMIT=64;
-const alignSlots=new Map();
+const alignSlots=new Map(),alignAutoFull=new Set();
 let alignSlot=0,alignSlotLayerId=null,alignCrop=false;
 let manager='vias', landmarkLayerId=null;
 let cropWipe={enabled:false,peer:null,split:.5};
@@ -53,7 +53,7 @@ function save(){clearTimeout(pendingSave);pendingSave=null;if(!s)return q;if(per
 }
 function sidebar(){const list=$('sessions'),top=list.scrollTop,left=list.scrollLeft;list.replaceChildren(...entries.map(x=>{const b=button('',()=>act(()=>open(x.id)),{pressed:s?.id===x.id});b.className='session';b.title=displayName(x);b.append(el('strong',displayName(x)),el('small',I18n.count('photos',x.layers)+' · '+I18n.date(x.updated,{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})));return b}));list.scrollTop=top;list.scrollLeft=left}
 async function act(fn){if(busy)return;busy=true;try{await fn()}catch(e){fail(e)}finally{busy=false}}
-async function mount(data){traceSelected=null;resetRouting();parkTransform();s=data;epoch++;landmarkLayerId=null;cropWipe={enabled:false,peer:null,split:.5};notice=null;paintStatus();transform=null;timeline=[];head=0;selections.clear();images.clear();pending=null;cursor=null;gesture=null;pairs=[];alignSlots.clear();alignSlot=0;alignSlotLayerId=null;alignCrop=false;picked.clear();mask=false;viaMode=false;alignPan=s.mode==='align';editTool='move';if(['overlay','wipe'].includes(s.mode))s.tool='move';rulerMode=false;rulerRecalibrate=false;rulerCandidate=null;inkTool=null;inkTextCandidate=null;$('inkTextBubble').hidden=true;
+async function mount(data){traceSelected=null;resetRouting();parkTransform();s=data;epoch++;landmarkLayerId=null;cropWipe={enabled:false,peer:null,split:.5};notice=null;paintStatus();transform=null;timeline=[];head=0;selections.clear();images.clear();pending=null;cursor=null;gesture=null;pairs=[];alignSlots.clear();alignAutoFull.clear();alignSlot=0;alignSlotLayerId=null;alignCrop=false;picked.clear();mask=false;viaMode=false;alignPan=s.mode==='align';editTool='move';if(['overlay','wipe'].includes(s.mode))s.tool='move';rulerMode=false;rulerRecalibrate=false;rulerCandidate=null;inkTool=null;inkTextCandidate=null;$('inkTextBubble').hidden=true;
  if(s){s.zoom=clamp(s.zoom||1,.25,12);s.pan=Array.isArray(s.pan)&&s.pan.length===2&&s.pan.every(Number.isFinite)?s.pan.map(x=>clamp(x,-1e6,1e6)):[0,0];s.mode=MODES.includes(s.mode)?s.mode:'edit';s.wipe=Number.isFinite(s.wipe)?s.wipe:.5;s.spacing=Number.isFinite(s.spacing)?s.spacing:.55;s.orbit=Array.isArray(s.orbit)&&s.orbit.length===2&&s.orbit.every(Number.isFinite)?s.orbit.map(Geo.wrapAngle):[-.16,.33];
  s.vias=Array.isArray(s.vias)?s.vias.filter(v=>v&&typeof v.id==='string'&&typeof v.label==='string'&&Number.isFinite(v.x)&&Number.isFinite(v.y)).slice(0,500):[];
  s.lastVia=Math.max(Number.isInteger(s.lastVia)&&s.lastVia>=0?s.lastVia:0,...s.vias.map(v=>/^V\d{1,8}$/.test(v.label)?+v.label.slice(1):0));
@@ -84,10 +84,14 @@ function landmarks(l){return l?.alignPoints||[]}
 function sharedPairs(l=current(),r=ref()){
  return !l||l===r?[]:landmarks(l).flatMap((p,i)=>p&&landmarks(r)[i]?[{a:p,b:landmarks(r)[i]}]:[]);
 }
+function nextFreeSlot(l,fallback=0){
+ const i=Array.from({length:LANDMARK_LIMIT},(_,k)=>k).find(k=>!landmarks(l)[k]);
+ if(i===undefined){alignAutoFull.add(l.id);alignSlots.set(l.id,fallback);return fallback}
+ alignAutoFull.delete(l.id);alignSlots.set(l.id,i);return i
+}
 function slotFor(l){
  if(!l)return 0;
- const last=alignSlots.get(l.id);
- return last??Array.from({length:LANDMARK_LIMIT},(_,i)=>i).find(i=>!landmarks(l)[i])??0;
+ return alignSlots.get(l.id)??nextFreeSlot(l);
 }
 function slotLayer(){
  return [current(),ref()].find(l=>l?.id===alignSlotLayerId)||current();
@@ -118,7 +122,7 @@ function seedLegacyPoints(){
 }
 function selectedSlot(index,l=slotLayer(),source=null){
  if(!l||!Number.isFinite(index))return;
- alignSlot=clamp(Math.trunc(index),0,LANDMARK_LIMIT-1);alignSlotLayerId=l.id;alignSlots.set(l.id,alignSlot);
+ alignSlot=clamp(Math.trunc(index),0,LANDMARK_LIMIT-1);alignSlotLayerId=l.id;alignSlots.set(l.id,alignSlot);alignAutoFull.delete(l.id);
  const number=$('alignSlot');
  if(number&&number!==source)number.value=String(alignSlot+1);
  if($('alignSlotDown'))$('alignSlotDown').disabled=alignSlot===0;
@@ -139,16 +143,16 @@ function markLandmark(p){
  if(!p||!current()||s.mode!=='align'||transform||alignCrop||viaMode||alignPan)return false;
  const main=current(),root=ref(),left=main===root||p.x<W/2,l=left?main:root;
  const q=onPhoto(alignFrame(l,left),p,l);if(!q)return false;
- const n=slotFor(l),vars={n:n+1};record(l,'event.alignPoint',vars);
+ const n=slotFor(l),vars={n:n+1};if(alignAutoFull.has(l.id)){state('align.slotsFull',{},true);return false}record(l,'event.alignPoint',vars);
  l.alignPoints=landmarks(l).slice();assignPoint(l.alignPoints,n,q);
- const i=Array.from({length:LANDMARK_LIMIT},(_,k)=>(n+1+k)%LANDMARK_LIMIT).find(k=>!landmarks(l)[k]);
- alignSlots.set(l.id,i??n);alignSlotLayerId=l.id;
+ nextFreeSlot(l,n);alignSlotLayerId=l.id;
  loadPairs(false);touched('event.alignPoint',vars);paintUI();return true;
 }
 function removeLandmark(l=slotLayer(),i=alignSlot){
  if(!landmarks(l)[i])return;
  const vars={n:i+1};
  record(l,'event.alignPointRemoved',vars);l.alignPoints=landmarks(l).slice();assignPoint(l.alignPoints,i,null);
+ nextFreeSlot(l,i);if(l===current()||l===ref())alignSlotLayerId=l.id;
  loadPairs(false);touched('event.alignPointRemoved',vars);paintUI();
 }
 function mode(m){if(!m||s.mode===m)return;traceSelected=null;finishInkText(true,false);parkTransform();s.mode=m;alignCrop=false;rulerMode=false;rulerRecalibrate=false;inkTool=null;resumeTransform();mask=m==='edit'&&!!current()?.previewMask;viaMode=false;alignPan=false;pending=null;if(m==='align')loadPairs();else pairs=[];resetView(false);touched();paintUI()}
@@ -166,7 +170,8 @@ function changeRef(id){if(id===s.reference)return;resetRouting();
 function snapshot(l){return {nodes:structuredClone(l.nodes),closed:l.closed,previewMask:!!l.previewMask,matrix:l.matrix.slice(),registered:!!l.registered,control:structuredClone(l.control||[]),controlRef:l.controlRef||null,alignPoints:structuredClone(landmarks(l))}}
 function selection(l=current()){return l&&selections.get(l.id)}
 function restoreEdit(l,shot,points){
- Object.assign(l,structuredClone(shot));if(points)selections.set(l.id,structuredClone(points));else selections.delete(l.id);
+ const changed=JSON.stringify(landmarks(l))!==JSON.stringify(shot.alignPoints||[]);
+ Object.assign(l,structuredClone(shot));if(changed)nextFreeSlot(l);if(points)selections.set(l.id,structuredClone(points));else selections.delete(l.id);
  if(l===current())mask=!!l.previewMask;if(s.mode==='align')loadPairs(false)
 }
 function appendHistory(step){
@@ -240,7 +245,7 @@ function alignmentSnapshot(){
  return s.layers.map(l=>({id:l.id,matrix:l.matrix.slice(),registered:!!l.registered,control:structuredClone(l.control||[]),controlRef:l.controlRef||null,alignPoints:structuredClone(landmarks(l))}));
 }
 function restoreAlignment(shot){
- for(const {id,...data} of shot){const l=s.layers.find(x=>x.id===id);if(l)Object.assign(l,structuredClone(data))}
+ for(const {id,...data} of shot){const l=s.layers.find(x=>x.id===id);if(l){const changed=JSON.stringify(landmarks(l))!==JSON.stringify(data.alignPoints||[]);Object.assign(l,structuredClone(data));if(changed)nextFreeSlot(l)}}
  if(s.mode==='align')loadPairs(false);
 }
 function alignApply(){
@@ -257,7 +262,7 @@ function applyAlignmentFit(l,root,matched,fit,auto=null){
  if(auto){
   appendHistory({kind:'alignment',key,vars:detail,before:alignmentSnapshot()});
   l.alignPoints=auto.next;root.alignPoints=auto.target;
-  alignSlots.delete(l.id);alignSlots.delete(root.id);
+  nextFreeSlot(l);nextFreeSlot(root);
  }else record(l,key,detail);
  l.matrix=m;l.registered=true;l.control=structuredClone(matched);l.controlRef=root.id;
  loadPairs(false);alignPan=false;viaMode=false;
@@ -305,7 +310,7 @@ function autoAlign(){
 function moveLayer(l,d){const i=s.layers.indexOf(l),n=i+d;if(n<0||n>=s.layers.length)return;s.layers.splice(i,1);s.layers.splice(n,0,l);touched('event.layerOrder');paintUI()}
 function removeLayer(l){if(!confirm(T('layer.removeConfirm',{name:l.name})))return;
  const i=s.layers.indexOf(l);if(l===ref()&&s.layers.length>1)changeRef(s.layers.find(x=>x!==l).id);
- s.layers.splice(i,1);alignSlots.delete(l.id);
+ s.layers.splice(i,1);alignSlots.delete(l.id);alignAutoFull.delete(l.id);
  if(s.alignLinks)s.alignLinks=s.alignLinks.filter(e=>e.a!==l.id&&e.b!==l.id);
  images.delete(l.id);selections.delete(l.id);timeline=[];head=0;transform=null;if(s.active===l.id){resetRouting();s.active=s.layers[Math.min(i,s.layers.length-1)]?.id||null;}if(!s.layers.length){s.reference=null;s.vias=[];delete s.ruler;delete s.ink;rulerMode=false;rulerRecalibrate=false;inkTool=null}s.compare=s.compare.map(id=>id===l.id?null:id);loadPairs();touched('event.layerRemoved',{name:l.name});paintUI()
 }

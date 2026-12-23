@@ -741,9 +741,16 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await focus();await key('1','Digit1',49);
  const posN=await srcPoint(...features[0],'L');await c('Input.dispatchMouseEvent',{type:'mouseMoved',x:posN.x,y:posN.y});
  await key('n','KeyN',78);assert.ok(await js('landmarks(ref())[0]&&alignSlot===1'));
- await key('1','Digit1',49);await key('Delete','Delete',46);assert.ok(await js('!landmarks(ref())[0]'));
- await key('z','KeyZ',90,2);assert.ok(await js('landmarks(ref())[0]'));
+ await key('1','Digit1',49);await key('Delete','Delete',46);assert.ok(await js('!landmarks(ref())[0]&&alignSlot===0'));
+ await key('z','KeyZ',90,2);assert.ok(await js('landmarks(ref())[0]&&alignSlot===1'));
  for(let i=1;i<features.length;i++){await value('#alignSlot',String(i+1));await at(...features[i],'L')}
+ assert.equal(await js('landmarks(ref()).filter(Boolean).length'),3);
+ await value('#alignSlot','5','input');await at(100,110,'L');
+ assert.equal(await js('alignSlot'),3,'Sparse point list selects the lowest free number');
+ await at(120,110,'L');
+ assert.equal(await js('alignSlot'),5,'Automatic next slot skips existing point 5');
+ await focus();await key('z','KeyZ',90,2);assert.equal(await js('alignSlot'),3);
+ await key('z','KeyZ',90,2);assert.equal(await js('alignSlot'),3);
  assert.equal(await js('landmarks(ref()).filter(Boolean).length'),3);
  assert.equal(await js('document.getElementById("alignSlot").tagName'),'INPUT');
  const slotLayout=()=>js(`(()=>{
