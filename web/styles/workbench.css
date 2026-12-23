@@ -476,3 +476,12 @@ button.danger-button,#deleteSessionDialog .danger-button{background:#6d292d;bord
 #netAssignDialog p{font-size:13px;line-height:1.55;color:var(--muted)}
 #netPromptName{display:block;width:100%;margin-top:5px}
 #netPromptError{color:#e36a55!important}
+
+/* A tool can remain active while its floating settings retract to a small tab. */
+#rulerToolbar{display:flex;align-items:flex-end}
+#paletteFold{display:grid;place-items:center;flex:0 0 27px;width:27px;height:34px;min-width:0;margin:4px;padding:3px;border-radius:4px;align-self:flex-end;position:sticky;bottom:4px}
+#paletteFold svg{width:15px;height:15px;transform:rotate(180deg);transition:transform 260ms ease}
+#rulerToolbar[data-folded=true] #paletteFold svg{transform:rotate(0)}
+.tool-palette-body{min-width:0;max-width:560px;max-height:650px;opacity:1;overflow:hidden;transition:max-width 320ms cubic-bezier(.22,.8,.28,1),max-height 320ms cubic-bezier(.22,.8,.28,1),opacity 180ms ease}
+#rulerToolbar[data-folded=true] .tool-palette-body{max-width:0;max-height:0;opacity:0;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.tool-palette-body,#paletteFold svg{transition:none}}

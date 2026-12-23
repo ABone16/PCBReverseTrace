@@ -21,6 +21,8 @@
   "workbench.inspectorClosed": "已收起",
   "workbench.inspectorOpen": "已展开",
 
+  "palette.collapse": "收回工具栏",
+  "palette.expand": "展开工具栏",
   "ink.tools": "注释工具",
   "ink.line": "直线",
   "ink.hint.line": "点击起点，逐点连线，Esc 结束；Shift 拖动平移",
@@ -340,6 +342,8 @@
   "workbench.inspectorClosed": "Collapsed",
   "workbench.inspectorOpen": "Expanded",
 
+  "palette.collapse": "Retract toolbar",
+  "palette.expand": "Expand toolbar",
   "ink.tools": "Annotation tools",
   "ink.line": "Line",
   "ink.hint.line": "Click the start, then click each vertex. Esc exits; Shift-drag pans.",

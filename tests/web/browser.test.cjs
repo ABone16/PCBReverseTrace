@@ -863,6 +863,13 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await until('!document.querySelector("#rulerToolbar").getAnimations().some(a=>a.playState==="running")');
  const slideEnd=await toolbarLeft();assert.ok(slideStart<slideMiddle&&slideMiddle<slideEnd,'Ruler toolbar must slide in from left');
  assert.deepEqual(await rulerGeometry(),rulerBefore,'Canvas moved when the ruler opened');
+ const expandedPaletteWidth=await js('document.querySelector("#rulerToolbar").getBoundingClientRect().width');
+ await click('#paletteFold');await wait(370);
+ assert.ok(await js('rulerMode&&document.querySelector("#paletteFold").getAttribute("aria-expanded")==="false"&&document.querySelector("#paletteBody").inert'));
+ assert.ok(await js('document.querySelector("#rulerToolbar").getBoundingClientRect().width')<expandedPaletteWidth/2);
+ assert.deepEqual(await rulerGeometry(),rulerBefore,'Retracting toolbar changed canvas geometry');
+ await click('#paletteFold');await wait(370);
+ assert.equal(await js('document.querySelector("#paletteFold").getAttribute("aria-expanded")'),'true');
  await click('#tool-ruler');await until('getComputedStyle(document.querySelector("#rulerToolbar")).visibility==="hidden"');
  assert.deepEqual(await rulerGeometry(),rulerBefore,'Canvas moved when closing the ruler');
  await click('#tool-ruler');await until('!document.querySelector("#rulerToolbar").getAnimations().some(a=>a.playState==="running")');
@@ -943,6 +950,15 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  const inkPixel=()=>js('(()=>{const p=Geo.map(inkViews()[0].v,{x:115,y:65});return Array.from(ctx.getImageData(Math.round(p.x*D),Math.round(p.y*D),1,1).data).slice(0,3)})()');
  assert.deepEqual(await inkPixel(),[255,0,0]);
  const beforeLineGeometry=await rulerGeometry();
+ const opacitySlider='#layerTools input[type=range]';
+ await value(opacitySlider,'0.35','input');assert.equal(await js('current().opacity'),.35);
+ assert.notDeepEqual(await inkPixel(),[255,0,0]);
+ assert.equal(await js('(()=>{const old=drawInkItem,values=[];try{drawInkItem=(i,v)=>{values.push(ctx.globalAlpha);old(i,v)};draw();return values[0]}finally{drawInkItem=old}})()'),.35);
+ await value(opacitySlider,'0','input');assert.notDeepEqual(await inkPixel(),[255,0,0]);
+ await value(opacitySlider,'1','input');assert.deepEqual(await inkPixel(),[255,0,0]);
+ await click('#paletteFold');await wait(350);
+ assert.ok(await js('inkTool==="brush"&&document.querySelector("#paletteBody").inert'));
+ await click('#paletteFold');await wait(350);
  await click('#inkShape-line');assert.equal(await js('inkTool'),'line');
  await click('[data-color="#60a5fa"]');assert.equal(await js('document.querySelector("#inkColor").value'),'#60a5fa');
  // First click anchors, second click commits.
@@ -1049,6 +1065,13 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
   assert.deepEqual(await renderedInk(),[],view+' leaked annotations from inactive layer');
   await click('#layers .layer:first-child .layer-name');
  }
+ // Both photos in the alignment view use their own layer opacity.
+ await click('#tabs button[data-mode=align]');await click('#layers .layer:nth-child(2) .layer-name');
+ await click('#layers .layer:first-child .layer-name');await value('#layerTools input[type=range]','0.42','input');await click('#layers .layer:nth-child(2) .layer-name');
+ await value('#layerTools input[type=range]','0.27','input');
+ assert.deepEqual(await js('(()=>{const old=photo,values=[];try{photo=(l,m,cut,op)=>{values.push([l.id,op]);old(l,m,cut,op)};draw();return values.map(x=>x[1])}finally{photo=old}})()'),[.27,.42]);
+ await value('#layerTools input[type=range]','1','input');await click('#layers .layer:first-child .layer-name');await value('#layerTools input[type=range]','1','input');
+ await click('#layers .layer:first-child .layer-name');await click('#tabs button[data-mode=edit]');
  const inkBefore=await js('JSON.stringify(current().ink)'),viewBefore=await js('Geo.map(inkViews()[0].v,{x:115,y:65})');
  await js('setPos(current(),4,current().matrix[4]+20)');
  const viewAfter=await js('Geo.map(inkViews()[0].v,{x:115,y:65})');
