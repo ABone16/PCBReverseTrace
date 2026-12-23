@@ -419,3 +419,26 @@ button.danger-button,#deleteSessionDialog .danger-button{background:#6d292d;bord
 .ink-size input{width:90px;min-width:44px}
 .ink-size output{font-variant-numeric:tabular-nums;min-width:24px;text-align:right}
 #inkColor{width:29px;height:28px;padding:2px;border:1px solid var(--line);background:var(--surface);border-radius:4px;cursor:pointer}
+
+/* The annotation palette is anchored to the existing floating toolbar. */
+.ink-palette{display:grid;max-width:min(530px,100%);}
+#rulerToolbar .ink-shapes{display:flex;gap:4px;flex:0 0 auto}
+.ink-shapes .edit-control{padding:4px 7px}
+.ink-colors{display:flex;gap:4px;align-items:center;flex-wrap:wrap;max-width:100%}
+.ink-colors .ink-swatch{position:relative;display:grid;place-items:center;width:23px;height:23px;min-width:0;padding:2px;border-radius:5px;border:1px solid var(--line);background:var(--surface)}
+.ink-swatch::before{content:'';width:15px;height:15px;border-radius:3px;background:var(--swatch);box-shadow:inset 0 0 0 1px #8885}
+.ink-swatch[aria-pressed=true]{border-color:var(--accent);outline:1px solid var(--accent);outline-offset:1px}
+.ink-history{border-bottom:1px solid var(--line)}
+.ink-history-motion{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows 280ms cubic-bezier(.22,.8,.28,1),opacity 200ms ease}
+.ink-history[data-expanded=true] .ink-history-motion{grid-template-rows:1fr;opacity:1}
+.ink-history-list{min-height:0;max-height:min(180px,25vh);overflow:auto;scrollbar-width:thin;display:flex;flex-direction:column;gap:3px}
+.ink-history-list button{flex:none;display:flex;align-items:center;gap:6px;text-align:left;font-size:12px;margin:0 8px;min-width:0;padding:4px 6px}
+.ink-history-list button svg,.ink-history-actions svg{width:14px;height:14px;flex:none}
+.ink-history-list .history-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ink-history-list button[aria-current=step]{border-color:var(--accent);color:var(--accent)}
+.ink-history-list .future{opacity:.5}
+#rulerToolbar .ink-history-actions{padding:5px 9px;gap:5px;flex-wrap:wrap}
+#inkHistoryToggle{display:flex;gap:5px;align-items:center;margin-left:auto}
+#inkHistoryToggle svg:last-child{transition:transform 200ms ease}
+#inkHistoryToggle[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+@media(prefers-reduced-motion:reduce){.ink-history-motion,#inkHistoryToggle svg:last-child{transition:none}}

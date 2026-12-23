@@ -22,6 +22,10 @@
   "workbench.inspectorOpen": "已展开",
 
   "ink.tools": "注释工具",
+  "ink.line": "直线",
+  "ink.hint.line": "拖动绘制直线，Shift 拖动平移，Esc 退出",
+  "ink.history": "操作历史",
+  "event.inkLine": "直线标注",
   "ink.brush": "画笔 (B)",
   "ink.eraser": "橡皮擦 (E)",
   "ink.text": "文本 (X)",
@@ -308,6 +312,10 @@
   "workbench.inspectorOpen": "Expanded",
 
   "ink.tools": "Annotation tools",
+  "ink.line": "Line",
+  "ink.hint.line": "Drag to draw a straight line; Shift-drag pans. Esc exits.",
+  "ink.history": "History",
+  "event.inkLine": "Line annotation",
   "ink.brush": "Brush (B)",
   "ink.eraser": "Eraser (E)",
   "ink.text": "Text (X)",
