@@ -558,6 +558,14 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await click('#applyAlign');assert.ok(await js('current().registered && Math.abs(current().matrix[4]+8)<1 && Math.abs(current().matrix[5]+6)<1'));
  const solvedPlacement=await js('current().matrix.slice()'),alignViewBefore=await js('alignLocalMatrix(current()).slice()');
  await click('#alignRotateRight');assert.ok(await js('Math.abs(alignLocalMatrix(current())[1])>.9'));assert.deepEqual(await js('current().matrix.slice()'),solvedPlacement);
+ assert.ok(await js('(()=>{const p=document.querySelector("#alignRotateRight").parentElement;return ["#alignRotateLeft","#mirrorHorizontal","#mirrorVertical"].every(id=>document.querySelector(id).parentElement===p)})()'));
+ const mirroredPoint=()=>js('(()=>{const l=current(),v=alignLocalMatrix(l),p=Geo.map(v,{x:25,y:40}),c=Geo.map(v,{x:l.width/2,y:l.height/2});return [p.x-c.x,p.y-c.y]})()');
+ const rotatedPoint=await mirroredPoint();
+ await click('#mirrorHorizontal');const hPoint=await mirroredPoint();
+ assert.ok(Math.abs(hPoint[0]+rotatedPoint[0])<.01&&Math.abs(hPoint[1]-rotatedPoint[1])<.01,'Horizontal mirror uses the displayed axes after rotation');
+ await click('#mirrorVertical');const vPoint=await mirroredPoint();
+ assert.ok(Math.abs(vPoint[0]-hPoint[0])<.01&&Math.abs(vPoint[1]+hPoint[1])<.01,'Vertical mirror uses the displayed axes after rotation');
+ await js('undo()');await js('undo()');assert.deepEqual(await js('current().matrix.slice()'),solvedPlacement);
  await click('#alignRotateLeft');assert.deepEqual(await js('alignLocalMatrix(current())'),alignViewBefore);
  await click('#tool-transform');assert.ok(await js('s.mode==="align"&&transform.scope==="align"'));
  const previewStart=await js('alignFrame(current(),true)');await focus();await key('ArrowRight','ArrowRight',39,8);
