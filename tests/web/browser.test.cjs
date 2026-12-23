@@ -813,7 +813,7 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await until('!busy&&s.layers.length===2&&images.size===2');
  await click('[data-mode=align]');await click('#layers .layer:nth-child(2) .layer-name');
  const beforeAuto=await js('current().matrix.slice()');
- await click('#autoAlign');assert.ok(await js('pairs.length>=4&&Geo.fitAlignment(pairs)?.mirrored'));
+ assert.equal(await js('document.querySelector("#autoAlign")===null'),true);await js('autoAlign()');assert.ok(await js('pairs.length>=4&&Geo.fitAlignment(pairs)?.mirrored'));
  assert.ok(await js('current().registered&&Geo.mirrored(current().matrix)&&Math.abs(current().matrix[4]-233)<2'), 'Auto alignment applies the mirrored image in the reference coordinate system');
  assert.match(await copy('#alignmentFeedback'),/已对齐.*已镜像/);
  assert.ok(await js('!document.getElementById("alignmentFeedback").hidden'));
@@ -829,7 +829,7 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await files('#photos',[blankFile]);await until('!busy&&s.layers.length===3&&images.size===3');
  await click('#layers .layer:nth-child(3) .layer-name');
  const beforeFailure=await js('JSON.stringify(alignmentSnapshot())');
- await click('#autoAlign');
+ assert.equal(await js('document.querySelector("#autoAlign")===null'),true);await js('autoAlign()');
  assert.equal(await js('JSON.stringify(alignmentSnapshot())'),beforeFailure);
  assert.ok(await js('document.getElementById("alignmentFeedback").hidden&&document.getElementById("status").dataset.error==="true"'));
  await click('#manager-landmarks');

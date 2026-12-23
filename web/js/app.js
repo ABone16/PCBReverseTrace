@@ -964,8 +964,7 @@ function controls(){
    arrows.append(step(1,'alignSlotUp','up','align.nextPoint'),step(-1,'alignSlotDown','down','align.prevPoint'));
    label.append(reserveLabel(caption,'align.pointNumber'),number,arrows);
    box.append(label,localizedEditButton('delete','align.removePoint',()=>removeLandmark(),{id:'removeAlignPoint',disabled:!landmarks(slotLayer())[alignSlot]}));
-   if(!isRef)box.append(localizedEditButton('reference','align.auto',autoAlign,{id:'autoAlign',disabled:!images.has(l.id)||!images.has(peer.id)}),
-    localizedEditButton('check','align.apply',alignApply,{id:'applyAlign',disabled:pairs.length<3,emphasis:'primary'}));
+   if(!isRef)box.append(localizedEditButton('check','align.apply',alignApply,{id:'applyAlign',disabled:pairs.length<3,emphasis:'primary'}));
   }
   const shared=el('small',T(isRef?'align.refCount':'align.sharedCount',{count:landmarks(l).filter(Boolean).length,shared:pairs.length}));shared.className='align-shared';box.append(shared);
  }else if(m==='wipe'){
