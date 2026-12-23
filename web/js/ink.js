@@ -51,15 +51,15 @@
  function fits(items){return items.length<=LIMITS.items&&items.reduce((n,i)=>n+(i.points?.length||0),0)<=LIMITS.points&&items.every(i=>!i.points||i.points.length<=LIMITS.stroke)}
  // Routes are intentional vector traces. Ordinary brush marks are not electrical connectivity.
  function segments(points){return points.length===1?[[points[0],points[0]]]:points.slice(1).map((p,i)=>[points[i],p])}
- function nearestRoute(items,p,tolerance){
+ function nearestRoute(items,p,tolerance,includeLegacy=false){
   let hit=null;
   items.forEach((item,index)=>{
-   if(!item.route)return;
+   if(!item.route&&!(includeLegacy&&item.kind==='stroke'))return;
    for(const [a,b] of segments(item.points)){
     const dx=b.x-a.x,dy=b.y-a.y,d=dx*dx+dy*dy;
     const q=lerp(a,b,d>EPS?Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/d)):0);
     const distance=Math.hypot(p.x-q.x,p.y-q.y);
-    if(distance<=tolerance&&(!hit||distance<hit.distance))hit={index,point:q,distance}
+    if(distance<=tolerance+(includeLegacy?item.size/2:0)&&(!hit||distance<hit.distance))hit={index,point:q,distance}
    }
   });return hit
  }
@@ -84,12 +84,16 @@
   const set=new Set(indices);return items.map((item,i)=>set.has(i)?{...item,net:net||null}:item)
  }
  function joinRoute(items,route){
-  const all=[...items,route],indices=component(all,all.length-1);
+  const all=[...items,route];return reconcileRoute(all,all.length-1)
+ }
+ function reconcileRoute(all,index){
+  if(!all[index]?.route)return {items:all};
+  const indices=component(all,index);
   const names=[...new Set(indices.map(i=>all[i].net).filter(Boolean))];
   if(names.length>1)return {conflict:names};
   const net=names[0]||null;
   return {items:assignNetwork(all,indices,net),net,indices}
  }
- return Object.freeze({LIMITS,cutStroke,segmentHitsBox,fits,nearestRoute,routesTouch,component,assignNetwork,joinRoute})
+ return Object.freeze({LIMITS,cutStroke,segmentHitsBox,fits,nearestRoute,routesTouch,component,assignNetwork,joinRoute,reconcileRoute})
 });
 

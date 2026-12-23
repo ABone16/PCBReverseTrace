@@ -989,6 +989,24 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await value('#netPromptName','SIGNAL','input');await click('#netPromptConfirm');await until('!netAssignDialog.open');
  assert.equal(await js('current().ink.items.at(-1).net'),'SIGNAL');
  assert.ok(await js('(()=>{const original=ctx.fillText,labels=[];try{ctx.fillText=function(t,...args){labels.push(t);return original.call(this,t,...args)};draw();return labels.includes("GND")&&labels.includes("SIGNAL")}finally{ctx.fillText=original}})()'),'Both network labels must be drawn');
+ // Move tool edits an individual track, never the PCB layer.
+ await click('#tool-move');const matrixBeforeTrace=await js('current().matrix.slice()');
+ const targetIndex=await js('current().ink.items.length-1');
+ const traceBeforeMove=await js('structuredClone(current().ink.items.at(-1))');
+ await at(110,110);assert.equal(await js('selectedTrace()?.index'),targetIndex);
+ await drag([110,110],[110,125]);
+ const traceAfterMove=await js('structuredClone(current().ink.items.at(-1))');
+ assert.equal(traceAfterMove.net,'SIGNAL');
+ assert.equal(Math.round(traceAfterMove.points[0].y-traceBeforeMove.points[0].y),15);
+ assert.deepEqual(await js('current().matrix.slice()'),matrixBeforeTrace,'Track drag must not translate the board');
+ assert.equal(await js('timeline.at(-1).key'),'event.traceMoved');
+ await down(await srcPoint(110,125));await move(await srcPoint(125,130));await key('Escape','Escape',27);await up(await srcPoint(125,130));
+ assert.deepEqual(await js('current().ink.items.at(-1)'),traceAfterMove,'Esc must roll back the drag');
+ await at(110,125);assert.equal(await js('selectedTrace()?.index'),targetIndex);
+ await key('Delete','Delete',46);assert.equal(await js('current().ink.items.length'),targetIndex);
+ assert.equal(await js('timeline.at(-1).key'),'event.traceDeleted');
+ await js('undo()');assert.deepEqual(await js('current().ink.items.at(-1)'),traceAfterMove);
+ await js('undo(true)');assert.equal(await js('current().ink.items.length'),targetIndex);
  await js('stepHistory('+beforeNetworks+')');assert.equal(await js('current().ink.items.length'),1);
  await click('#tool-brush');await click('#inkShape-brush');assert.equal(await js('inkTool'),'brush');
  console.log('Routing E2E passed: click chain, Escape, network assignment, auto-merge, conflict prevention, rename/delete and archive.');

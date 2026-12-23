@@ -27,3 +27,15 @@ test('same-layer route components propagate a named net transitively and reject 
  assert.equal(Ink.component([a,{...b,route:undefined}],1).length,0);
  assert.deepEqual(Ink.nearestRoute([a],p(4,1),3).point,p(4));
 });
+
+test('moving a trace keeps its index and reconciles connectivity without changing the originals',()=>{
+ const a=route(p(0),p(10),'GND'), b=route(p(20),p(30)), c=route(p(40),p(50),'VCC');
+ const moved={...b,points:[p(10),p(20)]};
+ const result=Ink.reconcileRoute([a,moved,c],1);
+ assert.deepEqual(result.items.map(i=>i.net),['GND','GND','VCC']);
+ assert.equal(b.net,null);
+ assert.deepEqual(new Set(Ink.reconcileRoute([a,{...moved,points:[p(10),p(40)]},c],1).conflict),new Set(['GND','VCC']));
+ const legacy={...a,route:undefined,net:undefined};
+ assert.equal(Ink.nearestRoute([legacy],p(4),2),null);
+ assert.equal(Ink.nearestRoute([legacy],p(4),2,true).index,0);
+});
