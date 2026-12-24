@@ -505,3 +505,6 @@ button.danger-button,#deleteSessionDialog .danger-button{background:#6d292d;bord
 #rulerToolbar[data-folded=true] .tool-palette-body{max-width:0;opacity:0;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.tool-palette-body,#paletteFold svg{transition:none}}
 #tools .align-view-rotate{gap:4px;padding:0}
+
+/* The transparent drawing plane is pinned above photo layers, not a sortable photo. */
+.global-ink-layer{margin-bottom:5px}.global-ink-layer .layer-name{min-width:0;border-style:dashed}.global-ink-layer .layer-visibility{display:inline-grid;place-items:center;padding:0;width:29px;flex:none}.global-ink-layer .layer-visibility svg{width:17px;height:17px}.global-ink-layer .layer-visibility[aria-pressed=false]{opacity:.5}

@@ -85,6 +85,11 @@
         Number.isFinite(Math.hypot(l.b.x-l.a.x,l.b.y-l.a.y)*r.scale)&&Math.hypot(l.b.x-l.a.x,l.b.y-l.a.y)>0),'测量数据无效');
     }
     if(project.ink!==undefined)validateInk(project.ink);
+    if(project.globalLayer!==undefined){
+      const g=project.globalLayer;
+      ensure(plain(g)&&identifier(g.id)&&!ids.has(g.id)&&typeof g.visible==='boolean'&&finite(g.opacity)&&g.opacity>=0&&g.opacity<=1,'Invalid global drawing layer');
+      if(g.ink!==undefined)validateInk(g.ink);
+    }
     for (const key of ['active','reference']) {
       if (own(project,key) && project[key] !== null && project[key] !== '') ensure(ids.has(project[key]),'所引用图层不存在');
     }

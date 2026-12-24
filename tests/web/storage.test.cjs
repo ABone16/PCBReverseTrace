@@ -91,3 +91,9 @@ test('alignment view-only matrix round-trips separately from board placement',as
  assert.deepEqual(r.layers[0].matrix,s.layers[0].matrix);
  s.layers[0].alignViewMatrix=[0,0,0,0,0,0];await assert.rejects(Store.pack(s));
 });
+
+test('global transparent layer persists independently of photo data',async()=>{
+ const s=board();s.globalLayer={id:'global-test',visible:false,opacity:.4,ink:{frame:[1,0,0,1,3,4],nets:['GND'],items:[{kind:'stroke',route:true,net:'GND',color:'#abcdef',size:4,points:[{x:1,y:2},{x:4,y:5}]}]}};
+ const restored=await Store.unpack(await Store.pack(s));assert.deepEqual(restored.globalLayer,s.globalLayer);assert.equal(restored.layers.length,1);
+ s.globalLayer.opacity=1.5;await assert.rejects(Store.pack(s));s.globalLayer.opacity=.4;s.globalLayer.id=s.layers[0].id;await assert.rejects(Store.pack(s));
+});

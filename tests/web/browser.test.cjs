@@ -1112,7 +1112,7 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
   await click('#tabs button[data-mode='+view+']');
   const render=await renderedInk();assert.ok(render.includes('stroke')&&render.includes('text'),view+' missing active annotations');
   await click('#layers .layer:nth-child(2) .layer-name');
-  assert.deepEqual(await renderedInk(),[],view+' leaked annotations from inactive layer');
+  assert.ok((await renderedInk()).includes('stroke'),view+' omitted visible inactive layer annotations');
   await click('#layers .layer:first-child .layer-name');
  }
 
@@ -1204,6 +1204,44 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  assert.ok(await js('!s.ink&&current().ink.items.length===3&&!s.layers[0].ink'),'Legacy global ink was not associated with the saved active layer');
  console.log('Ink E2E passed: configured brush, text, cross-view render, partial eraser, undo/redo and archive persistence.');
 
+
+
+ // Verify the real canvas composite reveals lower-layer ink as the upper photo
+ // becomes transparent, without moving or reassigning annotations.
+ await click('#tabs button[data-mode=edit]');
+ await click('#layers .layer:nth-child(2) .layer-name');
+ const lowerId=await js('current().id');
+ await js('editInk("event.inkStroke",[{kind:"stroke",color:"#00ff80",size:16,points:[{x:100,y:50},{x:140,y:50}]}])');
+ await click('#layers .layer:first-child .layer-name');
+ const lowerPixel=()=>js('(()=>{const l=inkOwner('+JSON.stringify(lowerId)+'),p=Geo.map(trans(editView(l),l.ink.frame),{x:120,y:50});return Array.from(ctx.getImageData(Math.round(p.x*D),Math.round(p.y*D),1,1).data).slice(0,3)})()');
+ const lowerGeometry=await js('JSON.stringify(inkOwner('+JSON.stringify(lowerId)+').ink)');
+ await value('#layerTools input[type=range]','1','input');
+ assert.notDeepEqual(await lowerPixel(),[0,255,128]);
+ await value('#layerTools input[type=range]','0','input');assert.deepEqual(await lowerPixel(),[0,255,128]);
+ await value('#layerTools input[type=range]','0.5','input');assert.notDeepEqual(await lowerPixel(),[0,255,128]);
+ await click('#layers .layer:first-child .layer-visibility');assert.deepEqual(await lowerPixel(),[0,255,128]);
+ await click('#layers .layer:first-child .layer-visibility');await value('#layerTools input[type=range]','1','input');
+ assert.equal(await js('JSON.stringify(inkOwner('+JSON.stringify(lowerId)+').ink)'),lowerGeometry);
+ const photoInk=await js('JSON.stringify(s.layers.map(l=>l.ink))');
+ await click('#globalInkName');assert.ok(await js('globalInkActive&&inkTarget()===s.globalLayer&&document.querySelector("#globalInkName").getAttribute("aria-pressed")==="true"'));
+ if(await js('inkTool')!=='brush')await click('#inkShape-brush');
+ await value('#inkColor','#ff00ee','input');await value('#inkSize','8','input');
+ const gpt=async(x,y)=>cvPoint('Geo.map(inkViews()[0].v,{x:'+x+',y:'+y+'})');
+ await screenDrag(await gpt(65,65),await gpt(150,65));
+ assert.equal(await js('s.globalLayer.ink.items.length'),1);
+ assert.equal(await js('JSON.stringify(s.layers.map(l=>l.ink))'),photoInk);
+ const globalInk=await js('JSON.stringify(s.globalLayer.ink)');
+ await js('undo()');assert.ok(await js('!s.globalLayer.ink?.items.length'));await js('undo(true)');assert.equal(await js('JSON.stringify(s.globalLayer.ink)'),globalInk);
+ await click('#layers .layer:nth-child(2) .layer-name');assert.equal(await js('globalInkActive'),false);
+ for(const view of ['edit','wipe','align','stack']){
+  await click('[data-mode='+view+']');
+  assert.ok(await js('(()=>{const old=drawInkItem,seen=[];try{drawInkItem=(item,v)=>{if(item.color==="#ff00ee")seen.push(v);old(item,v)};draw();return seen.length>0}finally{drawInkItem=old}})()'),view+' missing global ink');
+ }
+ await click('#globalInkVisibility');assert.ok(await js('!s.globalLayer.visible&&!globalInkViews().length'));
+ await click('#globalInkVisibility');await click('#globalInkName');await value('#layerTools input[type=range]','0.4','input');
+ assert.ok(await js('(()=>{const old=drawInkItem,alpha=[];try{drawInkItem=(i,v)=>{if(i.color==="#ff00ee")alpha.push(ctx.globalAlpha);old(i,v)};draw();return alpha.length&&alpha.every(x=>Math.abs(x-.4)<1e-6)}finally{drawInkItem=old}})()'));
+ assert.ok(await js('(async()=>JSON.stringify((await Store.unpack(await Store.pack(s))).globalLayer)===JSON.stringify(s.globalLayer))()'));
+ console.log('Global drawing layer E2E passed: compositing, visibility, real brush, undo/redo, all views and archive round-trip.');
 
  // Legacy projects in the removed view reopen in crop mode without losing data.
  const beforeLegacy=await js('JSON.stringify(s.layers.map(l=>[l.id,l.matrix,l.ink]))');
