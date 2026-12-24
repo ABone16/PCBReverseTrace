@@ -28,6 +28,18 @@ test('same-layer route components propagate a named net transitively and reject 
  assert.deepEqual(Ink.nearestRoute([a],p(4,1),3).point,p(4));
 });
 
+test('ordinary brush strokes cannot snap, merge, bridge or acquire route networks',()=>{
+ const a=route(p(0),p(10),'GND'), b=route(p(20),p(30),'VCC');
+ const brush={kind:'stroke',color:'#ff0000',size:4,points:[p(5),p(25)]};
+ const items=[a,b,brush];
+ assert.equal(Ink.routesTouch(a,brush),false);
+ assert.equal(Ink.nearestRoute([brush],p(15),2),null);
+ assert.deepEqual(Ink.component(items,0),[0]);
+ assert.deepEqual(Ink.selectionIndices(items,2),[2]);
+ assert.deepEqual(Ink.reconcileRoute(items,2).items,items);
+ assert.equal(Ink.joinRoute([a,b],brush).conflict,undefined);
+});
+
 test('moving a trace keeps its index and reconciles connectivity without changing the originals',()=>{
  const a=route(p(0),p(10),'GND'), b=route(p(20),p(30)), c=route(p(40),p(50),'VCC');
  const moved={...b,points:[p(10),p(20)]};

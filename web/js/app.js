@@ -12,7 +12,7 @@ const inkOwner=id=>s?.globalLayer?.id===id?s.globalLayer:s?.layers.find(l=>l.id=
 function traceMoveMode(){return !!inkTarget()?.visible&&!transform&&!inkTool&&!viaMode&&!rulerMode&&(s.mode==='edit'&&editTool==='move'||s.mode==='align'&&alignPan||s.mode==='wipe'&&s.tool==='move')}
 function selectedTrace(){const l=inkTarget();return traceMoveMode()&&traceSelected?.layer===l?.id&&traceSelected.indices.every((i,k)=>l.ink?.items[i]===traceSelected.originals[k])?traceSelected:null}
 function selectTrace(l,index,single=false){const items=l.ink?.items||[],indices=Ink.selectionIndices(items,index,single);traceSelected={layer:l.id,index,indices,originals:indices.map(i=>items[i]),single};return traceSelected}
-const routingTool=()=>inkTool==='line'||inkTool==='brush';
+const routingTool=()=>inkTool==='line',drawingTool=()=>routingTool()||inkTool==='brush';
 function resetRouting(){routeStart=null;netPick=false;netSelection=[];activeNet='';routeNew=[]}
 const INK_COLORS=['#ff5151','#ff9a38','#ffdf65','#68d391','#44d7df','#60a5fa','#b68bff','#f472b6','#ffffff','#20242b'];
 const INK_LABEL={brush:'ink.brush',line:'ink.line',eraser:'ink.eraser',text:'ink.text'},INK_HINT={brush:'ink.hint.brush',line:'ink.hint.line',eraser:'ink.hint.eraser',text:'ink.hint.text'};
@@ -647,8 +647,7 @@ function setInkTool(tool){
  if(!current()||gesture)return;
  finishInkText(true,false);
  if(transform)finishTransform(true,false);
- const switching=routingTool()&&tool!==inkTool&&(tool==='line'||tool==='brush');
- if(switching){routeStart=null;netSelection=[];netPick=false}else resetRouting();
+ resetRouting();
  inkTool=inkTool===tool?null:tool;rulerMode=false;rulerRecalibrate=false;viaMode=false;alignCrop=false;
  if(s.mode==='align')alignPan=true;else if(s.mode==='edit')editTool='move';
  if(inkTool)ensureInkComparison();paintUI()
@@ -910,8 +909,8 @@ function beginInk(p){
   inkTextCandidate={session:s.id,layer:l.id,viewLeft:view.left,at:a,color:inkOptions.textColor,size:inkOptions.textSize};
   $('inkTextValue').value='';placeInkBubble();$('inkTextValue').focus({preventScroll:true});return true
  }
- if(inkTool==='line'||routingTool()&&netPick){routeClick(view,p,l);return true}
- if(inkTool==='brush')gesture={type:'inkStroke',p,view,layer:l.id,item:{kind:'stroke',route:true,net:activeNet||null,color:inkOptions.brushColor,size:inkOptions.brushSize,points:[routePoint(view,p).point]}};
+ if(routingTool()){routeClick(view,p,l);return true}
+ if(inkTool==='brush')gesture={type:'inkStroke',p,view,layer:l.id,item:{kind:'stroke',color:inkOptions.brushColor,size:inkOptions.brushSize,points:[a]}};
  else{
   gesture={type:'inkErase',p,view,layer:l.id,last:a,radius:inkOptions.eraserSize/2,items:l.ink?.items||[],changed:false};
   eraseInk(gesture,a)
@@ -971,7 +970,7 @@ function inkPalette(){
   localizedEditButton('redo','pen.redo',()=>undo(true),{id:'inkRedo',disabled:head===timeline.length}));
  const toggle=button('',()=>{inkHistoryOpen=!inkHistoryOpen;history.dataset.expanded=String(inkHistoryOpen);listwrap.inert=!inkHistoryOpen;toggle.setAttribute('aria-expanded',String(inkHistoryOpen));if(inkHistoryOpen)requestAnimationFrame(revealCurrent)},{id:'inkHistoryToggle'});
  toggle.setAttribute('aria-expanded',String(inkHistoryOpen));toggle.setAttribute('aria-controls',list.id);toggle.append(svgIcon('note'),el('span',T('ink.history')),svgIcon('up'));actions.append(toggle);
- history.append(listwrap,actions);wrapper.append(history);if(drawing)wrapper.append(networkPanel());wrapper.append(group);
+ history.append(listwrap,actions);wrapper.append(history);if(routingTool())wrapper.append(networkPanel());wrapper.append(group);
  if(inkHistoryOpen)requestAnimationFrame(()=>{if(list.isConnected)revealCurrent()});
  return wrapper
 }
@@ -1177,7 +1176,7 @@ function controls(){
  }
  {
   for(const tool of ['brush','eraser','text']){
-   const b=toolIcon(tool,()=>{setInkTool(tool==='brush'?(routingTool()?inkTool:'line'):tool);$('tool-'+tool)?.focus({preventScroll:true})},inkTool===tool||tool==='brush'&&inkTool==='line');
+   const b=toolIcon(tool,()=>{setInkTool(tool==='brush'?(drawingTool()?inkTool:'line'):tool);$('tool-'+tool)?.focus({preventScroll:true})},inkTool===tool||tool==='brush'&&inkTool==='line');
    b.setAttribute('aria-controls','rulerToolbar');rail.append(b)
   }
   if(inkTool)rulerToolbar.replaceChildren(inkPalette());
@@ -1814,9 +1813,8 @@ function end(e,cancel=false){
  if(g.type==='inkStroke'||g.type==='inkErase'){
   if(!cancel){
    if(e)updateInk(g,point(e));
-   if(e&&g.type==='inkStroke'&&g.item.points.length>1)g.item.points[g.item.points.length-1]=routePoint(g.view,point(e)).point;
    const layer=inkOwner(g.layer);
-   if(layer&&g.type==='inkStroke')commitRoute(layer,g.item,'event.inkStroke');
+   if(layer&&g.type==='inkStroke')editInk('event.inkStroke',[...(layer.ink?.items||[]),g.item],layer);
    else if(layer&&g.changed)editInk('event.inkErased',g.items,layer)
   }
   draw();return
@@ -1926,7 +1924,7 @@ document.addEventListener('keydown',e=>{
  if(mod&&(key==='z'||key==='y')){e.preventDefault();undo(key==='y'||e.shiftKey);return}
  if(selectedTrace()&&!mod&&!e.altKey&&(key==='delete'||key==='escape')){e.preventDefault();if(gesture)end(null,true);if(key==='escape'){traceSelected=null;draw()}else if(!e.repeat)deleteTrace();return}
  const inkKey=['brush','eraser','text'].find(tool=>TOOL_KEYS[tool].toLowerCase()===key);
- if(!mod&&!e.altKey&&inkKey&&current()){e.preventDefault();setInkTool(inkKey==='brush'?(routingTool()?inkTool:'line'):inkKey);return}
+ if(!mod&&!e.altKey&&inkKey&&current()){e.preventDefault();setInkTool(inkKey==='brush'?(drawingTool()?inkTool:'line'):inkKey);return}
  if(routingTool()&&key==='tab'&&!mod&&!e.altKey&&!e.shiftKey){e.preventDefault();$(paletteFolded?'paletteFold':'netToggle')?.click();return}
  if(inkTool&&key==='escape'){e.preventDefault();if(inkTextCandidate)finishInkText(false);else if(gesture)end(null,true);else if(routingTool())finishRouting();else setInkTool(inkTool);return}
  if(inkTool&&!mod&&key==='enter'&&!e.target.closest?.('button')){e.preventDefault();return}

@@ -991,7 +991,7 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await click('#tool-brush');assert.equal(await js('inkTool'),'line');await click('#inkShape-brush');assert.equal(await js('inkTool'),'brush');
  await value('#inkSize','6','input');await value('#inkColor','#ff0000','input');
  await drag([65,65],[165,65]);await until('current().ink?.items.length===1');
- assert.deepEqual(await js('current().ink.items.map(i=>[i.kind,i.color,i.size])'),[['stroke','#ff0000',6]]);
+ assert.deepEqual(await js('current().ink.items.map(i=>[i.kind,i.color,i.size,!!i.route,i.net??null])'),[['stroke','#ff0000',6,false,null]]);
  assert.equal(await js('current().nodes.length'),0);
  const inkPixel=()=>js('(()=>{const p=Geo.map(inkViews()[0].v,{x:115,y:65});return Array.from(ctx.getImageData(Math.round(p.x*D),Math.round(p.y*D),1,1).data).slice(0,3)})()');
  assert.deepEqual(await inkPixel(),[255,0,0]);
@@ -1045,18 +1045,25 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  assert.ok(await js('current().ink.nets.includes("POWER")&&!current().ink.nets.includes("VCC")'));
  await click('#netDelete');assert.deepEqual(await js('current().ink.nets'),['GND']);
  assert.ok(await js('(async()=>JSON.stringify((await Store.unpack(await Store.pack(s))).layers[0].ink)===JSON.stringify(current().ink))()'));
- await click('#netToggle');await click('#inkShape-brush');
- await drag([195,125],[165,120]);assert.equal(await js('current().ink.items.at(-1).net'),'GND','Freehand inherits the contacted route network');
- await drag([100,110],[120,110]);assert.equal(await js('current().ink.items.at(-1).net'),null);
+ await value('#routeNet','GND');await click('#netToggle');await click('#inkShape-brush');
+ assert.equal(await js('!!document.querySelector("#netToggle")'),false,'Network settings are only available in Line mode');
+ const gndBeforeBrush=await js('structuredClone(current().ink.items.filter(i=>i.net==="GND"))');
+ await drag([195,125],[165,123]);
+ assert.ok(await js('(()=>{const i=current().ink.items.at(-1);return !i.route&&i.net==null&&Math.abs(i.points.at(-1).y-123)<.1})()'),'Brush neither inherits a selected/contacted net nor snaps to its endpoint');
+ await drag([100,145],[120,145]);assert.ok(await js('!current().ink.items.at(-1).route&&current().ink.items.at(-1).net==null'));
+ assert.deepEqual(await js('current().ink.items.filter(i=>i.net==="GND")'),gndBeforeBrush,'Brush leaves existing routes untouched');
+ await key('Escape','Escape',27);assert.equal(await js('inkTool'),null);assert.equal(await js('netAssignDialog.open'),false,'Brush never prompts for a network');
+ await click('#tool-brush');assert.equal(await js('inkTool'),'line');
+ await at(100,110);await at(120,110);assert.ok(await js('current().ink.items.at(-1).route&&current().ink.items.at(-1).net==null'));
  await key('Escape','Escape',27);assert.ok(await js('netAssignDialog.open'));
  await value('#netPromptName','SIGNAL','input');await click('#netPromptConfirm');await until('!netAssignDialog.open');
  assert.equal(await js('current().ink.items.at(-1).net'),'SIGNAL');
  assert.ok(await js('(()=>{const original=ctx.fillText,labels=[];try{ctx.fillText=function(t,...args){labels.push(t);return original.call(this,t,...args)};draw();return labels.includes("GND")&&labels.includes("SIGNAL")}finally{ctx.fillText=original}})()'),'Both network labels must be drawn');
  // Move tool edits an individual track, never the PCB layer.
  await click('#tool-move');const matrixBeforeTrace=await js('current().matrix.slice()');
- await at(110,80);assert.equal(await js('selectedTrace()?.indices.length'),5,'Single click selects connected GND segments');
+ await at(110,80);assert.equal(await js('selectedTrace()?.indices.length'),4,'Single click selects connected GND segments');
  await js('(()=>{const l=current();editInk("event.inkLine",[...l.ink.items,{kind:"stroke",route:true,net:"GND",size:6,color:"#60a5fa",points:[{x:20,y:20},{x:35,y:20}]}],l)})()');
- await at(110,80);assert.equal(await js('selectedTrace()?.indices.length'),5,'Disconnected same-name route must not be selected');
+ await at(110,80);assert.equal(await js('selectedTrace()?.indices.length'),4,'Disconnected same-name route must not be selected');
  await js('undo()');await at(110,80);
  const netSizes=await js('(()=>{const old=ctx.fillText,seen=[];const item={route:true,net:"ID",size:6,color:"#60a5fa",points:[{x:20,y:20},{x:120,y:20}]};try{ctx.fillText=function(t,...args){if(t==="ID"){seen.push([parseFloat(ctx.font.split(" ")[1]),args.length])}return old.call(this,t,...args)};for(const scale of [.5,1,2,8])drawNetLabels([item],{v:[scale,0,0,scale,0,0],left:0,right:10000});drawNetLabels([{...item,size:12}],{v:[1,0,0,1,0,0],left:0,right:W});drawNetLabels([item],{v:[2,0,0,3,0,0],left:0,right:W});drawNetLabels([item],{v:[0,2,3,0,0,0],left:0,right:W});drawNetLabels([{...item,points:[{x:20,y:20},{x:20,y:120}]}],{v:[2,0,0,3,0,0],left:0,right:W});return seen}finally{ctx.fillText=old;draw()}})()');
  assert.equal(netSizes.length,8,'All test labels must be rendered');
@@ -1070,7 +1077,7 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await c('Input.dispatchMouseEvent',{type:'mouseReleased',...doublePoint,button:'left',buttons:0,clickCount:2});
  assert.equal(await js('selectedTrace()?.indices.length'),1,'Double click selects only one segment');
  assert.equal(await js('selectedTrace()?.single'),true);
- await at(110,80);assert.equal(await js('selectedTrace()?.indices.length'),5);
+ await at(110,80);assert.equal(await js('selectedTrace()?.indices.length'),4);
  await drag([110,80],[110,86]);
  assert.ok(await js('current().ink.items.filter(i=>i.net==="GND").every((i,k)=>Math.round(i.points[0].y-('+JSON.stringify(gndBefore)+')[k].points[0].y)===6)'),'Network drag moves every segment');
  await js('undo()');assert.deepEqual(await js('current().ink.items.filter(i=>i.net==="GND")'),gndBefore);
