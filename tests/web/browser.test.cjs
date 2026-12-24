@@ -1058,7 +1058,12 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await js('(()=>{const l=current();editInk("event.inkLine",[...l.ink.items,{kind:"stroke",route:true,net:"GND",size:6,color:"#60a5fa",points:[{x:20,y:20},{x:35,y:20}]}],l)})()');
  await at(110,80);assert.equal(await js('selectedTrace()?.indices.length'),5,'Disconnected same-name route must not be selected');
  await js('undo()');await at(110,80);
- assert.ok(await js('(()=>{const old=ctx.fillText,seen=[];const item={route:true,net:"ID",size:6,color:"#60a5fa",points:[{x:20,y:20},{x:120,y:20}]};try{ctx.fillText=function(t,...args){if(t==="ID")seen.push([ctx.font,args.length]);return old.call(this,t,...args)};for(const scale of [.5,1,2])drawNetLabels([item],{v:[scale,0,0,scale,0,0],left:0,right:W});drawNetLabels([{...item,size:12}],{v:[1,0,0,1,0,0],left:0,right:W});return seen.length===4&&seen[0][0]===seen[1][0]&&seen[1][0]===seen[2][0]&&seen[2][0]!==seen[3][0]&&seen.every(x=>x[1]===2)}finally{ctx.fillText=old;draw()}})()'),'Net ID size and width must remain fixed across zoom and respond only to line width');
+ const netSizes=await js('(()=>{const old=ctx.fillText,seen=[];const item={route:true,net:"ID",size:6,color:"#60a5fa",points:[{x:20,y:20},{x:120,y:20}]};try{ctx.fillText=function(t,...args){if(t==="ID"){seen.push([parseFloat(ctx.font.split(" ")[1]),args.length])}return old.call(this,t,...args)};for(const scale of [.5,1,2,8])drawNetLabels([item],{v:[scale,0,0,scale,0,0],left:0,right:10000});drawNetLabels([{...item,size:12}],{v:[1,0,0,1,0,0],left:0,right:W});drawNetLabels([item],{v:[2,0,0,3,0,0],left:0,right:W});drawNetLabels([item],{v:[0,2,3,0,0,0],left:0,right:W});drawNetLabels([{...item,points:[{x:20,y:20},{x:20,y:120}]}],{v:[2,0,0,3,0,0],left:0,right:W});return seen}finally{ctx.fillText=old;draw()}})()');
+ assert.equal(netSizes.length,8,'All test labels must be rendered');
+ for(const [i,factor] of [.5,1,2,8,2,3,3,2].entries()){
+  assert.ok(Math.abs(netSizes[i][0]-6*.82*factor)<.001,'Net label font must follow projected perpendicular line width: '+JSON.stringify(netSizes));
+  assert.equal(netSizes[i][1],2,'No horizontal glyph stretching');
+ }
  const gndBefore=await js('structuredClone(current().ink.items.filter(i=>i.net==="GND"))');
  const doublePoint=await srcPoint(110,80);
  await c('Input.dispatchMouseEvent',{type:'mousePressed',...doublePoint,button:'left',buttons:1,clickCount:2});

@@ -705,11 +705,20 @@ function drawNetLabels(items,view){
  for(const item of items){
   if(!item.route||!item.net)continue;
   const points=item.points.map(p=>Geo.map(view.v,p)),lengths=points.slice(1).map((p,i)=>Math.hypot(p.x-points[i].x,p.y-points[i].y));
-  const total=lengths.reduce((a,b)=>a+b,0);let target=total/2,a=points[0],angle=0;
-  for(let i=0;i<lengths.length;i++){if(lengths[i]&&target<=lengths[i]){const t=target/lengths[i];a={x:points[i].x+(points[i+1].x-points[i].x)*t,y:points[i].y+(points[i+1].y-points[i].y)*t};angle=Math.atan2(points[i+1].y-points[i].y,points[i+1].x-points[i].x);break}target-=lengths[i]}
+  const total=lengths.reduce((a,b)=>a+b,0);let target=total/2,a=points[0],angle=0,displayWidth=item.size*inkScale(view.v);
+  const [m00,m10,m01,m11]=view.v,det=Math.abs(m00*m11-m01*m10);
+  for(let i=0;i<lengths.length;i++){
+   if(lengths[i]&&target<=lengths[i]){
+    const t=target/lengths[i];a={x:points[i].x+(points[i+1].x-points[i].x)*t,y:points[i].y+(points[i+1].y-points[i].y)*t};
+    angle=Math.atan2(points[i+1].y-points[i].y,points[i+1].x-points[i].x);
+    // Perpendicular screen thickness of the same transformed stroke, including nonuniform projection.
+    const src=item.points[i],dst=item.points[i+1];
+    displayWidth=item.size*det*Math.hypot(dst.x-src.x,dst.y-src.y)/lengths[i];break
+   }target-=lengths[i]
+  }
   if(angle>Math.PI/2)angle-=Math.PI;else if(angle<-Math.PI/2)angle+=Math.PI;
   if(a.x<view.left||a.x>view.right||a.y<0||a.y>H)continue;
-  const size=Math.max(2,item.size*.82);ctx.font='600 '+size+'px ui-monospace,monospace';
+  const size=Math.max(2,displayWidth*.82);ctx.font='600 '+size+'px ui-monospace,monospace';
   const w=ctx.measureText(item.net).width,h=size+2;
   const bw=Math.abs(Math.cos(angle))*w+Math.abs(Math.sin(angle))*h,bh=Math.abs(Math.sin(angle))*w+Math.abs(Math.cos(angle))*h,x=a.x-bw/2,y=a.y-bh/2;
   if(placed.some(q=>q.x<x+bw+2&&q.x+q.w+2>x&&q.y<y+bh+2&&q.y+q.h+2>y))continue;
