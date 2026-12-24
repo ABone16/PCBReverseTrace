@@ -128,6 +128,14 @@
     const turn=2*Math.PI;
     return ((value+Math.PI)%turn+turn)%turn-Math.PI;
   }
+  // Screen-space horizontal rotation must keep its direction on either face.
+  // Integrate each pointer movement instead of flipping the whole accumulated
+  // drag when the orbit crosses an edge-on angle.
+  function stackOrbitDrag(orbit,dx,dy){
+    const [yaw,pitch]=orbit, next=pitch-dy/180;
+    const face=Math.sin((pitch+next)/2)<0?-1:1;
+    return [wrapAngle(yaw+face*dx/160),wrapAngle(next)];
+  }
   function stackProjection({width,height,count,index,yaw,pitch,spacing,viewWidth,viewHeight,zoom,pan}){
     const ca=Math.cos(yaw),sa=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
     const gap=height*.55*spacing*Math.min(1,5/Math.max(1,count-1));
@@ -140,7 +148,7 @@
     const x=z*ca,y=z*sp*sa,u=-z*sa,v=z*sp*ca;
     const offset=(index-(count-1)/2)*gap;
     return [x,y,u,v,viewWidth/2+pan[0]-(x*width+u*height)/2,
-      viewHeight/2+pan[1]-(y*width+v*height)/2-offset*z*cp];
+      viewHeight/2+pan[1]-(y*width+v*height)/2+offset*z*cp];
   }
   function stackOrder(layers,pitch){return Math.sin(pitch)<0?layers.slice():layers.slice().reverse()}
   const mirrored=m=>m[0]*m[3]-m[1]*m[2]<0;
@@ -252,7 +260,7 @@
       return consensus.map(i=>({a:{x:src[i].x+.5,y:src[i].y+.5},b:{x:dst[i].x+.5,y:dst[i].y+.5}}));
     }catch{return null}
   }
-  const Geo=Object.freeze({trace,segment,fitAffine,map,inverse,wrapAngle,stackProjection,stackOrder,mirrored,fitAlignment,detectAlignment});
+  const Geo=Object.freeze({trace,segment,fitAffine,map,inverse,wrapAngle,stackOrbitDrag,stackProjection,stackOrder,mirrored,fitAlignment,detectAlignment});
   root.Geo=Geo;
   if (typeof module==="object" && module.exports) module.exports=Geo;
 })(globalThis);

@@ -471,8 +471,8 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  assert.equal(await copy('#mask'),'Show anchors');
  const cropLabelsFit=()=>js(`(()=>{
   const box=document.getElementById('tools'),bounds=box.getBoundingClientRect();
-  const required=['undo','redo','selectionMask','deselect','mask','clearCrop','mirrorHorizontal','mirrorVertical','cropWipeToggle','crop'];
-  if (!box.querySelector('.transform-actions').hidden) required.push('applyTransform','cancelTransform');
+  const required=['undo','redo','mirrorHorizontal','mirrorVertical','cropWipeToggle','crop'];
+  if(box.querySelector('#transformMenu').hidden)required.push('selectionMask','deselect','mask','clearCrop');else required.push('applyTransform','cancelTransform');
   return box.scrollWidth<=box.clientWidth&&required.every(id=>{
    const button=document.getElementById(id),label=button?.querySelector('span');
    if (!label?.textContent.trim()) return false;
@@ -509,8 +509,11 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  const enCropPos=await pos('#crop');
  await click('#cropWipeToggle');assert.ok(await cropLabelsFit());
  await click('#cropWipeToggle');assert.deepEqual(await pos('#crop'),enCropPos);
+ const beforeTransform=await js('(()=>{const r=C.getBoundingClientRect();return [r.x,r.y,r.width,r.height]})()');
  await click('#tool-transform');assert.deepEqual(await pos('#crop'),enCropPos);
- assert.ok(await cropLabelsFit(),'Free-transform actions also have visible labels');
+ assert.deepEqual(await js('(()=>{const r=C.getBoundingClientRect();return [r.x,r.y,r.width,r.height]})()'),beforeTransform,'Free transform cannot add a header row');
+ assert.ok(await cropLabelsFit(),'Free-transform toolbar stays intact');
+ assert.ok(await js('(()=>{const m=document.querySelector("#transformMenu"),r=document.querySelector("#toolRail");return !m.hidden&&m.contains(document.querySelector("#applyTransform"))&&m.contains(document.querySelector("#cancelTransform"))&&r.scrollHeight<=r.clientHeight+2})()'),'Inline transform controls and entire tool rail are visible');
  await click('#cancelTransform');
  await changeLocale('zh-CN');
  assert.match(await copy('#hint'),/拖动当前图层/);
@@ -663,6 +666,11 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  }
  await up({x:orbitCenter.x+95,y:orbitCenter.y+120});
  assert.ok(await js('s.orbit[1]<0'));
+ const justBefore=await js('s.orbit.slice()');
+ const flipStart=await cvPoint('{x:W/2,y:H/2}');
+ await screenDrag(flipStart,{x:flipStart.x+20,y:flipStart.y});
+ const justAfter=await js('s.orbit.slice()');
+ assert.ok(justAfter[0]<justBefore[0],'Horizontal drag uses the underside direction');
  await c('Input.dispatchMouseEvent',{type:'mouseWheel',x:orbitCenter.x,y:orbitCenter.y,deltaX:0,deltaY:-120});
  await until('s.zoom>1');
  assert.ok(await scale3D()>initialScale,'Wheel still changes magnification');
@@ -899,7 +907,10 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  const slideEnd=await toolbarLeft();assert.ok(slideStart<slideMiddle&&slideMiddle<slideEnd,'Ruler toolbar must slide in from left');
  assert.deepEqual(await rulerGeometry(),rulerBefore,'Canvas moved when the ruler opened');
  const expandedPaletteWidth=await js('document.querySelector("#rulerToolbar").getBoundingClientRect().width');
- await click('#paletteFold');await wait(370);
+ const foldBox=await js('(()=>{const r=document.querySelector("#paletteFold").getBoundingClientRect();return [r.x,r.y,r.height]})()');
+ await click('#paletteFold');
+ for(let i=0;i<5;i++){await wait(45);const rect=await js('(()=>{const r=document.querySelector("#paletteFold").getBoundingClientRect();return [r.x,r.y,r.height]})()');assert.ok(rect.every((v,j)=>Math.abs(v-foldBox[j])<=2),'Rail jumped during retract');assert.deepEqual(await rulerGeometry(),rulerBefore)}
+ await wait(150);
  assert.ok(await js('rulerMode&&document.querySelector("#paletteFold").getAttribute("aria-expanded")==="false"&&document.querySelector("#paletteBody").inert'));
  assert.ok(await js('document.querySelector("#rulerToolbar").getBoundingClientRect().width')<expandedPaletteWidth/2);
  assert.ok(await js('(()=>{const r=document.querySelector("#paletteFold").getBoundingClientRect();return r.height>=68&&r.width<=24})()'),'Folded palette remains a vertical strip');

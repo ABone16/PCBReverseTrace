@@ -412,7 +412,15 @@ button.danger-button,#deleteSessionDialog .danger-button{background:#6d292d;bord
 #inkTextBubble{position:absolute;z-index:5;display:flex;align-items:flex-start;gap:4px;width:min(224px,calc(100% - 8px));padding:5px;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 12px #0005}
 #inkTextBubble textarea{min-width:0;flex:1;height:32px;min-height:28px;max-height:80px;padding:4px 5px;resize:vertical;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:3px;font:13px/1.4 system-ui}
 #inkTextBubble button{width:24px;height:28px;min-width:0;padding:2px;font-size:16px}
-#toolRail[data-transform=true]{max-height:min(calc(100% - 18px),260px);scrollbar-width:none}
+/* Swap in the transform actions over their disabled mask controls.
+   This preserves the header's original geometry and leaves the canvas free. */
+#toolRail[data-transform=true]{max-height:calc(100% - 18px);scrollbar-width:thin}
+#tools .edit-mask-actions{position:relative}
+#tools .edit-mask-actions[data-transform=true]>button{visibility:hidden}
+#transformMenu{position:absolute;inset:0 5px;display:flex;align-items:center;justify-content:center;animation:transform-menu-in 180ms ease}
+#transformMenu .transform-actions{padding:0;gap:4px;flex-wrap:wrap;justify-content:center;border:0}
+@keyframes transform-menu-in{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){#transformMenu{animation:none}}
 #rulerToolbar .ink-actions{gap:8px;padding:8px 10px;flex-wrap:wrap}
 .ink-actions>strong{font-size:12px;color:var(--accent)}
 .ink-size{display:flex;gap:5px;align-items:center;font-size:12px}
@@ -477,18 +485,15 @@ button.danger-button,#deleteSessionDialog .danger-button{background:#6d292d;bord
 #netPromptName{display:block;width:100%;margin-top:5px}
 #netPromptError{color:#e36a55!important}
 
-/* A tool can remain active while its floating settings retract to a small tab. */
-#rulerToolbar{display:flex;align-items:flex-end}
-#paletteFold{display:grid;place-items:center;flex:0 0 27px;width:27px;height:34px;min-width:0;margin:4px;padding:3px;border-radius:4px;align-self:flex-end;position:sticky;bottom:4px}
-#paletteFold svg{width:15px;height:15px;transform:rotate(180deg);transition:transform 260ms ease}
+/* Retract by clipping a fixed-width content panel. The vertical rail
+   stays anchored; its width and position never depend on row wrapping. */
+#rulerToolbar{display:flex;align-items:stretch;overflow:hidden;overflow-anchor:none}
+#paletteFold{display:grid;place-items:center;align-self:stretch;flex:0 0 20px;width:20px;min-width:0;height:auto;min-height:40px;margin:0;padding:2px;border:0;border-right:1px solid var(--line);border-radius:3px 0 0 3px;position:relative;background:var(--surface)}
+#paletteFold svg{width:13px;height:13px;transform:rotate(180deg);transition:transform 260ms ease}
+#rulerToolbar[data-folded=true] #paletteFold{min-height:min(var(--fold-height,90px),100%);border-right-color:transparent;border-radius:3px}
 #rulerToolbar[data-folded=true] #paletteFold svg{transform:rotate(0)}
-.tool-palette-body{min-width:0;max-width:560px;max-height:650px;opacity:1;overflow:hidden;transition:max-width 320ms cubic-bezier(.22,.8,.28,1),max-height 320ms cubic-bezier(.22,.8,.28,1),opacity 180ms ease}
-#rulerToolbar[data-folded=true] .tool-palette-body{max-width:0;max-height:0;opacity:0;pointer-events:none}
+.tool-palette-body{flex:0 1 auto;min-width:0;width:var(--palette-width,max-content);max-width:560px;opacity:1;overflow:hidden;transition:max-width 320ms cubic-bezier(.22,.8,.28,1),opacity 180ms ease}
+.tool-palette-content{width:var(--palette-width,auto);max-height:100%;overflow:auto;scrollbar-width:thin}
+#rulerToolbar[data-folded=true] .tool-palette-body{max-width:0;opacity:0;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.tool-palette-body,#paletteFold svg{transition:none}}
-
-/* Full-height vertical retract rail; it remains a strip while folded. */
-#rulerToolbar{align-items:stretch}
-#paletteFold{align-self:stretch;flex:0 0 20px;width:20px;height:auto;min-height:40px;margin:0;padding:2px;border:0;border-right:1px solid var(--line);border-radius:3px 0 0 3px;position:relative;bottom:auto;background:var(--surface)}
-#rulerToolbar[data-folded=true] #paletteFold{min-height:var(--fold-height,90px);border-right:0;border-radius:3px}
-#paletteFold svg{width:13px;height:13px}
 #tools .align-view-rotate{gap:4px;padding:0}

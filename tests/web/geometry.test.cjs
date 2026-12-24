@@ -99,3 +99,31 @@ test('automatic correspondences recover a mirrored translated textured synthetic
  const check=Geo.map(solved.m,{x:100,y:80});assert.ok(Math.hypot(check.x-133,check.y-76)<2);
  assert.equal(Geo.detectAlignment(source,blank),null);
 });
+
+test("horizontal orbit preserves its on-screen direction after a 180-degree vertical flip",()=>{
+ const opts={width:900,height:330,count:6,index:2,spacing:.65,viewWidth:790,viewHeight:520,zoom:1,pan:[0,0]};
+ const deltaAngle=(a,b)=>{
+  const before=stackProjection({...opts,yaw:a[0],pitch:a[1]}),after=stackProjection({...opts,yaw:b[0],pitch:b[1]});
+  return Math.sign(before[0]*after[1]-before[1]*after[0]);
+ };
+ for(const pitch of [.33,1.4,2.8]){
+  const top=[.2,pitch],bottom=Geo.stackOrbitDrag(top,0,Math.PI*180);
+  for(const dx of [-20,20]){
+   assert.equal(deltaAngle(top,Geo.stackOrbitDrag(top,dx,0)),deltaAngle(bottom,Geo.stackOrbitDrag(bottom,dx,0)));
+  }
+ }
+ let o=[.2,.01];
+ for(let i=0;i<10;i++){
+  const next=Geo.stackOrbitDrag(o,2,1);
+  assert.ok(Math.abs(wrapAngle(next[0]-o[0]))<.02);
+  o=next;
+ }
+ assert.ok(o[1]<0);
+});
+
+test("the first list layer is above the last at the initial 3D view",()=>{
+ const opts={width:900,height:330,count:6,index:0,yaw:-.16,pitch:.33,spacing:.65,viewWidth:790,viewHeight:520,zoom:1,pan:[0,0]};
+ const top=map(stackProjection(opts),pt(450,165)),bottom=map(stackProjection({...opts,index:5}),pt(450,165));
+ assert.ok(top.y<bottom.y);
+ assert.deepEqual(stackOrder([1,2,3],opts.pitch),[3,2,1]);
+});
