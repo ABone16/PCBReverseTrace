@@ -170,7 +170,14 @@ function removeLandmark(l=slotLayer(),i=alignSlot){
  loadPairs(false);touched('event.alignPointRemoved',vars);paintUI();
 }
 function mode(m){if(!m||s.mode===m)return;traceSelected=null;finishInkText(true,false);parkTransform();s.mode=m;alignCrop=false;rulerMode=false;rulerRecalibrate=false;routeStart=null;netPick=false;netSelection=[];resumeTransform();if(transform){inkTool=null;resetRouting()}else if(inkTool)ensureInkComparison();mask=m==='edit'&&!!current()?.previewMask;viaMode=false;alignPan=false;pending=null;if(m==='align')loadPairs();else pairs=[];resetView(false);touched();paintUI()}
-function active(id){if(id===s.active)return;traceSelected=null;resetRouting();finishInkText(true,false);parkTransform();s.active=id;alignCrop=false;cropWipe.peer=null;resumeTransform();if(transform){rulerMode=false;rulerRecalibrate=false;inkTool=null}else if(inkTool)ensureInkComparison();loadPairs();pending=null;mask=!!current()?.previewMask;touched();paintUI()}
+function active(id){
+ if(!s?.layers.some(l=>l.id===id))return;
+ if(id===s.active){if(s.mode==='wipe'&&ensureInkComparison()){touched();paintUI()}return}
+ if(gesture)end(null,gesture.type!=='transform');
+ traceSelected=null;resetRouting();finishInkText(true,false);parkTransform();s.active=id;alignCrop=false;cropWipe.peer=null;resumeTransform();
+ if(transform){rulerMode=false;rulerRecalibrate=false;inkTool=null}
+ ensureInkComparison();loadPairs();pending=null;mask=!!current()?.previewMask;touched();paintUI()
+}
 function resetView(record=true){s.zoom=1;s.pan=[0,0];if(record){touched();draw()}}
 function changeRef(id){if(id===s.reference)return;resetRouting();
  const other=s.layers.find(l=>l.id===id);if(!other)return;if(transform)finishTransform(true,false);let inv;try{inv=Geo.inverse(other.matrix)}catch{return fail(localizedError('reference.badTransform'))}
@@ -330,15 +337,30 @@ function removeLayer(l){if(!confirm(T('layer.removeConfirm',{name:l.name})))retu
 }
 function setPos(l,k,v){if(l.matrix[k]===v)return;record(l,'event.moveLayer',{name:l.name});l.matrix[k]=v;touched('event.moveLayer',{name:l.name});paintUI()}
 function drawLayers(){
- const box=$('layers'),scrollTop=box.scrollTop,old=new Map([...box.children].map(e=>[e.dataset.layer,e.getBoundingClientRect().top]));box.replaceChildren(...s.layers.map((l,i)=>{
-  const show=button('',()=>{l.visible=!l.visible;if(l===current()){if(!l.visible&&transform)parkTransform();else if(l.visible)resumeTransform()}touched();paintUI();document.getElementById('visibility-'+l.id)?.focus({preventScroll:true})},{id:'visibility-'+l.id,title:l.visible?T('layer.hide'):T('layer.show'),pressed:l.visible});
-  show.className='layer-visibility';show.setAttribute('aria-label',show.title);show.append(svgIcon(l.visible?'eye':'eyeOff'));
-  const name=button(l.name,()=>active(l.id),{pressed:l.id===s.active,title:l.name});name.className='layer-name';
-  const b=row(show,name);b.className='layer';b.dataset.layer=l.id;
-  const handle=button('⠿',null,{title:T('layer.reorder')});handle.className='layer-reorder';handle.draggable=true;handle.ondragstart=e=>{dragId=l.id;e.dataTransfer.setData('text/plain',l.id);e.dataTransfer.effectAllowed='move'};handle.ondragend=()=>{dragId=null;box.querySelectorAll('.drag-target').forEach(e=>e.classList.remove('drag-target'))};b.prepend(handle);
+ const box=$('layers'),scrollTop=box.scrollTop,old=new Map([...box.children].map(e=>[e.dataset.layer,e.getBoundingClientRect().top]));
+ const existing=new Map([...box.children].map(e=>[e.dataset.layer,e]));
+ // Keep the click target stable during redraws, including while an ink
+ // gesture is being completed or another control changes.
+ for(const [i,l] of s.layers.entries()){
+  let b=existing.get(l.id);
+  if(!b){
+   const name=button('',null);name.className='layer-name';
+   const show=button('',null);show.className='layer-visibility';
+   const handle=button('⠿',null);handle.className='layer-reorder';handle.draggable=true;
+   b=row(handle,show,name);b.className='layer';b.dataset.layer=l.id;
+  }
+  existing.delete(l.id);
+  const [handle,show,name]=b.children;
+  show.id='visibility-'+l.id;show.title=l.visible?T('layer.hide'):T('layer.show');
+  show.setAttribute('aria-pressed',String(l.visible));show.setAttribute('aria-label',show.title);show.replaceChildren(svgIcon(l.visible?'eye':'eyeOff'));
+  show.onclick=e=>{e.stopPropagation();l.visible=!l.visible;if(l===current()){if(!l.visible&&transform)parkTransform();else if(l.visible)resumeTransform()}touched();paintUI();show.focus({preventScroll:true})};
+  name.textContent=l.name;name.title=l.name;name.setAttribute('aria-pressed',String(l.id===s.active));b.dataset.active=String(l.id===s.active);
+  b.onclick=e=>{if(e.target.closest('.layer-visibility')||dragId)return;active(l.id)};
+  handle.title=T('layer.reorder');handle.ondragstart=e=>{dragId=l.id;e.dataTransfer.setData('text/plain',l.id);e.dataTransfer.effectAllowed='move'};handle.ondragend=()=>{dragId=null;box.querySelectorAll('.drag-target').forEach(e=>e.classList.remove('drag-target'))};
   b.ondragover=e=>{if(dragId&&dragId!==l.id){e.preventDefault();e.dataTransfer.dropEffect='move';b.classList.add('drag-target')}};b.ondragleave=e=>{if(!b.contains(e.relatedTarget))b.classList.remove('drag-target')};b.ondrop=e=>{if(!dragId||dragId===l.id)return;e.preventDefault();const from=s.layers.findIndex(x=>x.id===dragId);dragId=null;if(from>=0)moveLayer(s.layers[from],i-from)};
-  return b;
- }));
+  if(box.children[i]!==b)box.insertBefore(b,box.children[i]||null);
+ }
+ for(const b of existing.values())b.remove();
  box.scrollTop=scrollTop;
  const reordered=old.size===s.layers.length&&s.layers.every(l=>old.has(l.id))&&[...old.keys()].some((id,i)=>id!==s.layers[i].id);
  if(reordered&&!matchMedia('(prefers-reduced-motion: reduce)').matches)for(const e of box.children){const d=(old.get(e.dataset.layer)??e.getBoundingClientRect().top)-e.getBoundingClientRect().top;if(Math.abs(d)>1)e.animate([{transform:'translateY('+d+'px)'},{transform:'none'}],{duration:200,easing:'cubic-bezier(.2,.7,.3,1)'})}
@@ -538,7 +560,8 @@ function editInk(key,items,l=current(),nets=l?.ink?.nets||[]){
  l.ink={frame:l.ink?.frame||I.slice(),items,...(nets.length?{nets:[...nets]}:{})};touched(key);paintUI();return true
 }
 function ensureInkComparison(){
- if(s.mode==='wipe'&&current()?.visible&&!compareLayers().includes(current()))s.compare[0]=current().id;
+ if(s.mode==='wipe'&&current()?.visible&&!compareLayers().includes(current())){s.compare[0]=current().id;return true}
+ return false;
 }
 function setInkTool(tool){
  if(!current()||gesture)return;

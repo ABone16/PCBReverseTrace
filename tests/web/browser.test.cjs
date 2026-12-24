@@ -1137,6 +1137,21 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
   await js('undo()');assert.equal(await js('current().ink?.items.length||0'),count);
  }
  await click('#tool-move');await click('#layers .layer:first-child .layer-name');
+ // Row gaps and names select the layer, even across a redraw during a click.
+ const firstId=await js('s.layers[0].id'),secondId=await js('s.layers[1].id');
+ for(const view of ['edit','align','overlay','wipe','stack']){
+  await click('#tabs button[data-mode='+view+']');
+  await click('#layers .layer:first-child .layer-name');
+  const savedView=await viewState(),target=await js('(()=>{const r=document.querySelector("#layers .layer:nth-child(2) .layer-name").getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()');
+  await down(target);
+  assert.ok(await js('(()=>{const e=document.querySelector("#layers .layer:nth-child(2) .layer-name");paintUI();return e===document.querySelector("#layers .layer:nth-child(2) .layer-name")})()'));
+  await up(target);assert.equal(await js('s.active'),secondId,view+' layer click swallowed by redraw');
+  assert.deepEqual(await viewState(),savedView,view+' layer selection changed camera');
+  await js('document.querySelector("#layers .layer:first-child").click()');assert.equal(await js('s.active'),firstId);
+ }
+ // A newly selected third layer must appear in a comparison pane.
+ await click('#tabs button[data-mode=wipe]');
+ assert.ok(await js('(()=>{const [a,b]=s.layers,extra={...a,id:"third-select-test",name:"Third synthetic layer"},old=s.compare.slice(),oldActive=s.active;images.set(extra.id,images.get(a.id));s.layers.push(extra);s.compare=[a.id,b.id];try{paintUI();document.querySelector("#layers .layer:nth-child(3)").click();return s.active===extra.id&&compareLayers()[0]===extra&&compareLayers()[1]===b}finally{s.layers.pop();images.delete(extra.id);s.active=oldActive;s.compare=old;paintUI()}})()'));
  // Both photos in the alignment view use their own layer opacity.
  await click('#tabs button[data-mode=align]');await click('#layers .layer:nth-child(2) .layer-name');
  await click('#layers .layer:first-child .layer-name');await value('#layerTools input[type=range]','0.42','input');await click('#layers .layer:nth-child(2) .layer-name');
