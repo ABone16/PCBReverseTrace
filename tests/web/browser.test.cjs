@@ -272,7 +272,7 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
 
  assert.equal(await js('document.querySelector(\"#tool-transform\").getAttribute(\"aria-keyshortcuts\")'),'T');
  assert.equal(await copy('[data-mode=edit]'),'裁图');
- assert.ok(await js('[...document.querySelectorAll("#tabs button")].length===5&&[...document.querySelectorAll("#tabs button")].every(b=>b.querySelector("svg"))&&!document.querySelector("#startTransform")'));
+ assert.ok(await js('[...document.querySelectorAll("#tabs button")].length===4&&[...document.querySelectorAll("#tabs button")].every(b=>b.querySelector("svg"))&&!document.querySelector("#startTransform")'));
  const pos=sel=>js('(()=>{const b=document.querySelector('+JSON.stringify(sel)+').getBoundingClientRect();return [b.x,b.y,b.width,b.height]})()');
  const stableSelectors=['#sidebarToggle','#new','#themeToggle','#language','#save','#restore','#export','#githubLink','#deleteSession','#add','#undo','#redo','#selectionMask','#deselect','#mask','#clearCrop','#mirrorHorizontal','#mirrorVertical','#cropWipeToggle','#crop','#out','#fit','#in'];
  const positions=()=>Promise.all(stableSelectors.map(pos));
@@ -429,7 +429,7 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await click('#layers .layer:first-child .layer-name');
  assert.equal(await js('current().id'),draftLayer);
  assert.deepEqual(await js('transform.matrix.slice()'),heldDraft);
- await click('[data-mode=overlay]');assert.ok(await js('!transform'));
+ await click('[data-mode=wipe]');assert.ok(await js('!transform'));
  await click('[data-mode=edit]');assert.deepEqual(await js('transform.matrix.slice()'),heldDraft);
  await key('Escape','Escape',27);assert.deepEqual(await js('current().matrix.slice()'),mat);
  await click('#tool-marquee');await drag([32,27],[157,108]);
@@ -580,7 +580,7 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await click('#applyAlignTransform');
  assert.equal(Math.round((await js('alignLocalMatrix(current())[4]'))-alignViewBefore[4]),10);
  assert.deepEqual(await js('current().matrix.slice()'),solvedPlacement);
- await click('[data-mode=overlay]');assert.deepEqual(await js('current().matrix.slice()'),solvedPlacement);
+ await click('[data-mode=wipe]');assert.deepEqual(await js('current().matrix.slice()'),solvedPlacement);
  await click('[data-mode=align]');assert.equal(Math.round((await js('alignLocalMatrix(current())[4]'))-alignViewBefore[4]),10);
  await focus();await key('z','KeyZ',90,2);assert.deepEqual(await js('alignLocalMatrix(current())'),alignViewBefore);
  assert.deepEqual(await js('current().matrix.slice()'),solvedPlacement);
@@ -593,15 +593,14 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await value('#tools label:first-child select',ids[1]);await value('#tools label:nth-child(2) select',ids[0]);assert.deepEqual(await js('compareLayers().map(l=>l.id)'),ids.reverse());
  await focus();await key('v','KeyV',86);assert.ok(await js('viaMode'));
  await at(55,55,'R');assert.equal(await js('s.vias.length'),1);
- await click('[data-mode=overlay]');
+ await click('#tool-move');assert.ok(await js('!viaMode&&s.tool==="move"'));
  assert.ok(await js('document.querySelector("#toolRail #tool-move")&&document.querySelector("#tools").getBoundingClientRect().height>0&&!document.querySelector("#tools button")'));
- const overlayMatrix=await js('current().matrix.slice()');
- await click('#tool-move');
- const overlayPoint=await cvPoint('{x:W/2,y:H/2}');
- await screenDrag(overlayPoint,{x:overlayPoint.x+16,y:overlayPoint.y+11});
- assert.notDeepEqual(await js('current().matrix.slice()'),overlayMatrix);
+ const wipeMatrix=await js('current().matrix.slice()');
+ const wipePoint=await cvPoint('{x:W*(s.wipe>.5?.35:.65),y:H/2}');
+ await screenDrag(wipePoint,{x:wipePoint.x+16,y:wipePoint.y+11});
+ assert.notDeepEqual(await js('current().matrix.slice()'),wipeMatrix);
  await focus();await key('z','KeyZ',90,2);
- assert.deepEqual(await js('current().matrix.slice()'),overlayMatrix);
+ assert.deepEqual(await js('current().matrix.slice()'),wipeMatrix);
  await click('#tool-via');await click('#tool-move');assert.ok(await js('!viaMode&&s.tool==="move"'));
  await click('#tool-via');await at(92,49,'R');assert.equal(await js('s.vias.length'),2);
  await click('[data-mode=align]');await click('#tool-via');await at(85,68,'R');assert.equal(await js('s.vias.length'),3);
@@ -1109,7 +1108,7 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await value('#inkTextValue','QA text','input');await click('#confirmInkText');await until('document.querySelector("#inkTextBubble").hidden&&current().ink.items.length===2');
  assert.ok(await js('current().ink.items.some(x=>x.kind==="text"&&x.text==="QA text"&&x.size===18)'));
  const renderedInk=()=>js('(()=>{const original=drawInkItem,seen=[];try{drawInkItem=(item,v)=>{seen.push(item.kind);original(item,v)};draw();return seen}finally{drawInkItem=original}})()');
- for(const view of ['overlay','wipe','stack','align','edit']){
+ for(const view of ['wipe','stack','align','edit']){
   await click('#tabs button[data-mode='+view+']');
   const render=await renderedInk();assert.ok(render.includes('stroke')&&render.includes('text'),view+' missing active annotations');
   await click('#layers .layer:nth-child(2) .layer-name');
@@ -1122,7 +1121,7 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await click('#layers .layer:nth-child(2) .layer-name');
  await click('#tool-brush');await click('#inkShape-brush');
  const peerInk=await js('JSON.stringify(s.layers[0].ink)');
- for(const view of ['align','overlay','wipe','stack','edit']){
+ for(const view of ['align','wipe','stack','edit']){
   await click('#tabs button[data-mode='+view+']');
   assert.equal(await js('inkTool'),'brush',view+' lost the selected brush during mode change');
   assert.ok(await js('!document.getElementById("toolRail").hidden&&document.getElementById("rulerToolbar").dataset.open==="true"'));
@@ -1139,7 +1138,7 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await click('#tool-move');await click('#layers .layer:first-child .layer-name');
  // Row gaps and names select the layer, even across a redraw during a click.
  const firstId=await js('s.layers[0].id'),secondId=await js('s.layers[1].id');
- for(const view of ['edit','align','overlay','wipe','stack']){
+ for(const view of ['edit','align','wipe','stack']){
   await click('#tabs button[data-mode='+view+']');
   await click('#layers .layer:first-child .layer-name');
   const savedView=await viewState(),target=await js('(()=>{const r=document.querySelector("#layers .layer:nth-child(2) .layer-name").getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()');
@@ -1206,6 +1205,13 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  console.log('Ink E2E passed: configured brush, text, cross-view render, partial eraser, undo/redo and archive persistence.');
 
 
+ // Legacy projects in the removed view reopen in crop mode without losing data.
+ const beforeLegacy=await js('JSON.stringify(s.layers.map(l=>[l.id,l.matrix,l.ink]))');
+ await js('(()=>{const old=structuredClone(s);old.mode="overlay";return mount(old)})()');
+ assert.equal(await js('s.mode'),'edit');
+ assert.equal(await js('JSON.stringify(s.layers.map(l=>[l.id,l.matrix,l.ink]))'),beforeLegacy);
+ assert.ok(await js('!document.querySelector("[data-mode=overlay]")&&document.querySelector("[data-mode=edit]").getAttribute("aria-pressed")==="true"'));
+ await js('mode("overlay")');assert.equal(await js('s.mode'),'edit');
  assert.deepEqual(errors,[]);assert.ok(requests.every(r=>r==='about:blank'||r.startsWith(url)||r.startsWith('blob:'+url)),requests.join('\n'));
  console.log('Edge E2E passed: empty workspace, 390px width, Photoshop-style tools and history, synthetic boards with different dimensions, real pen pointer drag and closure, PNG alpha, save/reload, reference alignment, arbitrary wipe, stack, isolated sessions, archive export/import, loopback-only requests.');
  }finally{

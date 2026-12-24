@@ -19,7 +19,7 @@ ReverseTrace Next turns photographs of a circuit board into a workspace where yo
 | :--- | :--- |
 | **01 · Non-destructive crop** | Trace a board with Bézier curves, rectangle or lasso selections. Refine the mask without damaging the source photo. |
 | **02 · Layer registration** | Assign matching numbered landmarks independently on each layer. Align, mirror and refine with visual verification. |
-| **03 · Side-by-side inspection** | Overlay layers with opacity controls or drag a wipe divider between any two layers. |
+| **03 · Side-by-side inspection** | Drag a wipe divider between any two layers, with independent opacity controls. |
 | **04 · Interactive 3D stack** | Orbit the layer stack freely, adjust spacing and highlight via locations through the board. |
 | **05 · Measurement & markup** | Calibrate a unitless ruler, measure distances, draw strokes and add text attached to a photo layer. |
 | **06 · Portable projects** | Autosave sessions in the browser, revisit edit history and export an editable `.rtproject` archive. |

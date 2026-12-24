@@ -142,7 +142,7 @@ body.sidebar-collapsed>main{grid-column:1}
 }
 
 /* Keep chrome in fixed slots when notices, tools or mouse states change. */
-#tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+#tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
 #tabs button{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;white-space:nowrap;padding:5px 4px}
 #tabs button svg{width:17px;height:17px;flex:none}
 #tools.edit-options .transform-actions{padding:0;border:0}
