@@ -1116,6 +1116,27 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
   assert.deepEqual(await renderedInk(),[],view+' leaked annotations from inactive layer');
   await click('#layers .layer:first-child .layer-name');
  }
+
+ // Exercise real drawing and tool persistence in every workspace, including
+ // the projected active layer in the 3D stack. Never change inactive layers.
+ await click('#layers .layer:nth-child(2) .layer-name');
+ await click('#tool-brush');await click('#inkShape-brush');
+ const peerInk=await js('JSON.stringify(s.layers[0].ink)');
+ for(const view of ['align','overlay','wipe','stack','edit']){
+  await click('#tabs button[data-mode='+view+']');
+  assert.equal(await js('inkTool'),'brush',view+' lost the selected brush during mode change');
+  assert.ok(await js('!document.getElementById("toolRail").hidden&&document.getElementById("rulerToolbar").dataset.open==="true"'));
+  await wait(500);
+  const stroke=await js('(()=>{const v=inkViews()[0],l=current(),r=C.getBoundingClientRect();for(const y of [.3,.45,.6])for(const x of [.3,.45,.6,.75]){const a={x:l.width*x,y:l.height*y},b={x:a.x+18,y:a.y+8},q=Geo.map(v.v,a),w=Geo.map(v.v,b);const point=p=>({x:p.x+r.left,y:p.y+r.top});const A=point(q),B=point(w);if(q.x>=v.left&&w.x<v.right&&[A,B].every(p=>document.elementFromPoint(p.x,p.y)===C))return [A,B,a,b]}return null})()');
+  assert.ok(stroke,view+' has no accessible brush surface');
+  const count=await js('current().ink?.items.length||0');await screenDrag(stroke[0],stroke[1]);
+  assert.equal(await js('current().ink.items.length'),count+1,view+' brush did not commit');
+  const item=await js('current().ink.items.at(-1)');
+  assert.ok(Math.hypot(item.points[0].x-stroke[2].x,item.points[0].y-stroke[2].y)<1.5,view+' incorrect source coordinates');
+  assert.equal(await js('JSON.stringify(s.layers[0].ink)'),peerInk);
+  await js('undo()');assert.equal(await js('current().ink?.items.length||0'),count);
+ }
+ await click('#tool-move');await click('#layers .layer:first-child .layer-name');
  // Both photos in the alignment view use their own layer opacity.
  await click('#tabs button[data-mode=align]');await click('#layers .layer:nth-child(2) .layer-name');
  await click('#layers .layer:first-child .layer-name');await value('#layerTools input[type=range]','0.42','input');await click('#layers .layer:nth-child(2) .layer-name');
