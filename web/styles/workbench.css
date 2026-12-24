@@ -323,7 +323,14 @@ button.danger-button,#deleteSessionDialog .danger-button{background:#6d292d;bord
 #layers,.via-list{scrollbar-width:thin;scrollbar-color:#626262 transparent;overscroll-behavior:contain;align-content:start}
 [data-theme=light] :is(#layers,.via-list){scrollbar-color:#a4a9b0 transparent}
 #layers:focus-visible,.via-list:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-#layers .layer{cursor:pointer}
+#layers{position:relative}
+#layers .layer{cursor:pointer;position:relative}
+#layers .layer-reorder{cursor:grab;touch-action:none}
+#layers[data-dragging=true]{user-select:none;overflow-anchor:none}
+#layers[data-dragging=true] .layer:not(.layer-dragging){transition:transform 200ms cubic-bezier(.22,.8,.3,1)}
+#layers .layer-dragging{z-index:3;cursor:grabbing;box-shadow:0 4px 10px #0005;background:var(--panel);border-radius:4px;outline:1px solid var(--accent)}
+#layers .layer-dragging .layer-reorder{cursor:grabbing}
+@media(prefers-reduced-motion:reduce){#layers[data-dragging=true] .layer{transition:none}}
 #layers .layer-reorder:hover:not(:disabled){background:#383838;border-color:var(--line)}
 [data-theme=light] #layers .layer-reorder:hover:not(:disabled){background:var(--surface);border-color:var(--line)}
 @media(min-width:761px){

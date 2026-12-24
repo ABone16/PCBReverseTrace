@@ -220,7 +220,7 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
  await click('#tool-transform');assert.ok(await js('!viaMode&&!!transform'));
  await click('#cancelTransform');
  await click('#tool-pen');assert.ok(await js('!viaMode&&editTool==="pen"'));
- assert.ok(await js('[...document.querySelectorAll("#layers .layer")].every(row=>row.querySelectorAll("button").length===3&&row.querySelector("[draggable=true]")&&!row.querySelector("small"))'));
+ assert.ok(await js('[...document.querySelectorAll("#layers .layer")].every(row=>row.querySelectorAll("button").length===3&&typeof row.querySelector(".layer-reorder")?.onpointerdown==="function"&&!row.querySelector("small"))'));
  const key=async(key,code,windowsVirtualKeyCode,modifiers=0)=>{
   await c('Input.dispatchKeyEvent',{type:'keyDown',key,code,windowsVirtualKeyCode,modifiers});
   await c('Input.dispatchKeyEvent',{type:'keyUp',key,code,windowsVirtualKeyCode,modifiers});
@@ -1149,6 +1149,27 @@ const edgePath=process.env.EDGE_EXE||'C:/Program Files (x86)/Microsoft/Edge/Appl
   assert.deepEqual(await viewState(),savedView,view+' layer selection changed camera');
   await js('document.querySelector("#layers .layer:first-child").click()');assert.equal(await js('s.active'),firstId);
  }
+ // Real pointer sorting: rows move while dragging, ordering commits once
+ // on release only; Escape restores the previous arrangement.
+ await click('#tabs button[data-mode=edit]');
+ await c('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+ const layerOrder=await js('s.layers.map(l=>l.id)'),historyBeforeDrag=await js('s.events.length');
+ const gripPoint=i=>js('(()=>{const r=document.querySelectorAll("#layers .layer-reorder")['+i+'].getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()');
+ const aGrip=await gripPoint(0),bGrip=await gripPoint(1);
+ await down(aGrip);await move(bGrip);await wait(110);
+ assert.deepEqual(await js('s.layers.map(l=>l.id)'),layerOrder,'Layer order must not commit until drop');
+ assert.ok(await js('layerDrag?.active&&layerDrag.to===1&&document.querySelector("#layers").dataset.dragging==="true"'));
+ assert.ok(await js('(()=>{const r=document.querySelectorAll("#layers .layer")[1];return getComputedStyle(r).transform!=="none"&&r.getAnimations().some(a=>a.playState==="running")})()'),'Neighbor animates into gap before release');
+ await key('Escape','Escape',27);await up(bGrip);await wait(250);
+ assert.deepEqual(await js('s.layers.map(l=>l.id)'),layerOrder);
+ assert.equal(await js('s.events.length'),historyBeforeDrag);
+ await down(aGrip);await move(bGrip);await wait(100);await up(bGrip);
+ assert.deepEqual(await js('s.layers.map(l=>l.id)'),layerOrder.slice().reverse());
+ await wait(250);
+ await down(bGrip);await move(aGrip);await wait(100);await up(aGrip);
+ assert.deepEqual(await js('s.layers.map(l=>l.id)'),layerOrder);
+ await wait(250);
+ await c('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
  // A newly selected third layer must appear in a comparison pane.
  await click('#tabs button[data-mode=wipe]');
  assert.ok(await js('(()=>{const [a,b]=s.layers,extra={...a,id:"third-select-test",name:"Third synthetic layer"},old=s.compare.slice(),oldActive=s.active;images.set(extra.id,images.get(a.id));s.layers.push(extra);s.compare=[a.id,b.id];try{paintUI();document.querySelector("#layers .layer:nth-child(3)").click();return s.active===extra.id&&compareLayers()[0]===extra&&compareLayers()[1]===b}finally{s.layers.pop();images.delete(extra.id);s.active=oldActive;s.compare=old;paintUI()}})()'));
