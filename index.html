@@ -43,6 +43,7 @@
       <button id="confirmInkText" type="submit" data-i18n-aria-label="ink.confirm" aria-label="添加" title="Enter">✓</button>
       <button id="cancelInkText" type="button" data-i18n-aria-label="edit.cancel" aria-label="取消" title="Esc">×</button>
      </form>
+     <button id="traceProperties" type="button" data-i18n="trace.properties" hidden>Properties</button>
      <div id="rulerToolbar" role="group" data-i18n-aria-label="ruler.tool" data-open="false" aria-hidden="true" inert></div>
      <section id="historyPanel" aria-labelledby="historyTitle">
       <div id="historyBar"><h2 id="historyTitle" data-i18n="workbench.eventLog">操作记录</h2><button id="collapseHistory" type="button" aria-controls="historyBody" aria-expanded="true" aria-label="收起或展开操作记录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 14 6-6 6 6"/></svg></button></div>
@@ -64,6 +65,33 @@
   </aside>
  </div>
 </main>
+<dialog id="viaRenameDialog" aria-labelledby="viaRenameTitle">
+ <form>
+  <h2 id="viaRenameTitle" data-i18n="via.rename">Rename via</h2>
+  <label for="viaRenameValue" data-i18n="via.name">Via name</label>
+  <input id="viaRenameValue" type="text" maxlength="64" autocomplete="off" required>
+  <p id="viaRenameError" role="alert" hidden></p>
+  <div class="dialog-actions"><button id="cancelViaRename" type="button" data-i18n="edit.cancel">Cancel</button><button id="applyViaRename" type="submit" data-i18n="edit.apply">Apply</button></div>
+ </form>
+</dialog>
+<dialog id="tracePropertiesDialog" aria-labelledby="tracePropertiesTitle">
+ <form>
+  <h2 id="tracePropertiesTitle" data-i18n="trace.properties">Properties</h2>
+  <p id="tracePropertiesCount"></p>
+  <label for="traceWidth" data-i18n="trace.width">Line width (px)</label>
+  <input id="traceWidth" type="number" min="0.1" max="100" step="any" inputmode="decimal">
+  <label for="traceColor" data-i18n="ink.color">Color</label>
+  <div class="trace-color-row"><input id="traceColor" type="text" maxlength="7" placeholder="#RRGGBB" autocomplete="off"><span id="traceColorPreview" class="ink-color-sample" aria-hidden="true"></span></div>
+  <div id="traceColorSwatches" class="ink-colors" role="group" data-i18n-aria-label="ink.color"></div>
+  <div id="traceNetField">
+   <label for="traceNet" data-i18n="net.name">Network</label>
+   <input id="traceNet" type="text" list="traceNetOptions" maxlength="64" autocomplete="off" data-i18n-placeholder="net.none">
+   <datalist id="traceNetOptions"></datalist>
+  </div>
+  <p id="tracePropertiesError" role="alert" hidden></p>
+  <div class="dialog-actions"><button id="cancelTraceProperties" type="button" data-i18n="edit.cancel">Cancel</button><button id="applyTraceProperties" type="submit" data-i18n="edit.apply">Apply</button></div>
+ </form>
+</dialog>
 <dialog id="netAssignDialog" aria-labelledby="netPromptTitle">
  <form>
   <h2 id="netPromptTitle" data-i18n="net.promptTitle">Assign network</h2>

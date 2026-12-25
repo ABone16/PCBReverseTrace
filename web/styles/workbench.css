@@ -41,13 +41,13 @@ button[aria-pressed=true]{background:#214f83;border-color:#6d9ee0;color:#fff}
 .via-bulk-actions>button svg{width:12px;height:12px}
 @container via-panel (min-width:240px){.via-bulk-actions{grid-template-columns:minmax(max-content,1.55fr) repeat(3,minmax(max-content,1fr))}}
 .via-list{container:via-grid / inline-size;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;max-height:18rem;overflow:auto;overscroll-behavior:contain;padding:1px 2px 1px 1px}
-#vias .via-row{display:grid;min-width:0;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;align-items:stretch}
+#vias .via-row{display:grid;min-width:0;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;align-items:stretch}
 #vias .via-row>button{min-width:0;min-height:22px;padding:2px 3px;font-size:11px;line-height:1}
 #vias .via-row>button:first-child{grid-column:1/-1;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #vias .via-row .edit-control{justify-content:center;padding:0}
 #vias .via-row .edit-control svg{width:13px;height:13px}
 #vias .via-row button:focus-visible{outline-offset:-2px}
-@container via-grid (min-width:246px){#vias .via-row{grid-template-columns:minmax(0,1fr) 20px 20px}#vias .via-row>button:first-child{grid-column:auto}}
+@container via-grid (min-width:390px){#vias .via-row{grid-template-columns:minmax(0,1fr) 20px 20px 20px}#vias .via-row>button:first-child{grid-column:auto}}
 @media(pointer:coarse){#vias .via-row>button,#vias>.via-bulk-actions>button{min-height:30px}}
 .via-row .edit-control span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #toolRail .tool-icon:hover:not(:disabled){background:#4a4a4a}
@@ -304,6 +304,13 @@ button.danger-button,#deleteSessionDialog .danger-button{background:#6d292d;bord
 #deleteSessionDialog h2{font-size:18px}
 #deleteSessionName{font-weight:600;overflow-wrap:anywhere}
 #deleteSessionDescription{line-height:1.55;color:var(--muted)}
+#traceProperties{position:absolute;left:60px;bottom:12px;z-index:3;box-shadow:0 3px 10px #0005}
+#tracePropertiesDialog label,#viaRenameDialog label{display:block;margin-top:10px;margin-bottom:4px}
+#tracePropertiesDialog input:not([type=color]),#viaRenameDialog input{width:100%}
+.trace-color-row{display:flex;gap:6px;align-items:center}
+.trace-color-row #traceColorPreview{width:32px;height:32px;flex:none}
+#traceColorSwatches{margin-top:6px;flex-wrap:wrap}
+#tracePropertiesDialog #tracePropertiesError,#viaRenameDialog #viaRenameError{color:var(--danger,#ff7777)}
 .dialog-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:18px}
 /* Crossfade complete frames, not each text/background color separately. */
 ::view-transition-group(root){animation-duration:160ms;animation-timing-function:ease-in-out}
@@ -486,10 +493,10 @@ button.danger-button,#deleteSessionDialog .danger-button{background:#6d292d;bord
 .net-list>small{color:var(--muted)}
 @media(prefers-reduced-motion:reduce){.net-body,#netToggle svg:last-child{transition:none}}
 
-#netAssignDialog{border:1px solid var(--line);border-radius:12px;width:min(360px,calc(100vw - 28px));padding:18px;background:var(--panel);color:var(--text);box-shadow:0 16px 46px #0007}
-#netAssignDialog::backdrop{background:#10182099}
-#netAssignDialog h2{font-size:17px;margin:0 0 8px}
-#netAssignDialog p{font-size:13px;line-height:1.55;color:var(--muted)}
+ :is(#netAssignDialog,#tracePropertiesDialog,#viaRenameDialog){border:1px solid var(--line);border-radius:12px;width:min(360px,calc(100vw - 28px));padding:18px;background:var(--panel);color:var(--text);box-shadow:0 16px 46px #0007}
+ :is(#netAssignDialog,#tracePropertiesDialog,#viaRenameDialog)::backdrop{background:#10182099}
+ :is(#netAssignDialog,#tracePropertiesDialog,#viaRenameDialog) h2{font-size:17px;margin:0 0 8px}
+ :is(#netAssignDialog,#tracePropertiesDialog,#viaRenameDialog) p{font-size:13px;line-height:1.55;color:var(--muted)}
 #netPromptName{display:block;width:100%;margin-top:5px}
 #netPromptError{color:#e36a55!important}
 
